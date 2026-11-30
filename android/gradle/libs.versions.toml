@@ -1,5 +1,8 @@
 [versions]
 agp = "9.5.2"
+# R8 newer than the one AGP bundles (9.5.29), whose optimizations depended on the build
+# directory's path — F-Droid could not reproduce our APK. See android/build.gradle.kts.
+r8 = "9.5.34"
 kotlin = "2.4.21"
 ksp = "2.3.14"
 hilt = "2.60.1"
@@ -24,6 +27,7 @@ kizitonwose-calendar = "2.10.1"
 androidx-test-core = "1.7.0"
 
 [libraries]
+r8 = { module = "com.android.tools:r8", version.ref = "r8" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "core-ktx" }
 androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "splashscreen" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }

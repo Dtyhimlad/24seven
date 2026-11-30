@@ -60,6 +60,21 @@ jobs:
             echo "::error::Tag says $VERSION_NAME but android/app/build.gradle.kts has versionName \"$DECLARED\". Bump it (and versionCode) first." >&2
             exit 1
           fi
+          # F-Droid shows fastlane/…/changelogs/<versionCode>.txt (at most 500 characters) for the
+          # version it builds from this tag. Pre-releases are never built there (its recipe follows
+          # ^v[\d.]+$ tags only), so they need none.
+          if [[ "$VERSION_NAME" != *-* ]]; then
+            CODE=$(sed -nE 's/^ *versionCode = ([0-9]+).*/\1/p' android/app/build.gradle.kts | head -1)
+            CHANGELOG="fastlane/metadata/android/en-US/changelogs/$CODE.txt"
+            if [ ! -s "$CHANGELOG" ]; then
+              echo "::error::$CHANGELOG is missing: write the app's changes for F-Droid (≤500 characters)." >&2
+              exit 1
+            fi
+            if [ "$(wc -m < "$CHANGELOG")" -gt 500 ]; then
+              echo "::error::$CHANGELOG is longer than F-Droid's 500 characters." >&2
+              exit 1
+            fi
+          fi
           echo "name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           if [[ "$VERSION_NAME" == *-* ]]; then echo "prerelease=true" >> "$GITHUB_OUTPUT"; else echo "prerelease=false" >> "$GITHUB_OUTPUT"; fi
 
@@ -203,6 +218,23 @@ jobs:
           cp app/build/outputs/apk/foss/release/app-foss-release.apk "../dist/24seven-$VERSION_NAME.apk"
           cp app/build/outputs/bundle/playRelease/app-play-release.aab "../dist/24seven-$VERSION_NAME-play.aab"
           cd ../dist && sha256sum "24seven-$VERSION_NAME.apk" > "24seven-$VERSION_NAME.apk.sha256" && cat ./*.sha256
+
+      # F-Droid publishes our signed APK only if its own build of the tag reproduces it. Rebuild
+      # the foss APK the way it does (another directory, no signing key, no build cache) and
+      # compare as it does; a mismatch here would be one on F-Droid too.
+      - name: Reproducible build check (F-Droid)
+        run: |
+          repro="$RUNNER_TEMP/build/org.hyperstarit.twentyfourseven"
+          mkdir -p "$repro"
+          git -C .. archive HEAD | tar -x -C "$repro"
+          (cd "$repro/android" && env -u RELEASE_KEYSTORE_FILE -u RELEASE_KEYSTORE_PASSWORD -u RELEASE_KEY_ALIAS -u RELEASE_KEY_PASSWORD \
+            ./gradlew --no-daemon --no-build-cache --no-configuration-cache assembleFossRelease)
+          export PATH="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1):$PATH"  # apksigcopier runs apksigner
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet apksigcopier==1.1.1
+          "$RUNNER_TEMP/venv/bin/apksigcopier" compare "../dist/24seven-$VERSION_NAME.apk" \
+            --unsigned "$repro/android/app/build/outputs/apk/foss/release/app-foss-release-unsigned.apk" \
+            || { echo "::error::The foss APK does not reproduce: F-Droid would refuse this release." >&2; exit 1; }
 
       # The Play bundle stays a workflow artifact (uploaded to the Play Console by hand); only the
       # APK goes on the release page.

@@ -1,0 +1,1 @@
+New: Today's briefing. Once a day, at a time you choose (Settings → Reminders), the day's appointments and due or overdue tasks wait for you on the lock screen. Silent, shown once, with Dismiss and Open calendar. Off until you turn it on.

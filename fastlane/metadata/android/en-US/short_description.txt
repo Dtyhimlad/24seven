@@ -1,0 +1,1 @@
+Calendar and tasks, offline-first. Syncs with your own 24seven or CalDAV server.

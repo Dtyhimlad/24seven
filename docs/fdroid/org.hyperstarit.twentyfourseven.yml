@@ -1,0 +1,37 @@
+# Draft recipe for fdroiddata (metadata/org.hyperstarit.twentyfourseven.yml). Submit it as a
+# merge request to https://gitlab.com/fdroid/fdroiddata; after that F-Droid's copy is the real one.
+# Reproducible build: F-Droid builds the foss flavor from the tag, and if it matches our signed
+# GitHub APK byte for byte (signature aside) it publishes ours, so every source shares one key.
+# The first build must be a release made with R8 pinned (android/build.gradle.kts): up to
+# 0.5.5, R8 9.5.29's output depended on the build directory, so F-Droid's rebuild of those tags
+# matches ours only by chance. Fill in versionName/versionCode/commit (the tag's full hash) and
+# CurrentVersion* from that release before submitting.
+Categories:
+  - Calendar
+  - Task
+License: MIT
+AuthorName: Richard Leopold
+SourceCode: https://github.com/Richy1989/24seven
+IssueTracker: https://github.com/Richy1989/24seven/issues
+Changelog: https://github.com/Richy1989/24seven/releases
+
+AutoName: 24seven
+
+RepoType: git
+Repo: https://github.com/Richy1989/24seven.git
+Binaries: https://github.com/Richy1989/24seven/releases/download/v%v/24seven-%v.apk
+
+Builds:
+  - versionName: 0.5.5
+    versionCode: 20
+    commit: 6c2b58a48ac4473d7fb9217f415ed68f67c929ab
+    subdir: android/app
+    gradle:
+      - foss
+
+AllowedAPKSigningKeys: 6f0882e8b18ccac5d1ef19b3406d282c7591a0b5f2784a04d7e4202223c60bf9
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^v[\d.]+$
+CurrentVersion: 0.5.5
+CurrentVersionCode: 20

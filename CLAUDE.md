@@ -496,7 +496,9 @@ localStorage for first paint and reconcile to the server profile.
   write the notes as `docs/releases/vX.Y.Z.md` (layout as in `v0.5.0.md`: `# 24seven X.Y.Z`, logo,
   "_Changes since `vPREV`._", ✨ New Features / 🔧 Improvements / 🔒 Security / 🐛 Fixes / 📦
   Deployment & Docs, Buy-Me-A-Coffee link; user-facing wording, "Android:" in front of app-only
-  lines, issue numbers in brackets), commit them to `main`, then push a plain tag
+  lines, issue numbers in brackets), add the app's changes as
+  `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` (≤500 chars, app users only —
+  F-Droid shows it; `release.yml` refuses a release tag without it), commit them to `main`, then push a plain tag
   `git tag vX.Y.Z && git push origin vX.Y.Z`. `release.yml` runs the full test suite (`test.yml`,
   which also runs on every push to main and every PR) and refuses a tag that doesn't match
   `versionName`; then, side by side, builds and checks the bundle image (blank settings, an
@@ -508,6 +510,13 @@ localStorage for first paint and reconcile to the server profile.
   install lines + GitHub's changelog, with `24seven-X.Y.Z.apk` + its `.sha256` attached (the Play
   `.aab` is only a workflow artifact). Versions are `0.x`; older `vX` and `24seven-vX` releases
   and tags were removed when the lines merged (2026-11-27), the notes in `docs/releases/` stay.
+- **F-Droid** (`org.hyperstarit.twentyfourseven`, draft recipe `docs/fdroid/`): F-Droid builds
+  the `foss` flavor from the tag's Gradle literals and publishes **our** signed APK only if its
+  build reproduces it (`Binaries` + `AllowedAPKSigningKeys`), so nothing in the release build may
+  depend on the machine, time, signing or **path** — R8 is pinned to 9.5.34 in
+  `android/build.gradle.kts` because AGP's bundled 9.5.29 optimized differently per build directory;
+  `release.yml` rebuilds the APK elsewhere unsigned and runs `apksigcopier compare`, as F-Droid does. Store texts and images live in `fastlane/` (root). It
+  follows `^v[\d.]+$` tags only, so `-suffix` pre-releases never reach it.
 - **Keep the About page in sync**: when a library listed there (`FRONTEND_LIBRARIES` /
   `BACKEND_LIBRARIES` in `web/src/SettingsPage.tsx`) is added, removed, replaced, or changes its
   name/license/URL, update that list in the same change.
