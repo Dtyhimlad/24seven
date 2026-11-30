@@ -2,12 +2,10 @@
 # merge request to https://gitlab.com/fdroid/fdroiddata; after that F-Droid's copy is the real one.
 # Reproducible build: F-Droid builds the foss flavor from the tag, and if it matches our signed
 # GitHub APK byte for byte (signature aside) it publishes ours, so every source shares one key.
-# The first build must be a release made with R8 pinned (android/build.gradle.kts): up to
-# 0.5.5, R8 9.5.29's output depended on the build directory, so F-Droid's rebuild of those tags
-# matches ours only by chance. Fill in versionName/versionCode/commit (the tag's full hash) and
-# CurrentVersion* from that release before submitting.
+# 0.5.6 is the first build: up to 0.5.5, R8 9.5.29's output depended on the build directory, so
+# F-Droid's rebuild of those tags matched ours only by chance (R8 is pinned since).
 Categories:
-  - Calendar
+  - Calendar & Agenda
   - Task
 License: MIT
 AuthorName: Richard Leopold
@@ -22,9 +20,9 @@ Repo: https://github.com/Richy1989/24seven.git
 Binaries: https://github.com/Richy1989/24seven/releases/download/v%v/24seven-%v.apk
 
 Builds:
-  - versionName: 0.5.5
-    versionCode: 20
-    commit: 6c2b58a48ac4473d7fb9217f415ed68f67c929ab
+  - versionName: 0.5.6
+    versionCode: 21
+    commit: 3bae1f9d1f8413f7b52b5e2039d451ec77c8fe25
     subdir: android/app
     gradle:
       - foss
@@ -33,5 +31,5 @@ AllowedAPKSigningKeys: 6f0882e8b18ccac5d1ef19b3406d282c7591a0b5f2784a04d7e420222
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^v[\d.]+$
-CurrentVersion: 0.5.5
-CurrentVersionCode: 20
+CurrentVersion: 0.5.6
+CurrentVersionCode: 21
