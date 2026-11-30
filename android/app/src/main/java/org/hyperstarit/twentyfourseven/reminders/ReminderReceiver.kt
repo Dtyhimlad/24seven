@@ -12,11 +12,15 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.net.toUri
 import dagger.hilt.android.AndroidEntryPoint
 import java.time.Clock
+import java.time.LocalDate
+import java.time.ZoneId
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.hyperstarit.twentyfourseven.MainActivity
 import org.hyperstarit.twentyfourseven.R
+import org.hyperstarit.twentyfourseven.briefing.BriefingNotification
+import org.hyperstarit.twentyfourseven.briefing.Briefings
 import org.hyperstarit.twentyfourseven.sync.LocalChanges
 
 /** Rings a reminder (a notification), and handles its buttons: snooze, and done for a task. */
@@ -27,8 +31,10 @@ class ReminderReceiver : BroadcastReceiver() {
     @Inject lateinit var changes: LocalChanges
     @Inject lateinit var scope: CoroutineScope
     @Inject lateinit var clock: Clock
+    @Inject lateinit var briefings: Briefings
 
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == ACTION_BRIEFING) return briefing(context)
         val key = intent.getStringExtra(EXTRA_KEY) ?: return
         val notificationId = key.removeSuffix(":snooze").hashCode()
         when (intent.action) {
@@ -55,6 +61,24 @@ class ReminderReceiver : BroadcastReceiver() {
                 scope.launch {
                     try { changes.setTaskDone(accountId, taskId, true) } finally { pending.finish() }
                 }
+            }
+        }
+    }
+
+    /** Once a day: today's briefing, if there is anything on (else nothing), then tomorrow's alarm. */
+    private fun briefing(context: Context) {
+        val pending = goAsync()
+        scope.launch {
+            try {
+                val today = LocalDate.now(clock.withZone(ZoneId.systemDefault()))
+                if (prefs.briefingOn && prefs.briefingShown != today) {
+                    prefs.briefingShown = today
+                    val b = briefings.of(today)
+                    if (!b.isEmpty) BriefingNotification.show(context, b)
+                }
+                scheduler.reschedule()
+            } finally {
+                pending.finish()
             }
         }
     }
@@ -113,6 +137,7 @@ class ReminderReceiver : BroadcastReceiver() {
         const val ACTION_DONE = "org.hyperstarit.twentyfourseven.REMINDER_DONE"
         /** A kept task's day (or its snooze) begins: the reschedule puts it up, if it still qualifies. */
         const val ACTION_KEPT_DUE = "org.hyperstarit.twentyfourseven.KEPT_DUE"
+        const val ACTION_BRIEFING = "org.hyperstarit.twentyfourseven.BRIEFING"
         const val ACTION_KEPT_LATER = "org.hyperstarit.twentyfourseven.KEPT_LATER"
         const val EXTRA_KEY = "key"
         const val EXTRA_KIND = "kind"
@@ -144,6 +169,7 @@ class ReminderReceiver : BroadcastReceiver() {
             }
             context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
             KeptTaskNotifications.createChannel(context)
+            BriefingNotification.createChannel(context)
         }
     }
 }

@@ -2,6 +2,8 @@ package org.hyperstarit.twentyfourseven.reminders
 
 import android.content.Context
 import androidx.core.content.edit
+import java.time.LocalDate
+import java.time.LocalTime
 
 /**
  * Device-only reminder state, in plain SharedPreferences (read synchronously when an alarm fires):
@@ -35,6 +37,20 @@ class ReminderPrefs(context: Context) {
         prefs.edit { putStringSet(FIRED, (keep + "$key|$now").toSet()) }
     }
 
+    /** "Today's briefing" on the lock screen, once a day at [briefingTime]. Off until turned on. */
+    var briefingOn: Boolean
+        get() = prefs.getBoolean(BRIEFING_ON, false)
+        set(value) = prefs.edit { putBoolean(BRIEFING_ON, value) }
+
+    var briefingTime: LocalTime
+        get() = LocalTime.ofSecondOfDay(prefs.getInt(BRIEFING_MINUTES, 6 * 60 + 30) * 60L)
+        set(value) = prefs.edit { putInt(BRIEFING_MINUTES, value.hour * 60 + value.minute) }
+
+    /** The last day a briefing fired for (shown or, with nothing on, skipped): once a day. */
+    var briefingShown: LocalDate?
+        get() = prefs.getString(BRIEFING_SHOWN, null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        set(value) = prefs.edit { putString(BRIEFING_SHOWN, value?.toString()) }
+
     /** Kept tasks this phone has an alarm or a notification up for (to take down when they drop out). */
     var kept: Set<String>
         get() = prefs.getStringSet(KEPT, emptySet()).orEmpty()
@@ -60,6 +76,9 @@ class ReminderPrefs(context: Context) {
     }
 
     private companion object {
+        const val BRIEFING_ON = "briefing_on"
+        const val BRIEFING_MINUTES = "briefing_minutes"
+        const val BRIEFING_SHOWN = "briefing_shown"
         const val KEPT = "kept"
         const val KEPT_LATER = "kept_later"
         const val ENABLED = "enabled"

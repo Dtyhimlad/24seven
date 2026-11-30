@@ -47,6 +47,8 @@ class ReminderSchedulerTest {
         prefs.enabled = true
         prefs.scheduled = emptySet()
         prefs.kept = emptySet()
+        prefs.briefingOn = false
+        prefs.briefingShown = null
         prefs.pruneKeptLater(emptySet(), 0)
         scheduler = ReminderScheduler(context, db, prefs, clock)
         db.calendars().upsert(listOf(CalendarEntity("cal", "a", "P", null, null, null, emptyList(), false, 0, "1")))
@@ -144,6 +146,17 @@ class ReminderSchedulerTest {
         assertEquals(now + 2 * 86_400_000L, alarms.single().triggerAtTime)
 
         db.keptTasks().set("a", "t", false)
+        scheduler.reschedule()
+        assertEquals(0, alarms.size)
+    }
+
+    @Test
+    fun briefing_On_SetsItsDailyAlarm_Off_CancelsIt() = runBlocking {
+        prefs.briefingOn = true
+        prefs.briefingTime = java.time.LocalTime.of(6, 30)
+        scheduler.reschedule()
+        assertEquals(1, alarms.size)
+        prefs.briefingOn = false
         scheduler.reschedule()
         assertEquals(0, alarms.size)
     }

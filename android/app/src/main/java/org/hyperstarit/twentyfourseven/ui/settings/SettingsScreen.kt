@@ -49,6 +49,10 @@ import kotlinx.coroutines.launch
 import org.hyperstarit.twentyfourseven.BuildConfig
 import org.hyperstarit.twentyfourseven.push.PushRegistrar
 import org.hyperstarit.twentyfourseven.reminders.ReminderPrefs
+import org.hyperstarit.twentyfourseven.briefing.BriefingNotification
+import org.hyperstarit.twentyfourseven.ui.calendar.rememberFormats
+import org.hyperstarit.twentyfourseven.ui.editor.PickTime
+import androidx.core.net.toUri
 import org.hyperstarit.twentyfourseven.reminders.ReminderScheduler
 import org.hyperstarit.twentyfourseven.system.SystemCalendar
 import org.hyperstarit.twentyfourseven.ui.theme.AppearancePrefs
@@ -103,6 +107,25 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    var briefingOn by mutableStateOf(reminderPrefs.briefingOn)
+        private set
+    var briefingTime by mutableStateOf(reminderPrefs.briefingTime)
+        private set
+
+    fun turnBriefing(on: Boolean) {
+        reminderPrefs.briefingOn = on
+        briefingOn = on
+        appScope.launch { reminders.reschedule() }
+    }
+
+    /** A new time: today's briefing may come (again) at it, if that is still ahead. */
+    fun changeBriefingTime(time: java.time.LocalTime) {
+        reminderPrefs.briefingTime = time
+        if (time > java.time.LocalTime.now()) reminderPrefs.briefingShown = null
+        briefingTime = time
+        appScope.launch { reminders.reschedule() }
+    }
+
     fun turnReminders(on: Boolean) {
         reminderPrefs.enabled = on
         remindersOn = on
@@ -124,9 +147,13 @@ fun SettingsScreen(
     val c = Brand.colors
     val theme by viewModel.theme.collectAsStateWithLifecycle()
     var notificationsAllowed by remember { mutableStateOf(androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()) }
+    var fullScreenAllowed by remember { mutableStateOf(BriefingNotification.canShowFullScreen(context)) }
+    var pickingBriefingTime by remember { mutableStateOf(false) }
+    val formats = rememberFormats()
     // Coming back from the system's notification settings.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         notificationsAllowed = androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()
+        fullScreenAllowed = BriefingNotification.canShowFullScreen(context)
         viewModel.refreshPush()
     }
     val askCalendar = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
@@ -181,6 +208,34 @@ fun SettingsScreen(
                     } else null,
                     trailing = { BrandSwitch(viewModel.remindersOn, viewModel::turnReminders) },
                 )
+                Hairline(Modifier.padding(start = 66.dp))
+                val briefingBlocked = viewModel.briefingOn && (!notificationsAllowed || !fullScreenAllowed)
+                SettingRow(
+                    Glyphs.calendar, "Today's briefing",
+                    subtitle = when {
+                        !viewModel.briefingOn -> "The day's appointments and tasks on the lock screen, once a day."
+                        !notificationsAllowed -> "Notifications are off for 24seven — tap to turn them on."
+                        !fullScreenAllowed -> "Shown as a plain notification: full-screen isn't allowed — tap to allow it."
+                        else -> "Every day at ${formats.timeOf(viewModel.briefingTime)}, waiting on the lock screen. Tap to change the time."
+                    },
+                    subtitleColor = if (briefingBlocked) c.dangerInk else c.textDim,
+                    onClick = when {
+                        !viewModel.briefingOn -> null
+                        !notificationsAllowed -> {
+                            { context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)) }
+                        }
+                        !fullScreenAllowed -> {
+                            { context.startActivity(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, "package:${context.packageName}".toUri())) }
+                        }
+                        else -> {
+                            { pickingBriefingTime = true }
+                        }
+                    },
+                    trailing = { BrandSwitch(viewModel.briefingOn, viewModel::turnBriefing) },
+                )
+            }
+            if (pickingBriefingTime) {
+                PickTime(viewModel.briefingTime, formats.is24h, { pickingBriefingTime = false }) { viewModel.changeBriefingTime(it) }
             }
 
             SectionLabel("This phone", Modifier.padding(start = 4.dp, top = 14.dp))

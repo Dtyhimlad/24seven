@@ -376,6 +376,15 @@ sync protocol), WorkManager (`SyncWorker`: every 15 min + after each change/app 
   (`KeptTaskNotifications`) whose swipe or Snooze brings it back after 30 min
   (`ReminderPrefs.keptLater`, alarm → `reschedule()`, which re-checks the task). Independent of
   the "Reminders on this phone" switch.
+  **Today's briefing** (`briefing/`, Settings → Reminders, off by default, time default 06:30,
+  `ReminderPrefs.briefing*`): once a day an alarm (`ACTION_BRIEFING`, `BriefingPlanner.nextAt`:
+  missed ≤1 h fires at once, else tomorrow) posts a silent high-importance notification with a
+  full-screen intent to `BriefingActivity` (`showWhenLocked`, *not* `turnScreenOn`: it waits on
+  the dark lock screen for the first look; with the phone in use it is a heads-up). Content =
+  `Briefings.of(date)`: the day's all-day/timed occurrences (declined dropped, hidden calendars
+  included) and open tasks due today or overdue; nothing on → no notification. Android 14+ may
+  withhold `USE_FULL_SCREEN_INTENT` (Play allows it only for alarm/calling apps): Settings links
+  to the system page; without it, it's a plain notification.
 - **System calendar** (`system/`, opt-in drawer switch, needs READ/WRITE_CALENDAR): each 24seven
   account is an Android account of type `R.string.account_type` (= the app id, so debug and
   release don't clash; `AuthenticatorService`), each calendar a provider calendar written as its

@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import org.hyperstarit.twentyfourseven.briefing.BriefingPlanner
 import org.hyperstarit.twentyfourseven.calendar.DateRange
 import org.hyperstarit.twentyfourseven.calendar.Occurrences
 import org.hyperstarit.twentyfourseven.data.db.AppDatabase
@@ -44,6 +45,11 @@ class ReminderScheduler(
             val calendars = db.calendars().observeAll().first().byKey()
             val tasks = db.tasks().observeLive().first().map { it.data }
             keepTasks(tasks, calendars, now, zone)
+            if (prefs.briefingOn) {
+                setAlarm(briefingIntent(), BriefingPlanner.nextAt(now, prefs.briefingTime, prefs.briefingShown, zone))
+            } else {
+                cancelAlarm(briefingIntent())
+            }
             val planned = if (prefs.enabled) plan(tasks, calendars, now, zone) else emptyList()
             val fired = prefs.fired()
             val keep = HashSet<String>()
@@ -87,15 +93,20 @@ class ReminderScheduler(
         prefs.pruneKeptLater(current, now)
     }
 
-    private fun keptIntent(key: String) =
-        Intent(context, ReminderReceiver::class.java).setAction(ReminderReceiver.ACTION_KEPT_DUE).setData("twentyfourseven://kept/$key".toUri())
+    private fun briefingIntent() =
+        Intent(context, ReminderReceiver::class.java).setAction(ReminderReceiver.ACTION_BRIEFING).setData("twentyfourseven://briefing".toUri())
 
-    private fun cancelKept(key: String) {
-        PendingIntent.getBroadcast(context, 0, keptIntent(key), PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)?.let {
+    private fun cancelAlarm(intent: Intent) {
+        PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)?.let {
             alarms.cancel(it)
             it.cancel()
         }
     }
+
+    private fun keptIntent(key: String) =
+        Intent(context, ReminderReceiver::class.java).setAction(ReminderReceiver.ACTION_KEPT_DUE).setData("twentyfourseven://kept/$key".toUri())
+
+    private fun cancelKept(key: String) = cancelAlarm(keptIntent(key))
 
     private suspend fun plan(tasks: List<TaskData>, calendars: Map<String, CalendarEntity>, now: Long, zone: ZoneId): List<PlannedReminder> {
         val today = LocalDate.now(clock.withZone(zone))
