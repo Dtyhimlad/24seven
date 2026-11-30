@@ -369,6 +369,13 @@ sync protocol), WorkManager (`SyncWorker`: every 15 min + after each change/app 
   intent (no DB read when it fires). The phone is never a server push subscription, so web and
   phone reminders don't double. Drawer switch "Reminders on this phone"; notification permission
   asked once.
+  **Kept tasks** ("Keep reminding me", a switch in the task editor, on by default when High is
+  picked): device-only, table `kept_tasks` (schema v2), not synced. `ReminderPlanner.planKept`/
+  `nextShow`: from the due day (earliest notification reminder, else due / 09:00) until done, every
+  day from 09:00 once overdue; an ongoing notification on channel `important_tasks`
+  (`KeptTaskNotifications`) whose swipe or Snooze brings it back after 30 min
+  (`ReminderPrefs.keptLater`, alarm → `reschedule()`, which re-checks the task). Independent of
+  the "Reminders on this phone" switch.
 - **System calendar** (`system/`, opt-in drawer switch, needs READ/WRITE_CALENDAR): each 24seven
   account is an Android account of type `R.string.account_type` (= the app id, so debug and
   release don't clash; `AuthenticatorService`), each calendar a provider calendar written as its

@@ -279,6 +279,24 @@ interface NoticeDao {
     suspend fun deleteAccount(accountId: String)
 }
 
+@Dao
+interface KeptTaskDao {
+    @Query("SELECT * FROM kept_tasks")
+    fun observeAll(): Flow<List<KeptTaskEntity>>
+
+    @Upsert
+    suspend fun put(row: KeptTaskEntity)
+
+    @Query("DELETE FROM kept_tasks WHERE accountId = :accountId AND taskId = :taskId")
+    suspend fun delete(accountId: String, taskId: String)
+
+    suspend fun set(accountId: String, taskId: String, kept: Boolean) =
+        if (kept) put(KeptTaskEntity(accountId, taskId)) else delete(accountId, taskId)
+
+    @Query("DELETE FROM kept_tasks WHERE accountId = :accountId")
+    suspend fun deleteAccount(accountId: String)
+}
+
 /** Everything of one account goes with it. */
 @Dao
 abstract class AccountDataDao {
@@ -292,7 +310,9 @@ abstract class AccountDataDao {
         tasks: TaskDao,
         outbox: OutboxDao,
         notices: NoticeDao,
+        kept: KeptTaskDao,
     ) {
+        kept.deleteAccount(accountId)
         outbox.deleteAccount(accountId)
         notices.deleteAccount(accountId)
         events.deleteAccountOverrideEdits(accountId)

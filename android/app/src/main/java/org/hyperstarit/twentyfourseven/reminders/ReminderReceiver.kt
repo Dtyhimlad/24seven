@@ -40,6 +40,13 @@ class ReminderReceiver : BroadcastReceiver() {
                 NotificationManagerCompat.from(context).cancel(notificationId)
                 scheduler.snooze(intent, SNOOZE_MINUTES)
             }
+            ACTION_KEPT_DUE -> rescheduleAsync()
+            ACTION_KEPT_LATER -> {
+                // Swiped away or snoozed: back in a while (the alarm is set by the reschedule).
+                prefs.setKeptLater(key, clock.millis() + KeptTaskNotifications.AGAIN_MINUTES * 60_000L)
+                KeptTaskNotifications.cancel(context, key)
+                rescheduleAsync()
+            }
             ACTION_DONE -> {
                 NotificationManagerCompat.from(context).cancel(notificationId)
                 val taskId = intent.getStringExtra(EXTRA_ITEM) ?: return
@@ -49,6 +56,13 @@ class ReminderReceiver : BroadcastReceiver() {
                     try { changes.setTaskDone(accountId, taskId, true) } finally { pending.finish() }
                 }
             }
+        }
+    }
+
+    private fun rescheduleAsync() {
+        val pending = goAsync()
+        scope.launch {
+            try { scheduler.reschedule() } finally { pending.finish() }
         }
     }
 
@@ -97,6 +111,9 @@ class ReminderReceiver : BroadcastReceiver() {
         const val ACTION_FIRE = "org.hyperstarit.twentyfourseven.REMINDER"
         const val ACTION_SNOOZE = "org.hyperstarit.twentyfourseven.REMINDER_SNOOZE"
         const val ACTION_DONE = "org.hyperstarit.twentyfourseven.REMINDER_DONE"
+        /** A kept task's day (or its snooze) begins: the reschedule puts it up, if it still qualifies. */
+        const val ACTION_KEPT_DUE = "org.hyperstarit.twentyfourseven.KEPT_DUE"
+        const val ACTION_KEPT_LATER = "org.hyperstarit.twentyfourseven.KEPT_LATER"
         const val EXTRA_KEY = "key"
         const val EXTRA_KIND = "kind"
         const val EXTRA_ITEM = "item"
@@ -126,6 +143,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 description = "Reminders for your appointments and tasks"
             }
             context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+            KeptTaskNotifications.createChannel(context)
         }
     }
 }

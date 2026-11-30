@@ -7,6 +7,7 @@ import org.hyperstarit.twentyfourseven.calendar.Occurrence
 import org.hyperstarit.twentyfourseven.data.db.CalendarEntity
 import org.hyperstarit.twentyfourseven.data.db.Reminder
 import org.hyperstarit.twentyfourseven.data.db.TaskData
+import org.hyperstarit.twentyfourseven.data.db.scopedKey
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -59,5 +60,32 @@ class ReminderPlannerTest {
     @Test
     fun outsideTheWindow_NothingIsPlanned() {
         assertEquals(0, plan(listOf(occurrence("2027-03-01T13:00:00Z", reminders = listOf(Reminder(15, "WebPush"))))).size)
+    }
+
+    private fun keptTask(due: String, allDay: Boolean, status: String = "NeedsAction", reminders: List<Reminder> = emptyList(), id: String = "t") = TaskData(
+        id, "a", "cal", "Taxes", null, ms(due), allDay, "Europe/Berlin", status, null, "high", null, 0, reminders, "1",
+    )
+
+    @Test
+    fun kept_OnlyMarkedOpenDatedTasks_FromTheEarliestReminder_NeverBeforeTheDueDay() {
+        val marked = setOf(scopedKey("a", "t"))
+        val plan = { t: TaskData -> ReminderPlanner.planKept(listOf(t), marked, calendars, berlin) }
+        // A due date: from 09:00 Berlin; a reminder 2 h before moves it to 07:00.
+        assertEquals(ms("2026-11-26T08:00:00Z"), plan(keptTask("2026-11-26T00:00:00Z", true)).single().startsAt)
+        assertEquals(ms("2026-11-26T06:00:00Z"), plan(keptTask("2026-11-26T00:00:00Z", true, reminders = listOf(Reminder(120, "WebPush"), Reminder(600, "Email")))).single().startsAt)
+        // A reminder the day before still starts it at the due day's midnight.
+        assertEquals(ms("2026-11-25T23:00:00Z"), plan(keptTask("2026-11-26T15:00:00Z", false, reminders = listOf(Reminder(24 * 60, "WebPush")))).single().startsAt)
+        assertEquals(0, plan(keptTask("2026-11-26T15:00:00Z", false, status = "Completed")).size)
+        assertEquals(0, ReminderPlanner.planKept(listOf(keptTask("2026-11-26T15:00:00Z", false, id = "other")), marked, calendars, berlin).size)
+        assertEquals(0, plan(keptTask("2026-11-26T15:00:00Z", false).copy(due = null)).size)
+    }
+
+    @Test
+    fun kept_ComesBackOnItsDay_AndAfterwardsFromNineEachMorning() {
+        val k = ReminderPlanner.planKept(listOf(keptTask("2026-11-26T15:00:00Z", false)), setOf(scopedKey("a", "t")), calendars, berlin).single()
+        assertEquals(k.startsAt, ReminderPlanner.nextShow(k, ms("2026-11-20T10:00:00Z")))
+        assertEquals(ms("2026-11-26T20:00:00Z"), ReminderPlanner.nextShow(k, ms("2026-11-26T20:00:00Z"))) // on the due day: whenever
+        assertEquals(ms("2026-11-27T08:00:00Z"), ReminderPlanner.nextShow(k, ms("2026-11-26T23:20:00Z"))) // past midnight Berlin: at 09:00
+        assertEquals(ms("2026-11-28T12:00:00Z"), ReminderPlanner.nextShow(k, ms("2026-11-28T12:00:00Z")))
     }
 }

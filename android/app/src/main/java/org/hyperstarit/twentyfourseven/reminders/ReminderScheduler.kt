@@ -18,6 +18,9 @@ import kotlinx.coroutines.withContext
 import org.hyperstarit.twentyfourseven.calendar.DateRange
 import org.hyperstarit.twentyfourseven.calendar.Occurrences
 import org.hyperstarit.twentyfourseven.data.db.AppDatabase
+import org.hyperstarit.twentyfourseven.data.db.CalendarEntity
+import org.hyperstarit.twentyfourseven.data.db.TaskData
+import org.hyperstarit.twentyfourseven.data.db.scopedKey
 
 /**
  * Keeps the phone's alarms in step with its data: after every sync and change, at app start, at
@@ -37,7 +40,11 @@ class ReminderScheduler(
     suspend fun reschedule() = mutex.withLock {
         withContext(Dispatchers.Default) {
             val now = clock.millis()
-            val planned = if (prefs.enabled) plan(now) else emptyList()
+            val zone = ZoneId.systemDefault()
+            val calendars = db.calendars().observeAll().first().byKey()
+            val tasks = db.tasks().observeLive().first().map { it.data }
+            keepTasks(tasks, calendars, now, zone)
+            val planned = if (prefs.enabled) plan(tasks, calendars, now, zone) else emptyList()
             val fired = prefs.fired()
             val keep = HashSet<String>()
             for (r in planned) {
@@ -51,10 +58,47 @@ class ReminderScheduler(
         }
     }
 
-    private suspend fun plan(now: Long): List<PlannedReminder> {
-        val zone = ZoneId.systemDefault()
+    /**
+     * Kept tasks ("Keep reminding me", independent of [ReminderPrefs.enabled]): up on screen while
+     * their time is on, else an alarm for when it begins (their day, or the end of a swipe or
+     * snooze); taken down when one drops out (done, deleted, no longer kept or dated).
+     */
+    private suspend fun keepTasks(tasks: List<TaskData>, calendars: Map<String, CalendarEntity>, now: Long, zone: ZoneId) {
+        val kept = db.keptTasks().observeAll().first().map { scopedKey(it.accountId, it.taskId) }.toSet()
+        val items = if (kept.isEmpty()) emptyList() else ReminderPlanner.planKept(tasks, kept, calendars, zone)
+        val later = prefs.keptLater()
+        val current = HashSet<String>()
+        for (k in items) {
+            current += k.key
+            val at = ReminderPlanner.nextShow(k, maxOf(now, later[k.key] ?: 0))
+            if (at <= now + 1_000) {
+                cancelKept(k.key)
+                KeptTaskNotifications.show(context, k, now)
+            } else {
+                KeptTaskNotifications.cancel(context, k.key)
+                setAlarm(keptIntent(k.key), at)
+            }
+        }
+        (prefs.kept - current).forEach {
+            cancelKept(it)
+            KeptTaskNotifications.cancel(context, it)
+        }
+        prefs.kept = current
+        prefs.pruneKeptLater(current, now)
+    }
+
+    private fun keptIntent(key: String) =
+        Intent(context, ReminderReceiver::class.java).setAction(ReminderReceiver.ACTION_KEPT_DUE).setData("twentyfourseven://kept/$key".toUri())
+
+    private fun cancelKept(key: String) {
+        PendingIntent.getBroadcast(context, 0, keptIntent(key), PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)?.let {
+            alarms.cancel(it)
+            it.cancel()
+        }
+    }
+
+    private suspend fun plan(tasks: List<TaskData>, calendars: Map<String, CalendarEntity>, now: Long, zone: ZoneId): List<PlannedReminder> {
         val today = LocalDate.now(clock.withZone(zone))
-        val calendars = db.calendars().observeAll().first().byKey()
         val occurrences = Occurrences.build(
             db.events().observeLive().first().map { it.data },
             db.events().observeLiveOverrides().first().map { it.data },
@@ -64,7 +108,6 @@ class ReminderScheduler(
             range = DateRange(today.minusDays(2), today.plusDays(HORIZON_DAYS + 2)),
             zone = zone,
         )
-        val tasks = db.tasks().observeLive().first().map { it.data }
         return ReminderPlanner.plan(occurrences, tasks, calendars, now - MISSED_GRACE, now + HORIZON_DAYS * 86_400_000L, zone)
             .take(MAX_ALARMS)
     }

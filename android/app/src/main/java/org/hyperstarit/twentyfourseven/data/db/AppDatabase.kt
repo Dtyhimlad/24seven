@@ -1,5 +1,6 @@
 package org.hyperstarit.twentyfourseven.data.db
 
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
@@ -14,8 +15,11 @@ import androidx.room.TypeConverters
         EventEntity::class, EventEdit::class, OverrideEntity::class, OverrideEdit::class,
         TaskEntity::class, TaskEdit::class, OutboxEntity::class, NoticeEntity::class,
         DavAccountEntity::class, DavCalendarEntity::class, DavResourceEntity::class,
+        KeptTaskEntity::class,
     ],
-    version = 1,
+    version = 2,
+    // 2: kept_tasks (a new table: nothing existing changes).
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -29,4 +33,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun notices(): NoticeDao
     abstract fun accountData(): AccountDataDao
     abstract fun dav(): DavDao
+    abstract fun keptTasks(): KeptTaskDao
 }

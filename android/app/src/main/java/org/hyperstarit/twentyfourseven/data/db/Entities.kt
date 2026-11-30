@@ -157,6 +157,13 @@ data class TaskEntity(@Embedded val data: TaskData, @ColumnInfo(name = "localDel
 @Entity(tableName = "task_edits", primaryKeys = ["accountId", "id"])
 data class TaskEdit(@Embedded val data: TaskData, @ColumnInfo(name = "localDeleted") val localDeleted: Boolean = false)
 
+/**
+ * A task this phone keeps reminding of ("Keep reminding me"): from its due day until it is done, the
+ * notification comes back after a swipe. Device-only, never synced; goes with its account.
+ */
+@Entity(tableName = "kept_tasks", primaryKeys = ["accountId", "taskId"])
+data class KeptTaskEntity(val accountId: String, val taskId: String)
+
 /** A change made on the device, waiting to be sent — in [seq] order, per account. */
 @Entity(tableName = "outbox", indices = [Index("accountId", "entityId")])
 data class OutboxEntity(

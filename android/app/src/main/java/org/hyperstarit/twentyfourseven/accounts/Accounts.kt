@@ -222,7 +222,7 @@ class Accounts(
             db.dav().deleteAccountCalendars(accountId)
             db.dav().deleteAccount(accountId)
             db.accountData().deleteAll(
-                accountId, db.accounts(), db.calendars(), db.categories(), db.events(), db.tasks(), db.outbox(), db.notices(),
+                accountId, db.accounts(), db.calendars(), db.categories(), db.events(), db.tasks(), db.outbox(), db.notices(), db.keptTasks(),
             )
         }
     }

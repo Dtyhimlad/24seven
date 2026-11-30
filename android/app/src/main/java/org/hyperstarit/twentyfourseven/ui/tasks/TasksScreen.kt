@@ -32,6 +32,7 @@ import org.hyperstarit.twentyfourseven.ui.theme.Glyphs
 import org.hyperstarit.twentyfourseven.ui.theme.Hairline
 import org.hyperstarit.twentyfourseven.ui.theme.Panel
 import org.hyperstarit.twentyfourseven.ui.theme.Brand
+import org.hyperstarit.twentyfourseven.ui.theme.BrandSwitch
 import org.hyperstarit.twentyfourseven.ui.theme.SectionLabel
 import org.hyperstarit.twentyfourseven.ui.theme.Segmented
 import org.hyperstarit.twentyfourseven.ui.theme.TextAction
@@ -66,6 +67,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -83,11 +85,17 @@ private val OPEN = setOf("NeedsAction", "InProcess")
 
 data class TaskTree(val task: TaskData, val subtasks: List<TaskData>)
 
-data class TasksState(val open: List<TaskTree> = emptyList(), val done: List<TaskData> = emptyList(), val calendars: List<CalendarEntity> = emptyList())
+data class TasksState(
+    val open: List<TaskTree> = emptyList(),
+    val done: List<TaskData> = emptyList(),
+    val calendars: List<CalendarEntity> = emptyList(),
+    /** The tasks marked "Keep reminding me" on this phone, as [scopedKey]s. */
+    val kept: Set<String> = emptySet(),
+)
 
 @HiltViewModel
-class TasksViewModel @Inject constructor(db: AppDatabase, private val changes: LocalChanges) : ViewModel() {
-    val state = combine(db.tasks().observeLive(), db.calendars().observeAll()) { rows, calendars ->
+class TasksViewModel @Inject constructor(private val db: AppDatabase, private val changes: LocalChanges) : ViewModel() {
+    val state = combine(db.tasks().observeLive(), db.calendars().observeAll(), db.keptTasks().observeAll()) { rows, calendars, kept ->
         val writable = calendars.filter { !it.readOnly && it.allowsTasks }
         val all = rows.map { it.data }.filter { t -> calendars.any { it.accountId == t.accountId && it.id == t.calendarId } }
         val children = all.filter { it.parentId != null }.groupBy { scopedKey(it.accountId, it.parentId!!) }
@@ -97,12 +105,23 @@ class TasksViewModel @Inject constructor(db: AppDatabase, private val changes: L
                 .map { TaskTree(it, children[scopedKey(it.accountId, it.id)].orEmpty().sortedWith(compareBy({ it.status !in OPEN }, { it.sortOrder }, { it.title }))) },
             done = all.filter { it.parentId == null && it.status !in OPEN }.sortedByDescending { it.completedAt ?: 0 },
             calendars = writable,
+            kept = kept.map { scopedKey(it.accountId, it.taskId) }.toSet(),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TasksState())
 
     fun toggle(t: TaskData) = viewModelScope.launch { changes.setTaskDone(t.accountId, t.id, t.status in OPEN) }
 
-    fun save(t: TaskData) = viewModelScope.launch { if (t.version == null && t.id.isEmpty()) changes.createTask(t) else changes.updateTask(t) }
+    /** Saves [t]; [keep] marks it "Keep reminding me" on this phone (set first: saving reschedules the reminders). */
+    fun save(t: TaskData, keep: Boolean = false) = viewModelScope.launch {
+        if (t.version == null && t.id.isEmpty()) {
+            val id = UUID.randomUUID().toString()
+            db.keptTasks().set(t.accountId, id, keep)
+            changes.createTask(t.copy(id = id))
+        } else {
+            db.keptTasks().set(t.accountId, t.id, keep)
+            changes.updateTask(t)
+        }
+    }
 
     fun delete(t: TaskData) = viewModelScope.launch { changes.deleteTask(t.accountId, t.id) }
 }
@@ -175,8 +194,9 @@ fun TasksScreen(bottomBar: @Composable () -> Unit, viewModel: TasksViewModel = h
     editing?.let { task ->
         TaskEditor(
             task, state.calendars, formats,
+            kept = scopedKey(task.accountId, task.id) in state.kept,
             subtasks = state.open.firstOrNull { it.task.accountId == task.accountId && it.task.id == task.id }?.subtasks.orEmpty(),
-            onSave = { viewModel.save(it); editing = null },
+            onSave = { t, keep -> viewModel.save(t, keep); editing = null },
             onDelete = { viewModel.delete(task); editing = null },
             onAddSubtask = { title -> viewModel.save(blankTask(state.calendars.first { it.accountId == task.accountId && it.id == task.calendarId }, task.id).copy(title = title)) },
             onToggle = viewModel::toggle,
@@ -279,8 +299,9 @@ private fun TaskEditor(
     initial: TaskData,
     calendars: List<CalendarEntity>,
     formats: Formats,
+    kept: Boolean,
     subtasks: List<TaskData>,
-    onSave: (TaskData) -> Unit,
+    onSave: (TaskData, Boolean) -> Unit,
     onDelete: () -> Unit,
     onAddSubtask: (String) -> Unit,
     onToggle: (TaskData) -> Unit,
@@ -290,6 +311,9 @@ private fun TaskEditor(
     var title by remember { mutableStateOf(initial.title) }
     var notes by remember { mutableStateOf(initial.notes.orEmpty()) }
     var priority by remember { mutableStateOf(initial.priority) }
+    var keep by remember { mutableStateOf(kept) }
+    // Picking "High" turns "Keep reminding me" on, until the switch itself is touched.
+    var keepTouched by remember { mutableStateOf(false) }
     // Calendar ids repeat across accounts: the picker works with scoped keys.
     var calendarKey by remember { mutableStateOf(scopedKey(initial.accountId, initial.calendarId)) }
     var dueDate by remember { mutableStateOf(initial.due?.let { if (initial.dueAllDay) Recurrence.dateOf(it) else Instant.ofEpochMilli(it).atZone(formats.zone).toLocalDate() }) }
@@ -315,7 +339,7 @@ private fun TaskEditor(
 
     EditorScaffold(
         if (isNew) (if (initial.parentId != null) "New subtask" else "New task") else "Edit task",
-        onClose, onSave = { onSave(result()) }, saveEnabled = title.isNotBlank(),
+        onClose, onSave = { onSave(result(), keep && dueDate != null) }, saveEnabled = title.isNotBlank(),
     ) {
         InlineField(title, { title = it }, "What needs doing?", Modifier.padding(start = 8.dp, bottom = 12.dp), style = MaterialTheme.typography.headlineSmall)
         Panel(padding = 6.dp) {
@@ -334,8 +358,23 @@ private fun TaskEditor(
             FormRow(Glyphs.flag, iconTint = priorityColor(priority) ?: c.textFaint) {
                 Segmented(
                     listOf<Pair<String?, String>>(null to "None", "low" to "Low", "normal" to "Normal", "high" to "High"),
-                    priority, { priority = it }, Modifier.fillMaxWidth(),
+                    priority, {
+                        priority = it
+                        if (!keepTouched && it == "high") keep = true
+                    }, Modifier.fillMaxWidth(),
                 )
+            }
+            if (dueDate != null) {
+                FormRow(Glyphs.bell) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Keep reminding me", color = c.text)
+                        Text(
+                            "From the due day until done, on this phone. Swiped away, it comes back after 30 minutes.",
+                            style = MaterialTheme.typography.bodySmall, color = c.textDim,
+                        )
+                    }
+                    BrandSwitch(keep, { keep = it; keepTouched = true })
+                }
             }
             // Subtasks live in their parent's calendar.
             if (initial.parentId == null && subtasks.isEmpty()) {

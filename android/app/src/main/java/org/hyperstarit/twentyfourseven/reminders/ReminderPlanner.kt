@@ -1,5 +1,7 @@
 package org.hyperstarit.twentyfourseven.reminders
 
+import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import org.hyperstarit.twentyfourseven.calendar.Occurrence
@@ -26,6 +28,23 @@ data class PlannedReminder(
 ) {
     enum class Kind { EVENT, TASK }
 }
+
+/** A task kept on screen ("Keep reminding me"), as [ReminderPlanner.planKept] finds it. */
+data class KeptTask(
+    /** Its notification's key: one per task, whatever its due. */
+    val key: String,
+    val accountId: String,
+    val taskId: String,
+    val title: String,
+    /** When it is due, epoch ms (09:00 of a due date). */
+    val due: Long,
+    val allDay: Boolean,
+    val dueDate: LocalDate,
+    /** When it first shows: its earliest notification reminder, else its due — never before its due day. */
+    val startsAt: Long,
+    /** The zone its days are counted in. */
+    val zone: ZoneId,
+)
 
 /**
  * Which reminders ring on this phone, and when — by the server's rules (ReminderDispatchJob,
@@ -90,6 +109,40 @@ object ReminderPlanner {
         }
         return result.sortedBy { it.at }
     }
+
+    /**
+     * The open, dated tasks marked "Keep reminding me" ([kept]: [scopedKey]s): each shows from its
+     * due day on, every day, until done. Days count in the task's zone, else its calendar's, else
+     * this phone's — as its reminders do.
+     */
+    fun planKept(tasks: List<TaskData>, kept: Set<String>, calendars: Map<String, CalendarEntity>, zone: ZoneId): List<KeptTask> =
+        tasks.mapNotNull { t ->
+            val due = t.due ?: return@mapNotNull null
+            if (t.status !in OPEN || scopedKey(t.accountId, t.id) !in kept) return@mapNotNull null
+            val z = zoneOf(t.timeZone) ?: zoneOf(calendars[scopedKey(t.accountId, t.calendarId)]?.timeZone) ?: zone
+            val date = if (t.dueAllDay) Recurrence.dateOf(due) else Instant.ofEpochMilli(due).atZone(z).toLocalDate()
+            val begins = if (t.dueAllDay) date.atTime(LocalTime.of(9, 0)).atZone(z).toInstant().toEpochMilli() else due
+            val earliest = t.reminders.filter { it.channel == NOTIFICATION }.maxOfOrNull { it.minutesBefore }?.coerceAtLeast(0) ?: 0
+            val dayStart = date.atStartOfDay(z).toInstant().toEpochMilli()
+            KeptTask(
+                key = "k:${t.accountId}:${t.id}", accountId = t.accountId, taskId = t.id, title = t.title, due = begins,
+                allDay = t.dueAllDay, dueDate = date, startsAt = maxOf(begins - earliest * 60_000L, dayStart), zone = z,
+            )
+        }.sortedBy { it.startsAt }
+
+    /**
+     * When [k] is next on screen, at [notBefore] or later (now, or when a swipe or snooze ends): from
+     * [KeptTask.startsAt] on its due day, from 09:00 on each day after — so a swipe late in the
+     * evening brings it back in the morning, not in the night.
+     */
+    fun nextShow(k: KeptTask, notBefore: Long): Long {
+        if (notBefore <= k.startsAt) return k.startsAt
+        val day = Instant.ofEpochMilli(notBefore).atZone(k.zone).toLocalDate()
+        if (!day.isAfter(k.dueDate)) return notBefore
+        return maxOf(notBefore, day.atTime(LocalTime.of(9, 0)).atZone(k.zone).toInstant().toEpochMilli())
+    }
+
+    private val OPEN = setOf("NeedsAction", "InProcess")
 
     private fun zoneOf(id: String?): ZoneId? = id?.let { runCatching { ZoneId.of(it) }.getOrNull() }
 

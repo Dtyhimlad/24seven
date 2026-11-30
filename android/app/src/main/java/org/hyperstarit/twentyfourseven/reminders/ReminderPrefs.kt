@@ -35,7 +35,33 @@ class ReminderPrefs(context: Context) {
         prefs.edit { putStringSet(FIRED, (keep + "$key|$now").toSet()) }
     }
 
+    /** Kept tasks this phone has an alarm or a notification up for (to take down when they drop out). */
+    var kept: Set<String>
+        get() = prefs.getStringSet(KEPT, emptySet()).orEmpty()
+        set(value) = prefs.edit { putStringSet(KEPT, value) }
+
+    /** Kept tasks swiped away or snoozed: key → when they come back, epoch ms. */
+    @Synchronized
+    fun keptLater(): Map<String, Long> = prefs.getStringSet(KEPT_LATER, emptySet()).orEmpty().associate {
+        it.substringBeforeLast('|') to (it.substringAfterLast('|').toLongOrNull() ?: 0)
+    }
+
+    @Synchronized
+    fun setKeptLater(key: String, until: Long) {
+        val rest = keptLater() - key
+        prefs.edit { putStringSet(KEPT_LATER, (rest + (key to until)).map { "${it.key}|${it.value}" }.toSet()) }
+    }
+
+    /** Keeps only [keys]' entries, and only those not yet over. */
+    @Synchronized
+    fun pruneKeptLater(keys: Set<String>, now: Long) {
+        val keep = keptLater().filter { it.key in keys && it.value > now }
+        prefs.edit { putStringSet(KEPT_LATER, keep.map { "${it.key}|${it.value}" }.toSet()) }
+    }
+
     private companion object {
+        const val KEPT = "kept"
+        const val KEPT_LATER = "kept_later"
         const val ENABLED = "enabled"
         const val ASKED = "asked_permission"
         const val SCHEDULED = "scheduled"

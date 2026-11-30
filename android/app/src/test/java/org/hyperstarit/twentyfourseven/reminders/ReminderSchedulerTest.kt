@@ -1,6 +1,7 @@
 package org.hyperstarit.twentyfourseven.reminders
 
 import android.app.AlarmManager
+import android.app.NotificationManager
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -12,6 +13,8 @@ import org.hyperstarit.twentyfourseven.data.db.EventData
 import org.hyperstarit.twentyfourseven.data.db.EventEntity
 import org.hyperstarit.twentyfourseven.data.db.AppDatabase
 import org.hyperstarit.twentyfourseven.data.db.Reminder
+import org.hyperstarit.twentyfourseven.data.db.TaskData
+import org.hyperstarit.twentyfourseven.data.db.TaskEntity
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -43,6 +46,8 @@ class ReminderSchedulerTest {
         // off, then on again) can still be on its way to the file when this one loads it.
         prefs.enabled = true
         prefs.scheduled = emptySet()
+        prefs.kept = emptySet()
+        prefs.pruneKeptLater(emptySet(), 0)
         scheduler = ReminderScheduler(context, db, prefs, clock)
         db.calendars().upsert(listOf(CalendarEntity("cal", "a", "P", null, null, null, emptyList(), false, 0, "1")))
     }
@@ -101,6 +106,44 @@ class ReminderSchedulerTest {
             )
         }
         prefs.markFired(prefs.scheduled.single(), now)
+        scheduler.reschedule()
+        assertEquals(0, alarms.size)
+    }
+
+    private val notifications get() = shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications
+
+    private suspend fun keptTask(due: Long, status: String = "NeedsAction") {
+        db.tasks().upsert(listOf(TaskEntity(TaskData("t", "a", "cal", "Taxes", null, due, false, "UTC", status, null, "high", null, 0, emptyList(), "1"))))
+        db.keptTasks().set("a", "t", true)
+    }
+
+    @Test
+    fun keptTask_ShowsOnItsDay_ComesBackAfterASwipe_AndGoesWhenDone() = runBlocking {
+        keptTask(now - 3_600_000L) // due an hour ago, today
+        scheduler.reschedule()
+        assertEquals(1, notifications.size)
+        assertEquals(0, alarms.size)
+
+        prefs.setKeptLater("k:a:t", now + 30 * 60_000L) // swiped away
+        KeptTaskNotifications.cancel(context, "k:a:t")
+        scheduler.reschedule()
+        assertEquals(0, notifications.size)
+        assertEquals(now + 30 * 60_000L, alarms.single().triggerAtTime)
+
+        keptTask(now - 3_600_000L, status = "Completed")
+        scheduler.reschedule()
+        assertEquals(0, notifications.size)
+        assertEquals(0, alarms.size)
+    }
+
+    @Test
+    fun keptTask_DueLater_WaitsForItsTime_AndUnmarked_IsLetGo() = runBlocking {
+        keptTask(now + 2 * 86_400_000L)
+        scheduler.reschedule()
+        assertEquals(0, notifications.size)
+        assertEquals(now + 2 * 86_400_000L, alarms.single().triggerAtTime)
+
+        db.keptTasks().set("a", "t", false)
         scheduler.reschedule()
         assertEquals(0, alarms.size)
     }
