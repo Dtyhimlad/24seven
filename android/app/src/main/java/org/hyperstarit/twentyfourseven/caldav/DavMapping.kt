@@ -121,7 +121,7 @@ object DavMapping {
         else -> "NEEDS-ACTION"
     }
 
-    private fun readSeries(events: List<ICalComponent>, id: String, etag: String?, ctx: DavContext): DavSeries? {
+    internal fun readSeries(events: List<ICalComponent>, id: String, etag: String?, ctx: DavContext): DavSeries? {
         // A resource with only edited occurrences (an invitation to one of them) shows its first as a one-off.
         val master = events.firstOrNull { it.prop("RECURRENCE-ID") == null } ?: events.first()
         val isMaster = master.prop("RECURRENCE-ID") == null
@@ -162,7 +162,7 @@ object DavMapping {
         return freq in setOf("HOURLY", "DAILY", "WEEKLY", "MONTHLY", "YEARLY")
     }
 
-    private fun readTask(c: ICalComponent, id: String, etag: String?, ctx: DavContext): DavTask {
+    internal fun readTask(c: ICalComponent, id: String, etag: String?, ctx: DavContext): DavTask {
         val due = ICalTime.parse(c.prop("DUE"), ctx.floating)
         val status = when (c.prop("STATUS")?.value?.trim()?.uppercase()) {
             "COMPLETED" -> "Completed"

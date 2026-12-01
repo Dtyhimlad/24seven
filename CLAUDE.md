@@ -425,6 +425,13 @@ sync protocol), WorkManager (`SyncWorker`: every 15 min + after each change/app 
   The look is read inside the composition and `refresh` bumps a state revision, so a running
   widget session redraws with it; the data is collected live, not read once. Glance composables can't read `Locale.getDefault()` (lint):
   take it from the context in `provideGlance` and pass it down.
+- **.ics import** (`importing/IcsImport`, `ui/importing/ImportSheet`): a calendar file opened with
+  or shared to the app (`VIEW`/`SEND` of `text/calendar`, content:// only — never a file path), or
+  picked in Settings → This phone, shows a preview sheet with a calendar picker. Parsed with the
+  CalDAV `ICal`/`DavMapping` reader (grouped by UID, ≤5 MB, ≤1000 items; METHOD CANCEL/REPLY and
+  cancelled events refused) and added as **plain copies through `LocalChanges`** (guests and
+  organizer dropped, so nobody is invited; EXDATEs and overrides queued as occurrence ops, since a
+  create carries neither; categories/colours kept only for CalDAV accounts; subtasks one level).
 - **Design** (`ui/theme`): the web's look, ported — `Palette` holds the `index.css` tokens
   (Corner Store — the default — /Midnight/Daylight/Graphite; Settings → Appearance, "Match phone" =
   Daylight/Midnight, kept in

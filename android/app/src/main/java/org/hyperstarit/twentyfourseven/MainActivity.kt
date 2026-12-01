@@ -36,7 +36,28 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         openFrom(intent)
+        importFrom(intent)
     }
+
+    /** A calendar file opened with or shared to the app: the import sheet shows what it holds. */
+    private fun importFrom(intent: android.content.Intent?) {
+        intent ?: return
+        val source = when (intent.action) {
+            android.content.Intent.ACTION_VIEW -> intent.data?.let(::fileSource)
+            android.content.Intent.ACTION_SEND -> {
+                val stream = androidx.core.content.IntentCompat.getParcelableExtra(intent, android.content.Intent.EXTRA_STREAM, android.net.Uri::class.java)
+                stream?.let(::fileSource) ?: intent.getStringExtra(android.content.Intent.EXTRA_TEXT)
+                    ?.takeIf { it.contains("BEGIN:VCALENDAR", ignoreCase = true) }
+                    ?.let { org.hyperstarit.twentyfourseven.ui.importing.ImportSource.Text(it) }
+            }
+            else -> null
+        } ?: return
+        root.pendingImport = source
+    }
+
+    /** Only what another app hands over (content://): never a file path, which could name this app's own files. */
+    private fun fileSource(uri: android.net.Uri) =
+        uri.takeIf { it.scheme == android.content.ContentResolver.SCHEME_CONTENT }?.let { org.hyperstarit.twentyfourseven.ui.importing.ImportSource.File(it) }
 
     /** A day tapped in the widget opens that day. */
     private fun openFrom(intent: android.content.Intent?) {
@@ -60,6 +81,8 @@ class MainActivity : ComponentActivity() {
             }
         }
         openFrom(intent)
+        // Not again when the activity is recreated (rotation): the sheet is already up or was dismissed.
+        if (savedInstanceState == null) importFrom(intent)
         setContent {
             val choice by appearance.theme.collectAsState()
             val palette = choice.palette(isSystemInDarkTheme())

@@ -73,6 +73,9 @@ class RootViewModel @Inject constructor(accounts: Accounts) : ViewModel() {
 
     /** A day to open (from the widget), taken by the calendar once shown. */
     val openDate = kotlinx.coroutines.flow.MutableStateFlow<java.time.LocalDate?>(null)
+
+    /** A calendar file opened or shared from another app (or picked in Settings), to add. */
+    var pendingImport by mutableStateOf<org.hyperstarit.twentyfourseven.ui.importing.ImportSource?>(null)
 }
 
 /** The three tabs of the bottom bar, and the pages Settings leads to. */
@@ -112,6 +115,7 @@ fun AppRoot(viewModel: RootViewModel) {
                         Screen.TASKS -> TasksScreen(bottomBar = bar)
                         Screen.SETTINGS -> SettingsScreen(
                             bottomBar = bar, attention = attention, onAccounts = { go(Screen.ACCOUNTS) }, onWidgets = { go(Screen.WIDGETS) }, onInstantUpdates = { go(Screen.INSTANT_UPDATES) },
+                            onImport = { viewModel.pendingImport = org.hyperstarit.twentyfourseven.ui.importing.ImportSource.File(it) },
                         )
                         Screen.WIDGETS -> WidgetSettingsScreen(onBack = { go(Screen.SETTINGS) })
                         Screen.INSTANT_UPDATES -> org.hyperstarit.twentyfourseven.ui.settings.InstantUpdatesScreen(onBack = { go(Screen.SETTINGS) })
@@ -122,6 +126,20 @@ fun AppRoot(viewModel: RootViewModel) {
                         Screen.PROFILE -> viewModel.profileAccount?.let { id -> ProfileScreen(id, onBack = { go(Screen.ACCOUNTS) }) }
                         Screen.ADD_ACCOUNT -> AddAccountScreen(onAdded = { go(Screen.CALENDAR) }, onCancel = { go(Screen.ACCOUNTS) })
                     }
+                }
+                viewModel.pendingImport?.let { source ->
+                    val context = androidx.compose.ui.platform.LocalContext.current
+                    org.hyperstarit.twentyfourseven.ui.importing.ImportSheet(
+                        source, onClose = { viewModel.pendingImport = null },
+                        onImported = { n, date ->
+                            viewModel.pendingImport = null
+                            android.widget.Toast.makeText(context, if (n == 1) "Added 1 item." else "Added $n items.", android.widget.Toast.LENGTH_SHORT).show()
+                            if (date != null) {
+                                go(Screen.CALENDAR)
+                                viewModel.openDate.value = date
+                            }
+                        },
+                    )
                 }
             }
         }

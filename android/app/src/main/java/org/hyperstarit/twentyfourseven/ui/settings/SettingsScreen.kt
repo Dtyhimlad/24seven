@@ -141,6 +141,7 @@ fun SettingsScreen(
     onAccounts: () -> Unit,
     onWidgets: () -> Unit,
     onInstantUpdates: () -> Unit,
+    onImport: (android.net.Uri) -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -156,6 +157,7 @@ fun SettingsScreen(
         fullScreenAllowed = BriefingNotification.canShowFullScreen(context)
         viewModel.refreshPush()
     }
+    val pickIcs = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(onImport) }
     val askCalendar = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
         if (granted.values.all { it }) viewModel.showInSystemCalendar(true)
     }
@@ -262,6 +264,13 @@ fun SettingsScreen(
                             Icon(Glyphs.chevronRight, null, tint = c.textFaint, modifier = Modifier.size(20.dp))
                         }
                     },
+                )
+                Hairline(Modifier.padding(start = 66.dp))
+                SettingRow(
+                    Glyphs.folder, "Import a calendar file",
+                    subtitle = "Add the appointments and tasks of an .ics file. Opening or sharing one with 24seven does the same.",
+                    onClick = { pickIcs.launch(arrayOf("text/calendar", "text/x-vcalendar", "application/ics", "application/octet-stream")) },
+                    trailing = { Icon(Glyphs.chevronRight, null, tint = c.textFaint, modifier = Modifier.size(20.dp)) },
                 )
                 Hairline(Modifier.padding(start = 66.dp))
                 SettingRow(

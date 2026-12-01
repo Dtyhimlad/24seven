@@ -36,8 +36,8 @@ android {
         applicationId = "org.hyperstarit.twentyfourseven"
         minSdk = 34
         targetSdk = 37
-        versionCode = 21
-        versionName = "0.5.6"
+        versionCode = 22
+        versionName = "0.5.7-beta.1"
         // Android account type for the system calendar: the app id, so debug and release builds
         // installed side by side keep their accounts apart.
         resValue("string", "account_type", "org.hyperstarit.twentyfourseven")
