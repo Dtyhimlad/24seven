@@ -18,6 +18,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<Calendar> Calendars => Set<Calendar>();
 
+    public DbSet<CalendarShare> CalendarShares => Set<CalendarShare>();
+
     public DbSet<CalendarEvent> Events => Set<CalendarEvent>();
 
     public DbSet<Category> Categories => Set<Category>();
@@ -101,6 +103,16 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             entity.HasOne<ApplicationUser>()
                 .WithMany()
                 .HasForeignKey(c => c.OwnerUserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<CalendarShare>(entity =>
+        {
+            entity.HasKey(s => new { s.CalendarId, s.UserId });
+            entity.HasIndex(s => s.UserId);
+            entity.HasOne<Calendar>().WithMany().HasForeignKey(s => s.CalendarId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(s => s.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
 

@@ -123,6 +123,24 @@ namespace CalendarIT.Migrations.Postgres.Migrations
                     b.ToTable("Calendars");
                 });
 
+            modelBuilder.Entity("CalendarIT.Domain.CalendarShare", b =>
+                {
+                    b.Property<Guid>("CalendarId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("CanEdit")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("CalendarId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("CalendarShares");
+                });
+
             modelBuilder.Entity("CalendarIT.Domain.CalendarEvent", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1001,6 +1019,21 @@ namespace CalendarIT.Migrations.Postgres.Migrations
                         .IsRequired();
 
                     b.Navigation("DefaultCategory");
+                });
+
+            modelBuilder.Entity("CalendarIT.Domain.CalendarShare", b =>
+                {
+                    b.HasOne("CalendarIT.Domain.Calendar", null)
+                        .WithMany()
+                        .HasForeignKey("CalendarId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CalendarIT.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("CalendarIT.Domain.CalendarEvent", b =>
