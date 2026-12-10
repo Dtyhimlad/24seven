@@ -94,6 +94,7 @@ public partial class MainWindow : Window
             SetCalendarOptions(calendars);
             await LoadAgendaAsync();
             agendaTimer.Start();
+            ConnectionPanel.IsExpanded = false;
             Status.Text = "Connected. Calendar and tasks loaded.";
             SaveState();
         }
@@ -147,6 +148,7 @@ public partial class MainWindow : Window
             await client.ResumeAsync(state.Session);
             await LoadAgendaAsync();
             agendaTimer.Start();
+            ConnectionPanel.IsExpanded = false;
             if (state.ResumeProfile is { PickedFolder: false } profile
                 && profile.FolderKey.Length == 64 && profile.FolderKey.All(Uri.IsHexDigit)
                 && profile.FromDays <= profile.ToDays && (long)profile.ToDays - profile.FromDays <= 366
@@ -185,6 +187,7 @@ public partial class MainWindow : Window
                 savedState = savedState with { Session = null, ResumeProfile = null };
                 try { DesktopStateStore.Save(savedState); } catch { }
             }
+            ConnectionPanel.IsExpanded = true;
             Status.Text = "Could not restore the saved session. Sign in manually.";
         }
         finally { SetBusy(false); }
@@ -290,6 +293,7 @@ public partial class MainWindow : Window
             SaveState(); // retain preferences/history if opted in, never the signed-out token
             History.Items.Clear();
             notified.Clear();
+            ConnectionPanel.IsExpanded = true;
             ClearAgenda();
             SetBusy(false);
         }
@@ -510,7 +514,7 @@ public partial class MainWindow : Window
         if (busy || client is null) return;
         SetBusy(true);
         try { await action(); }
-        catch (Exception ex) { Status.Text = ex.Message; }
+        catch (Exception ex) { await RefreshAfterSyncAsync(); Status.Text = ex.Message; }
         finally { SetBusy(false); }
     }
 
@@ -588,7 +592,8 @@ public partial class MainWindow : Window
             var dialog = new TaskWindow(agendaCalendars, original.CalendarId, original) { Owner = this };
             if (dialog.ShowDialog() != true || dialog.Draft is not { } draft) return;
             var latest = await FreshTaskAsync(row);
-            if (latest != original) throw new InvalidOperationException("The task changed. Refresh and reopen it.");
+            if (latest.UpdatedAt != original.UpdatedAt || latest.CalendarId != original.CalendarId)
+                throw new InvalidOperationException("The task changed. Refresh and reopen it.");
             await client!.UpdateTaskAsync(latest, draft);
             Status.Text = "Task updated.";
             await RefreshAfterSyncAsync();
@@ -619,7 +624,8 @@ public partial class MainWindow : Window
             if (MessageBox.Show(this, $"Delete {task.Title} and its subtasks?", "Delete task",
                 MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
             var latest = await FreshTaskAsync(row);
-            if (latest != task) throw new InvalidOperationException("The task changed. Refresh and try again.");
+            if (latest.UpdatedAt != task.UpdatedAt || latest.CalendarId != task.CalendarId)
+                throw new InvalidOperationException("The task changed. Refresh and try again.");
             await client!.DeleteTaskAsync(task.Id);
             Status.Text = "Task deleted.";
             await RefreshAfterSyncAsync();

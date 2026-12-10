@@ -43,6 +43,10 @@ Owner-authorized `POST /api/calendars/{calendarId}/outlook?folderKey=...&preview
 
 Native WPF date selector and day/7-day/31-day agenda, open tasks, calendar role filter, appointment details and basic creation in writable calendars. Existing events and tasks remain read-only in this preview; server authorization remains authoritative. Poll every minute while connected and clear the displayed rows on refresh failure or missing permissions. Optional Windows DPAPI state stores the most recent account/session, preferences and bounded sync history. No passwords or calendar payloads stored in that state; no automatic Outlook synchronization resumes after restart. Optional minimize-to-tray and Windows startup now implemented; installer, offline functionality and Windows runtime validation remain outstanding.
 
+## Batch 7: Windows editing, restart consent and isolated preview packaging
+
+Windows implements ordinary event edit/delete and task CRUD/completion, rechecking permissions before writes. Recurrences, invitations and Outlook-managed appointments stay read-only in the Windows client. Optional Outlook restart approval is tied to the DPAPI-stored account and confirmed folder/destination, checked again before each upload; stop/sign-out/error clears approval. Desktop reminders are opt-in generic native balloons for own timed events/tasks (WebPush offset up to 24 h). A fork-only PR workflow packages a self-contained unsigned Windows x64 ZIP and a health/smoke-tested Docker image with commit-specific GHCR tag and TAR.GZ artifact. See [preview deployment](fork-preview.md). No live upgrade or signed updater yet.
+
 ## Remaining work
 
 - Owner-only sharing endpoints, exact email lookup, list/update/revoke grants; prevent enumeration and manage concurrent updates.

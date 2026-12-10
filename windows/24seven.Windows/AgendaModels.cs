@@ -8,7 +8,7 @@ internal sealed record Appointment(Guid Id, Guid CalendarId, string Title, strin
 internal sealed record AgendaGuest(string Email, string? Name);
 internal sealed record AgendaReminder(int MinutesBefore, string Channel);
 internal sealed record AgendaTask(Guid Id, Guid CalendarId, string Title, string? Notes,
-    DateTimeOffset? Due, bool DueAllDay, string Status, string? TimeZone, string? Priority, Guid? ParentId, int SortOrder, IReadOnlyList<AgendaReminder>? Reminders);
+    DateTimeOffset? Due, bool DueAllDay, string Status, string? TimeZone, string? Priority, Guid? ParentId, int SortOrder, DateTimeOffset UpdatedAt, IReadOnlyList<AgendaReminder>? Reminders);
 internal sealed record AgendaRow(string Calendar, string Title, string When, string? Location, string? Description,
     Guid CalendarId, DateTime SortDate, Appointment Source);
 internal sealed record TaskRow(string Calendar, string Title, string When, string Status, string? Notes,

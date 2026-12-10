@@ -7,7 +7,7 @@
         <StackPanel DockPanel.Dock="Top">
             <TextBlock Text="24seven" FontSize="30" FontWeight="SemiBold"/>
             <TextBlock Text="Calendar, tasks and Outlook · development preview" Margin="0,4,0,22"/>
-            <GroupBox Header="Server connection" Padding="8">
+            <Expander x:Name="ConnectionPanel" Header="Server connection and desktop settings" IsExpanded="True" Padding="8">
                 <StackPanel>
                     <TextBlock Text="Server HTTPS address"/>
                     <TextBox x:Name="ServerAddress" Margin="0,4,0,10"/>
@@ -28,14 +28,15 @@
                     <TextBlock x:Name="StorageNotice" TextWrapping="Wrap" Margin="0,6,0,0"/>
                     <TextBlock x:Name="DesktopNotice" TextWrapping="Wrap" Margin="0,4,0,0"/>
                 </StackPanel>
-            </GroupBox>
+            </Expander>
         </StackPanel>
         <TextBlock DockPanel.Dock="Bottom" x:Name="Status" TextWrapping="Wrap" Margin="0,10,0,0" AutomationProperties.LiveSetting="Polite"/>
         <TabControl x:Name="MainTabs" Margin="0,14,0,0">
             <TabItem Header="Calendar">
                 <Grid Margin="12">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <StackPanel Margin="0,0,12,0">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,0,12,0">
+                    <StackPanel>
                         <Calendar x:Name="AgendaDate" SelectionMode="SingleDate" HorizontalAlignment="Left" SelectedDatesChanged="AgendaDate_Changed"/>
                         <TextBlock Text="Calendar filter" Margin="0,14,0,4"/>
                         <ComboBox x:Name="AgendaFilter" DisplayMemberPath="Label" MinWidth="195" MaxWidth="225" SelectionChanged="AgendaFilter_Changed"/>
@@ -60,6 +61,7 @@
                         <CheckBox x:Name="IncludeDoneTasks" Content="Include completed tasks" Checked="TaskFilter_Changed" Unchecked="TaskFilter_Changed" Margin="0,8,0,0"/>
                         <TextBlock Text="Appointments update while connected. Shared calendars respect server permissions." TextWrapping="Wrap" Width="195" Margin="0,12,0,0"/>
                     </StackPanel>
+                    </ScrollViewer>
                     <Grid Grid.Column="1">
                         <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                         <DataGrid x:Name="Appointments" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" SelectionMode="Single" SelectionChanged="Appointment_Changed">
