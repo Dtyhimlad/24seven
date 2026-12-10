@@ -1,0 +1,44 @@
+<Window x:Class="TwentyFourSeven.Windows.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="24seven — Outlook Import" Width="760" Height="700" MinWidth="580" MinHeight="480"
+    WindowStartupLocation="CenterScreen">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28">
+            <TextBlock Text="24seven" FontSize="30" FontWeight="SemiBold"/>
+            <TextBlock Text="Outlook calendar import · development preview" Margin="0,4,0,22"/>
+            <GroupBox Header="Server" Padding="12">
+                <StackPanel>
+                    <TextBlock Text="Server HTTPS address"/>
+                    <TextBox x:Name="ServerAddress" Margin="0,4,0,10"/>
+                    <TextBlock Text="Email"/>
+                    <TextBox x:Name="Email" Margin="0,4,0,10"/>
+                    <TextBlock Text="Password"/>
+                    <PasswordBox x:Name="Password" Margin="0,4,0,10"/>
+                    <WrapPanel>
+                        <Button x:Name="ConnectButton" Content="Connect" Click="Connect_Click" Padding="16,6"/>
+                        <Button x:Name="DisconnectButton" Content="Sign out" Click="Disconnect_Click" IsEnabled="False" Padding="16,6" Margin="8,0,0,0"/>
+                    </WrapPanel>
+                </StackPanel>
+            </GroupBox>
+            <GroupBox Header="Import from classic Outlook" Padding="12" Margin="0,16,0,0">
+                <StackPanel>
+                    <TextBlock Text="Destination calendar (owned, writable)" />
+                    <ComboBox x:Name="Destination" DisplayMemberPath="Name" Margin="0,4,0,10"/>
+                    <TextBlock Text="Date range (inclusive)" />
+                    <WrapPanel Margin="0,4,0,10">
+                        <DatePicker x:Name="FromDate" Width="145"/>
+                        <TextBlock Text="to" VerticalAlignment="Center" Margin="10,0"/>
+                        <DatePicker x:Name="ToDate" Width="145"/>
+                    </WrapPanel>
+                    <CheckBox x:Name="SelectFolder" Content="Choose a calendar folder instead of the default" Margin="0,0,0,10"/>
+                    <CheckBox x:Name="FullDetails" Content="Include descriptions and locations of non-private appointments" Margin="0,0,0,10"/>
+                    <TextBlock TextWrapping="Wrap" Text="Private details and attachments are excluded. Private appointments may still appear as busy slots. Review the destination before sending. Outlook is never changed." Margin="0,0,0,10"/>
+                    <Button x:Name="ImportButton" Content="Export and review before import" Click="Import_Click" IsEnabled="False" Padding="12,8" HorizontalAlignment="Left"/>
+                    <TextBlock TextWrapping="Wrap" Text="Initial import only: existing UIDs are skipped. Updates and deletion reconciliation are not yet supported." Margin="0,10,0,0"/>
+                </StackPanel>
+            </GroupBox>
+            <TextBlock x:Name="Status" TextWrapping="Wrap" Margin="0,16,0,0" AutomationProperties.LiveSetting="Polite"/>
+        </StackPanel>
+    </ScrollViewer>
+</Window>

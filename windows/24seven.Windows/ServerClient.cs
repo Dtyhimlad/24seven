@@ -1,0 +1,101 @@
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+
+namespace TwentyFourSeven.Windows;
+
+internal sealed record Tokens(string AccessToken, DateTimeOffset AccessTokenExpiresAt, string RefreshToken, DateTimeOffset RefreshTokenExpiresAt);
+internal sealed record CalendarOption(Guid Id, string Name, string? AccessRole, object? Subscription);
+internal sealed record ImportResult(int Imported, int Skipped);
+
+internal sealed class ServerClient : IDisposable
+{
+    private readonly HttpClient http;
+    private Tokens? tokens;
+
+    public ServerClient(string address)
+    {
+        if (!Uri.TryCreate(address.Trim(), UriKind.Absolute, out var uri)
+            || uri.Scheme != Uri.UriSchemeHttps || !string.IsNullOrEmpty(uri.UserInfo)
+            || uri.AbsolutePath != "/" || uri.Query.Length != 0 || uri.Fragment.Length != 0)
+            throw new ArgumentException("Enter the HTTPS root address of your 24seven server.");
+
+        // Do not forward credentials or calendar content to a redirected host.
+        http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
+        {
+            BaseAddress = uri,
+            Timeout = TimeSpan.FromSeconds(90),
+        };
+    }
+
+    public async Task LoginAsync(string email, string password)
+    {
+        using var response = await http.PostAsJsonAsync("api/auth/login", new { email, password });
+        Check(response);
+        tokens = await response.Content.ReadFromJsonAsync<Tokens>()
+            ?? throw new InvalidOperationException("The server returned no session.");
+    }
+
+    public async Task<IReadOnlyList<CalendarOption>> CalendarsAsync()
+    {
+        await EnsureSessionAsync();
+        using var request = Authorized(HttpMethod.Get, "api/calendars");
+        using var response = await http.SendAsync(request);
+        Check(response);
+        var calendars = await response.Content.ReadFromJsonAsync<List<CalendarOption>>() ?? [];
+        return calendars.Where(c => c.Subscription is null && (c.AccessRole is null or "owner")).ToList();
+    }
+
+    public async Task<ImportResult> ImportAsync(Guid calendarId, byte[] ics)
+    {
+        await EnsureSessionAsync();
+        using var request = Authorized(HttpMethod.Post, $"api/events/import?calendarId={calendarId:D}");
+        request.Content = new ByteArrayContent(ics);
+        request.Content.Headers.ContentType = new MediaTypeHeaderValue("text/calendar");
+        using var response = await http.SendAsync(request);
+        Check(response);
+        return await response.Content.ReadFromJsonAsync<ImportResult>()
+            ?? throw new InvalidOperationException("The server returned no import result.");
+    }
+
+    public async Task SignOutAsync()
+    {
+        var current = tokens;
+        tokens = null;
+        if (current is null) return;
+        using var response = await http.PostAsJsonAsync("api/auth/logout", new { refreshToken = current.RefreshToken });
+        Check(response);
+    }
+
+    private async Task EnsureSessionAsync()
+    {
+        if (tokens is null) throw new InvalidOperationException("Connect to your server first.");
+        if (tokens.AccessTokenExpiresAt > DateTimeOffset.UtcNow.AddMinutes(1)) return;
+        using var response = await http.PostAsJsonAsync("api/auth/refresh", new { refreshToken = tokens.RefreshToken });
+        Check(response);
+        tokens = await response.Content.ReadFromJsonAsync<Tokens>()
+            ?? throw new InvalidOperationException("The server returned no session.");
+    }
+
+    private HttpRequestMessage Authorized(HttpMethod method, string path)
+    {
+        var request = new HttpRequestMessage(method, path);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tokens!.AccessToken);
+        return request;
+    }
+
+    private static void Check(HttpResponseMessage response)
+    {
+        if (response.IsSuccessStatusCode) return;
+        if (response.StatusCode == HttpStatusCode.Unauthorized)
+            throw new InvalidOperationException("Authentication failed or the session expired. Connect again.");
+        throw new HttpRequestException($"Server returned HTTP {(int)response.StatusCode}.");
+    }
+
+    public void Dispose()
+    {
+        tokens = null;
+        http.Dispose();
+    }
+}

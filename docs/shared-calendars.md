@@ -27,6 +27,10 @@ Settings > Calendars exposes owner-only sharing by account email, role selection
 
 Both reader and editor grants are exposed as read-only collections through CalDAV: discovery, PROPFIND, REPORT, sync-collection and resource GET. PUT and DELETE refuse writes to shared collections (403); unshared/revoked collections return 404. This deliberately does not delegate CalDAV writes through the lower-level iCalendar handler, which would bypass the REST invitation restrictions. Existing own-calendar writes remain unchanged. Added handler tests for discovery, privileges, GET, PUT, DELETE and revocation. A real DAVx5/iOS client test remains required; previously downloaded offline copies cannot be remotely erased.
 
+## Windows client and local Outlook (new scope)
+
+See [Windows development preview](../windows/README.md). Initial WPF client connects to the existing HTTPS API, exports selected calendar/date range from classic Outlook through COM and imports it after confirmation. It is an import-only prototype, not continuous synchronization: a dedicated source mapping/upsert API, desktop calendar UI, scheduled sync, installer and Windows tests remain outstanding. No changes are made to Outlook or production data without the user's import confirmation.
+
 ## Remaining work
 
 - Owner-only sharing endpoints, exact email lookup, list/update/revoke grants; prevent enumeration and manage concurrent updates.
