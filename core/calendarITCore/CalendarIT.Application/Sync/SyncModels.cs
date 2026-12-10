@@ -26,7 +26,7 @@ public sealed record SyncPullResponse(
 /// <summary>Ids of events (series or one-offs) and tasks that left the user's calendars.</summary>
 public sealed record SyncDeletions(IReadOnlyList<Guid> Events, IReadOnlyList<Guid> Tasks);
 
-/// <summary>A calendar. <see cref="ReadOnly"/> marks a subscription: nothing in it can be changed.</summary>
+/// <summary>A calendar. <see cref="ReadOnly"/> marks a subscription or a shared calendar: nothing in it can be changed by this client.</summary>
 public sealed record SyncCalendarDto(
     Guid Id,
     string Name,

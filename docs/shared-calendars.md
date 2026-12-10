@@ -31,6 +31,10 @@ Both reader and editor grants are exposed as read-only collections through CalDA
 
 See [Windows development preview](../windows/README.md). Initial WPF client connects to the existing HTTPS API, exports selected calendar/date range from classic Outlook through COM and imports it after confirmation. It is an import-only prototype, not continuous synchronization: a dedicated source mapping/upsert API, desktop calendar UI, scheduled sync, installer and Windows tests remain outstanding. No changes are made to Outlook or production data without the user's import confirmation.
 
+## Batch 4b: native mobile read-only sync
+
+The protocol-1 pull now includes readable shared calendars (both roles marked read-only), their events/series and tasks. A hash of readable shared calendar IDs is carried in the opaque cursor; gaining or losing a calendar forces a full listing even if its events predate the normal delta overlap. Legacy cursors remain valid when no calendars are shared. Recipient payloads omit owner reminder schedules and foreign category IDs; owner payloads are unchanged. Shared calendar pushes are not enabled, including create operations. The existing Android client drops missing calendars and orphan server rows when it next pulls. Offline copies cannot be remotely erased before contact; client edit overlays, notifications, push wake-up and real Android regression tests still need review. The added service test covers old events, scope reset, blocked writes and revocation.
+
 ## Remaining work
 
 - Owner-only sharing endpoints, exact email lookup, list/update/revoke grants; prevent enumeration and manage concurrent updates.
