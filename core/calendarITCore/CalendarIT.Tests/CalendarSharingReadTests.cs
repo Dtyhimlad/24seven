@@ -47,7 +47,7 @@ public sealed class CalendarSharingReadTests : IDisposable
         var list = await calendars.ListAsync(reader);
         Assert.Equal(2, list.Count);
         Assert.Equal("reader", Assert.Single(list.Where(c => c.Id == shared.Id)).AccessRole);
-        Assert.Contains(list, c => c.Name == "Personal" && c.AccessRole == "owner");
+        Assert.Contains(list, c => c.Name == "Pessoal" && c.AccessRole == "owner");
         Assert.DoesNotContain(list, c => c.Id == secret.Id);
         Assert.Equal(item.Id, (await events.GetByIdAsync(reader, item.Id))!.Id);
         Assert.Equal(item.Id, Assert.Single(await events.GetEventsAsync(reader, now.AddDays(-1), now.AddDays(1))).Id);

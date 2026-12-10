@@ -681,11 +681,15 @@ function CalendarsSection() {
     onError: (e) => setNotice((e as Error).message),
   })
   const ownCalendars = calendars.filter((c) => !c.subscription && (!c.accessRole || c.accessRole === 'owner')).length
+  const [confirmTranslate, setConfirmTranslate] = useState(false)
+  const personal = calendars.find(c => (!c.accessRole || c.accessRole === 'owner') && !c.subscription && c.name === 'Personal')
+  const canTranslate = personal && !calendars.some(c => (!c.accessRole || c.accessRole === 'owner') && c.name.toLowerCase() === 'pessoal')
+
 
   const [confirmDelete, setConfirmDelete] = useState<CalendarDto | null>(null)
   const confirmMessage = (c: CalendarDto) => {
     const events = c.eventCount === 1 ? 'o seu evento' : `os seus ${c.eventCount} eventos`
-    return `Delete "${c.name}" and ${events}? This cannot be undone.`
+    return `Eliminar «${c.name}» e ${events}? Esta ação é irreversível.`
   }
 
   return (
@@ -694,8 +698,18 @@ function CalendarsSection() {
       <p className="settings-sub">
         Organize a agenda em calendários separados, por exemplo, Pessoal e Trabalho. Cada calendário é sincronizado separadamente por CalDAV. A categoria predefinida atribui a sua cor aos eventos sem categoria; os
         lembretes predefinidos são aplicados aos novos eventos com hora. Subscreva um calendário
-        someone publishes — holidays, a team's schedule — and it stays up to date, read-only.
+        publicado, como feriados ou a agenda de uma equipa, para o consultar atualizado e apenas em leitura.
       </p>
+
+      {canTranslate && (
+        <div className="modal-actions">
+          <button type="button" className="btn-ghost" disabled={renameMut.isPending} onClick={() => setConfirmTranslate(true)}>Traduzir calendário predefinido</button>
+        </div>
+      )}
+      {confirmTranslate && personal && (
+        <ConfirmDialog title="Traduzir nome do calendário" message="Alterar o nome Personal para Pessoal? Os eventos e as permissões de partilha mantêm-se." confirmLabel="Traduzir"
+          onClose={() => setConfirmTranslate(false)} onConfirm={() => { setConfirmTranslate(false); renameMut.mutate({ id: personal.id, name: 'Pessoal' }) }} />
+      )}
 
       <ul className="cal-list">
         {calendars.map((c) => (
@@ -1180,6 +1194,21 @@ function CategoriesSection() {
   const [newColor, setNewColor] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
+  const [confirmTranslate, setConfirmTranslate] = useState(false)
+  const defaultNames: Record<string, string> = { Personal: 'Pessoal', Family: 'Família', Important: 'Importante', Work: 'Trabalho' }
+  const translations = categories.flatMap(c => {
+    const name = defaultNames[c.name]
+    return name && !categories.some(other => other.name.toLowerCase() === name.toLowerCase()) ? [{ id: c.id, name, color: c.color, old: c.name }] : []
+  })
+  const translateMut = useMutation({
+    mutationFn: async () => {
+      for (const { id, name, color } of translations) await updateCategory(id, name, color)
+    },
+    onSettled: () => { void queryClient.invalidateQueries({ queryKey: ['categories'] }); void queryClient.invalidateQueries({ queryKey: ['events'] }) },
+    onSuccess: () => setNotice('Nomes das categorias traduzidos.'),
+    onError: (e) => setNotice((e as Error).message),
+  })
+
   const nextColor = () => nextCategoryColor(categories.length)
 
   const refresh = () => {
@@ -1216,6 +1245,16 @@ function CategoriesSection() {
       <p className="settings-sub">
         As categorias identificam os eventos por cor, por exemplo, Trabalho, Família ou Desporto. Alterar a cor afeta todos os eventos da categoria. As categorias são sincronizadas através da propriedade CATEGORIES do iCalendar.
       </p>
+
+      {translations.length > 0 && (
+        <div className="modal-actions">
+          <button type="button" className="btn-ghost" disabled={translateMut.isPending} onClick={() => setConfirmTranslate(true)}>Traduzir categorias predefinidas</button>
+        </div>
+      )}
+      {confirmTranslate && (
+        <ConfirmDialog title="Traduzir nomes das categorias" message={translations.map(t => t.old + ' → ' + t.name).join('; ') + '. Os eventos e as cores mantêm-se.'} confirmLabel="Traduzir"
+          onClose={() => setConfirmTranslate(false)} onConfirm={() => { setConfirmTranslate(false); translateMut.mutate() }} />
+      )}
 
       <ul className="cal-list">
         {categories.map((c) => (

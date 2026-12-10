@@ -39,7 +39,7 @@ public sealed class CalendarServiceTests : IDisposable
     {
         var calendars = await _service.ListAsync(_userId);
         var only = Assert.Single(calendars);
-        Assert.Equal("Personal", only.Name);
+        Assert.Equal("Pessoal", only.Name);
     }
 
     [Fact]

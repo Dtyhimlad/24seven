@@ -17,7 +17,7 @@ namespace CalendarIT.Infrastructure.Calendars;
 /// </summary>
 public static class DefaultCalendar
 {
-    public const string Name = "Personal";
+    public const string Name = "Pessoal";
 
     public static async Task<Calendar> GetOrCreateAsync(
         AppDbContext db, TimeProvider timeProvider, Guid userId, CancellationToken cancellationToken = default)
