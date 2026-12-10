@@ -1,15 +1,20 @@
 namespace TwentyFourSeven.Windows;
 
 internal sealed record Appointment(Guid Id, Guid CalendarId, string Title, string? Description,
-    string? Location, DateTimeOffset Start, DateTimeOffset? End, bool AllDay, bool Recurring, string? InvitationStatus);
+    string? Location, DateTimeOffset Start, DateTimeOffset? End, bool AllDay, bool Recurring, string? InvitationStatus,
+    Guid? CategoryId, string? Recurrence, string? TimeZone, string? OrganizerEmail,
+    IReadOnlyList<AgendaGuest>? Attendees, Guid? SeriesMasterId, DateTimeOffset? RecurrenceId,
+    bool OutlookManaged);
+internal sealed record AgendaGuest(string Email, string? Name);
 internal sealed record AgendaTask(Guid Id, Guid CalendarId, string Title, string? Notes,
-    DateTimeOffset? Due, bool DueAllDay, string Status);
+    DateTimeOffset? Due, bool DueAllDay, string Status, string? TimeZone, string? Priority, Guid? ParentId, int SortOrder);
 internal sealed record AgendaRow(string Calendar, string Title, string When, string? Location, string? Description,
-    Guid CalendarId, DateTime SortDate);
+    Guid CalendarId, DateTime SortDate, Appointment Source);
 internal sealed record TaskRow(string Calendar, string Title, string When, string Status, string? Notes,
-    Guid CalendarId);
+    Guid CalendarId, AgendaTask Source);
 internal sealed record NewAppointment(Guid CalendarId, string Title, string? Description, string? Location,
     DateTimeOffset Start, DateTimeOffset End, bool AllDay);
+internal sealed record TaskDraft(Guid CalendarId, string Title, string? Notes, DateTimeOffset? Due, bool DueAllDay);
 
 internal static class AgendaDates
 {

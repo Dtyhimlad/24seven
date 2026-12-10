@@ -46,6 +46,17 @@
                         </ComboBox>
                         <Button x:Name="RefreshAgenda" Content="Refresh calendar and tasks" Click="RefreshAgenda_Click" IsEnabled="False" Padding="8,6" Margin="0,10,0,0"/>
                         <Button x:Name="NewEventButton" Content="New appointment" Click="NewEvent_Click" IsEnabled="False" Padding="8,6" Margin="0,8,0,0"/>
+                        <WrapPanel Margin="0,6,0,0">
+                            <Button x:Name="EditEventButton" Content="Edit" Click="EditEvent_Click" IsEnabled="False" Padding="8,5"/>
+                            <Button x:Name="DeleteEventButton" Content="Delete" Click="DeleteEvent_Click" IsEnabled="False" Padding="8,5" Margin="6,0,0,0"/>
+                        </WrapPanel>
+                        <Button x:Name="NewTaskButton" Content="New task" Click="NewTask_Click" IsEnabled="False" Padding="8,6" Margin="0,14,0,0"/>
+                        <WrapPanel Margin="0,6,0,0">
+                            <Button x:Name="EditTaskButton" Content="Edit" Click="EditTask_Click" IsEnabled="False" Padding="8,5"/>
+                            <Button x:Name="DoneTaskButton" Content="Done / reopen" Click="DoneTask_Click" IsEnabled="False" Padding="8,5" Margin="6,0,0,0"/>
+                        </WrapPanel>
+                        <Button x:Name="DeleteTaskButton" Content="Delete task" Click="DeleteTask_Click" IsEnabled="False" Padding="8,5" Margin="0,6,0,0"/>
+                        <CheckBox x:Name="IncludeDoneTasks" Content="Include completed tasks" Checked="TaskFilter_Changed" Unchecked="TaskFilter_Changed" Margin="0,8,0,0"/>
                         <TextBlock Text="Appointments update while connected. Shared calendars respect server permissions." TextWrapping="Wrap" Width="195" Margin="0,12,0,0"/>
                     </StackPanel>
                     <Grid Grid.Column="1">
@@ -58,7 +69,7 @@
                             </DataGrid.Columns>
                         </DataGrid>
                         <TextBlock x:Name="AppointmentDetails" Grid.Row="1" TextWrapping="Wrap" Margin="4,8" MaxHeight="90"/>
-                        <DataGrid Grid.Row="2" x:Name="Tasks" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False">
+                        <DataGrid Grid.Row="2" x:Name="Tasks" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" SelectionMode="Single" SelectionChanged="Task_Changed">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="Task" Binding="{Binding Title}" Width="2*"/>
                                 <DataGridTextColumn Header="Due" Binding="{Binding When}" Width="*"/>

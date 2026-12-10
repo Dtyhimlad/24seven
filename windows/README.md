@@ -38,3 +38,7 @@ Opt in with Remember session and preferences on this PC. Current-user DPAPI prot
 ## Desktop integration
 
 The optional minimize-to-notification-area setting keeps the window's process and current timers running while hidden. The tray menu can reopen the window, stop Outlook sync, or exit. Closing the window still exits. The separate Start with Windows checkbox writes/removes only the current user's `24seven.Windows` Run entry and does not require elevation. It requires the native executable (not a dotnet host). Both options are off by default for a fresh installation. On a new process, remembered login may resume, but automatic Outlook sync does not resume until a new manual confirmation. Startup settings are independent of session storage; disabling Remember removes saved tokens but does not disable Windows startup. Test tray lifecycle and startup registration on an actual Windows desktop.
+
+## Batch 7: basic editing and task operations
+
+Windows can edit/delete ordinary non-recurring appointments without guests in a writable calendar, and create, edit, complete/reopen and delete tasks. Existing invitation/recurrence/Outlook-mapped appointments stay read-only in this client; edit Outlook-managed data at source, other complex events in the web client. Existing task timed due dates, parent, priority and reminders are preserved. Fresh server reads check authorization and detect changed data before edits; this is not an atomic optimistic-lock guarantee. The server remains the final authorization boundary. Test the new paths on Windows.

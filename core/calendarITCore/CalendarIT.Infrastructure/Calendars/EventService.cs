@@ -80,7 +80,7 @@ public sealed class EventService(
                         InvitationStatus: m.InvitationStatus?.ToString(), OrganizerEmail: m.OrganizerEmail,
                         RecurrenceId: new DateTimeOffset(occ.StartUtc, TimeSpan.Zero),
                         EffectiveCategoryId: EffectiveCategoryId(m),
-                        TimeZone: m.TimeZoneId));
+                        TimeZone: m.TimeZoneId, OutlookManaged: m.OutlookSourceKey != null));
                 }
             }
         }
@@ -868,7 +868,7 @@ public sealed class EventService(
             SeriesMasterId: e.SeriesMasterId,
             RecurrenceId: e.RecurrenceIdUtc is { } rid ? new DateTimeOffset(DateTime.SpecifyKind(rid, DateTimeKind.Utc)) : null,
             EffectiveCategoryId: EffectiveCategoryId(e),
-            TimeZone: e.TimeZoneId);
+            TimeZone: e.TimeZoneId, OutlookManaged: e.OutlookSourceKey != null);
 
     private static IReadOnlyList<AttendeeDto> MapAttendees(IEnumerable<Attendee> attendees) =>
         attendees

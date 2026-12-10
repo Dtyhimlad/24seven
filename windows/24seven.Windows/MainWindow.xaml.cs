@@ -58,6 +58,7 @@ public partial class MainWindow : Window
         Interval.IsEnabled = !value && !timer.IsEnabled;
         RefreshAgenda.IsEnabled = !value && client is not null;
         NewEventButton.IsEnabled = !value && client is not null && agendaCalendars.Any(c => c.Writable);
+        UpdateActionButtons();
         AgendaDate.IsEnabled = !value;
         AgendaRange.IsEnabled = !value;
         AgendaFilter.IsEnabled = !value;
@@ -333,7 +334,7 @@ public partial class MainWindow : Window
         var from = new DateTimeOffset(DateTime.SpecifyKind(date.AddDays(-1), DateTimeKind.Utc));
         var to = new DateTimeOffset(DateTime.SpecifyKind(date.AddDays(days + 1), DateTimeKind.Utc));
         var events = await client.EventsAsync(from, to);
-        var tasks = await client.TasksAsync();
+        var tasks = await client.TasksAsync(IncludeDoneTasks.IsChecked == true);
         // Re-read permissions after fetching data; never display rows for an absent calendar.
         var calendars = await client.CalendarsAsync();
         var byId = calendars.ToDictionary(c => c.Id);
@@ -344,11 +345,11 @@ public partial class MainWindow : Window
                     : AgendaDates.Display(e.Start, e.AllDay) >= date))
             .Select(e => new AgendaRow(byId[e.CalendarId].Name, e.Title,
                 AgendaDates.Label(e.Start, e.AllDay) + (e.AllDay ? " · all day" : e.End is { } end ? " – " + AgendaDates.Label(end, false) : ""),
-                e.Location, e.Description, e.CalendarId, AgendaDates.Display(e.Start, e.AllDay)))
+                e.Location, e.Description, e.CalendarId, AgendaDates.Display(e.Start, e.AllDay), e))
             .OrderBy(e => e.SortDate).ThenBy(e => e.Title).ToList();
         taskRows = tasks.Where(t => byId.ContainsKey(t.CalendarId))
             .Select(t => new TaskRow(byId[t.CalendarId].Name, t.Title, t.Due is { } due ? AgendaDates.Label(due, t.DueAllDay) : "No due date",
-                t.Status, t.Notes, t.CalendarId)).ToList();
+                t.Status, t.Notes, t.CalendarId, t)).ToList();
         SetCalendarOptions(calendars);
         ApplyAgendaFilter();
     }
@@ -368,6 +369,7 @@ public partial class MainWindow : Window
         Appointments.ItemsSource = agendaRows.Where(r => id == Guid.Empty || r.CalendarId == id).ToList();
         Tasks.ItemsSource = taskRows.Where(r => id == Guid.Empty || r.CalendarId == id).ToList();
         AppointmentDetails.Text = "";
+        UpdateActionButtons();
     }
 
     private async void AgendaDate_Changed(object sender, SelectionChangedEventArgs e)
@@ -389,7 +391,157 @@ public partial class MainWindow : Window
     {
         if (AppointmentDetails is null) return;
         AppointmentDetails.Text = Appointments.SelectedItem is AgendaRow row
-            ? string.Join("\n", new[] { row.Location, row.Description }.Where(x => !string.IsNullOrWhiteSpace(x))) : "";
+            ? string.Join("\n", new[] { row.Location, row.Description,
+                row.Source.OutlookManaged ? "Managed by Outlook — edit at source." :
+                row.Source.Recurring ? "Recurring appointment — edit in the web calendar." :
+                row.Source.Attendees?.Count > 0 || row.Source.InvitationStatus != null || row.Source.OrganizerEmail != null ? "Appointment with guests — edit in the web calendar." : null
+            }.Where(x => !string.IsNullOrWhiteSpace(x))) : "";
+        UpdateActionButtons();
+    }
+
+    private bool Writable(Guid calendarId) => agendaCalendars.Any(c => c.Id == calendarId && c.Writable);
+
+    private bool CanEdit(Appointment e) => Writable(e.CalendarId) && !e.OutlookManaged &&
+        !e.Recurring && e.SeriesMasterId is null && e.RecurrenceId is null &&
+        e.InvitationStatus is null && e.OrganizerEmail is null && e.Attendees?.Count == 0;
+
+    private void UpdateActionButtons()
+    {
+        if (EditEventButton is null || Tasks is null || Appointments is null) return;
+        var allowed = !busy && client is not null;
+        EditEventButton.IsEnabled = DeleteEventButton.IsEnabled =
+            allowed && Appointments.SelectedItem is AgendaRow ev && CanEdit(ev.Source);
+        NewTaskButton.IsEnabled = allowed && agendaCalendars.Any(c => c.Writable);
+        var taskAllowed = allowed && Tasks.SelectedItem is TaskRow task && Writable(task.CalendarId);
+        EditTaskButton.IsEnabled = DoneTaskButton.IsEnabled = DeleteTaskButton.IsEnabled = taskAllowed;
+        IncludeDoneTasks.IsEnabled = !busy;
+    }
+
+    private void Task_Changed(object sender, SelectionChangedEventArgs e) => UpdateActionButtons();
+    private async void TaskFilter_Changed(object sender, RoutedEventArgs e)
+    {
+        if (initialized) await RefreshAgendaAsync();
+    }
+
+    private async Task RunMutationAsync(Func<Task> action)
+    {
+        if (busy || client is null) return;
+        SetBusy(true);
+        try { await action(); }
+        catch (Exception ex) { Status.Text = ex.Message; }
+        finally { SetBusy(false); }
+    }
+
+    private async Task<Appointment> FreshEditableAsync(AgendaRow row)
+    {
+        var fresh = await client!.AppointmentAsync(row.Source.Id);
+        agendaCalendars = await client.CalendarsAsync();
+        if (!CanEdit(fresh))
+            throw new InvalidOperationException("This appointment is no longer editable here. Refresh or use the web calendar.");
+        return fresh;
+    }
+
+    private async void EditEvent_Click(object sender, RoutedEventArgs e)
+    {
+        if (Appointments.SelectedItem is not AgendaRow row) return;
+        await RunMutationAsync(async () =>
+        {
+            var fresh = await FreshEditableAsync(row);
+            var dialog = new NewAppointmentWindow(agendaCalendars, fresh.Start.Date, fresh.CalendarId, fresh) { Owner = this };
+            if (dialog.ShowDialog() != true || dialog.Appointment is not { } draft) return;
+            var latest = await FreshEditableAsync(row);
+            if (latest != fresh && (latest.Title != fresh.Title || latest.Start != fresh.Start || latest.End != fresh.End ||
+                latest.Description != fresh.Description || latest.Location != fresh.Location || latest.CalendarId != fresh.CalendarId ||
+                latest.CategoryId != fresh.CategoryId || latest.AllDay != fresh.AllDay || latest.TimeZone != fresh.TimeZone))
+                throw new InvalidOperationException("The appointment changed. Refresh and reopen it.");
+            await client!.UpdateAppointmentAsync(latest, draft);
+            Status.Text = "Appointment updated.";
+            await RefreshAfterSyncAsync();
+        });
+    }
+
+    private async void DeleteEvent_Click(object sender, RoutedEventArgs e)
+    {
+        if (Appointments.SelectedItem is not AgendaRow row) return;
+        await RunMutationAsync(async () =>
+        {
+            var fresh = await FreshEditableAsync(row);
+            if (MessageBox.Show(this, $"Delete {fresh.Title} from 24seven?", "Delete appointment", MessageBoxButton.YesNo,
+                MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+            var latest = await FreshEditableAsync(row);
+            if (latest.Title != fresh.Title || latest.Start != fresh.Start || latest.End != fresh.End)
+                throw new InvalidOperationException("The appointment changed. Refresh and try again.");
+            await client!.DeleteAppointmentAsync(latest.Id);
+            Status.Text = "Appointment deleted.";
+            await RefreshAfterSyncAsync();
+        });
+    }
+
+    private async Task<AgendaTask> FreshTaskAsync(TaskRow row)
+    {
+        var fresh = await client!.TaskAsync(row.Source.Id);
+        agendaCalendars = await client.CalendarsAsync();
+        if (!Writable(fresh.CalendarId))
+            throw new InvalidOperationException("This task is no longer writable.");
+        return fresh;
+    }
+
+    private async void NewTask_Click(object sender, RoutedEventArgs e) =>
+        await RunMutationAsync(async () =>
+        {
+            agendaCalendars = await client!.CalendarsAsync();
+            var dialog = new TaskWindow(agendaCalendars, (AgendaFilter.SelectedItem as CalendarOption)?.Id) { Owner = this };
+            if (dialog.ShowDialog() != true || dialog.Draft is not { } draft) return;
+            await client.CreateTaskAsync(draft);
+            Status.Text = "Task created.";
+            await RefreshAfterSyncAsync();
+        });
+
+    private async void EditTask_Click(object sender, RoutedEventArgs e)
+    {
+        if (Tasks.SelectedItem is not TaskRow row) return;
+        await RunMutationAsync(async () =>
+        {
+            var original = await FreshTaskAsync(row);
+            var dialog = new TaskWindow(agendaCalendars, original.CalendarId, original) { Owner = this };
+            if (dialog.ShowDialog() != true || dialog.Draft is not { } draft) return;
+            var latest = await FreshTaskAsync(row);
+            if (latest != original) throw new InvalidOperationException("The task changed. Refresh and reopen it.");
+            await client!.UpdateTaskAsync(latest, draft);
+            Status.Text = "Task updated.";
+            await RefreshAfterSyncAsync();
+        });
+    }
+
+    private async void DoneTask_Click(object sender, RoutedEventArgs e)
+    {
+        if (Tasks.SelectedItem is not TaskRow row) return;
+        await RunMutationAsync(async () =>
+        {
+            var task = await FreshTaskAsync(row);
+            var done = task.Status != "Completed";
+            if (done && MessageBox.Show(this, $"Complete {task.Title} and its open subtasks?", "Complete task",
+                MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+            await client!.SetTaskDoneAsync(task.Id, done);
+            Status.Text = done ? "Task completed." : "Task reopened.";
+            await RefreshAfterSyncAsync();
+        });
+    }
+
+    private async void DeleteTask_Click(object sender, RoutedEventArgs e)
+    {
+        if (Tasks.SelectedItem is not TaskRow row) return;
+        await RunMutationAsync(async () =>
+        {
+            var task = await FreshTaskAsync(row);
+            if (MessageBox.Show(this, $"Delete {task.Title} and its subtasks?", "Delete task",
+                MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+            var latest = await FreshTaskAsync(row);
+            if (latest != task) throw new InvalidOperationException("The task changed. Refresh and try again.");
+            await client!.DeleteTaskAsync(task.Id);
+            Status.Text = "Task deleted.";
+            await RefreshAfterSyncAsync();
+        });
     }
 
     private async void RefreshAgenda_Click(object sender, RoutedEventArgs e) => await RefreshAgendaAsync();

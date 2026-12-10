@@ -78,10 +78,10 @@ internal sealed class ServerClient : IDisposable
         return await response.Content.ReadFromJsonAsync<List<Appointment>>() ?? [];
     }
 
-    public async Task<IReadOnlyList<AgendaTask>> TasksAsync()
+    public async Task<IReadOnlyList<AgendaTask>> TasksAsync(bool includeDone = false)
     {
         await EnsureSessionAsync();
-        using var request = Authorized(HttpMethod.Get, "api/tasks?includeDone=false");
+        using var request = Authorized(HttpMethod.Get, "api/tasks?includeDone=" + (includeDone ? "true" : "false"));
         using var response = await http.SendAsync(request);
         Check(response);
         return await response.Content.ReadFromJsonAsync<List<AgendaTask>>() ?? [];
@@ -95,6 +95,49 @@ internal sealed class ServerClient : IDisposable
         using var response = await http.SendAsync(request);
         Check(response);
     }
+
+    public Task<Appointment> AppointmentAsync(Guid id) => ReadAsync<Appointment>($"api/events/{id:D}");
+    public Task<AgendaTask> TaskAsync(Guid id) => ReadAsync<AgendaTask>($"api/tasks/{id:D}");
+
+    private async Task<T> ReadAsync<T>(string path) where T : class
+    {
+        await EnsureSessionAsync();
+        using var request = Authorized(HttpMethod.Get, path);
+        using var response = await http.SendAsync(request);
+        Check(response);
+        return await response.Content.ReadFromJsonAsync<T>() ?? throw new InvalidOperationException("The server returned no resource.");
+    }
+
+    private async Task WriteAsync(HttpMethod method, string path, object? body = null)
+    {
+        await EnsureSessionAsync();
+        using var request = Authorized(method, path);
+        if (body is not null) request.Content = JsonContent.Create(body);
+        using var response = await http.SendAsync(request);
+        Check(response);
+    }
+
+    public Task UpdateAppointmentAsync(Appointment original, NewAppointment edit) =>
+        WriteAsync(HttpMethod.Put, $"api/events/{original.Id:D}", new
+        {
+            edit.Title, edit.Description, edit.Location, edit.Start, edit.End, edit.AllDay,
+            original.CategoryId, original.Recurrence, original.TimeZone
+            // No attendee or reminder field: preserve both on the server.
+        });
+
+    public Task DeleteAppointmentAsync(Guid id) => WriteAsync(HttpMethod.Delete, $"api/events/{id:D}");
+
+    public Task CreateTaskAsync(TaskDraft draft) => WriteAsync(HttpMethod.Post, "api/tasks", draft);
+
+    public Task UpdateTaskAsync(AgendaTask original, TaskDraft draft) =>
+        WriteAsync(HttpMethod.Put, $"api/tasks/{original.Id:D}", new
+        {
+            draft.Title, draft.Notes, draft.Due, draft.DueAllDay,
+            original.Priority, original.ParentId, original.SortOrder, original.TimeZone
+        });
+
+    public Task SetTaskDoneAsync(Guid id, bool done) => WriteAsync(HttpMethod.Put, $"api/tasks/{id:D}/done", new { done });
+    public Task DeleteTaskAsync(Guid id) => WriteAsync(HttpMethod.Delete, $"api/tasks/{id:D}");
 
     public async Task<OutlookSyncResult> SyncOutlookAsync(Guid calendarId, string folderKey, byte[] ics, bool preview)
     {
