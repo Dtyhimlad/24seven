@@ -21,35 +21,35 @@ export type RepeatPreset = keyof typeof REPEAT_RULES
 export function repeatPresets(start: Date): { preset: RepeatPreset; rule: string; label: string }[] {
   const weekday = weekdayLabel(weekdayOf(start), 'long')
   const dayOfMonth = start.getDate()
-  const yearly = start.toLocaleDateString(undefined, { day: 'numeric', month: 'long' })
+  const yearly = start.toLocaleDateString('pt-PT', { day: 'numeric', month: 'long' })
   return [
-    { preset: 'none', rule: REPEAT_RULES.none, label: 'Does not repeat' },
-    { preset: 'daily', rule: REPEAT_RULES.daily, label: 'Every day' },
-    { preset: 'weekdays', rule: REPEAT_RULES.weekdays, label: 'Every weekday (Mon–Fri)' },
-    { preset: 'weekly', rule: REPEAT_RULES.weekly, label: `Weekly on ${weekday}` },
-    { preset: 'monthly', rule: REPEAT_RULES.monthly, label: `Monthly on day ${dayOfMonth}` },
-    { preset: 'yearly', rule: REPEAT_RULES.yearly, label: `Annually on ${yearly}` },
+    { preset: 'none', rule: REPEAT_RULES.none, label: 'Não se repete' },
+    { preset: 'daily', rule: REPEAT_RULES.daily, label: 'Todos os dias' },
+    { preset: 'weekdays', rule: REPEAT_RULES.weekdays, label: 'Dias úteis (segunda a sexta)' },
+    { preset: 'weekly', rule: REPEAT_RULES.weekly, label: `Semanalmente: ${weekday}` },
+    { preset: 'monthly', rule: REPEAT_RULES.monthly, label: `Mensalmente no dia ${dayOfMonth}` },
+    { preset: 'yearly', rule: REPEAT_RULES.yearly, label: `Anualmente em ${yearly}` },
   ]
 }
 
 export const REMINDER_OFFSETS: { label: string; short: string; value: number }[] = [
-  { label: 'At start of event', short: 'At start', value: 0 },
-  { label: '5 minutes before', short: '5 min before', value: 5 },
-  { label: '10 minutes before', short: '10 min before', value: 10 },
-  { label: '15 minutes before', short: '15 min before', value: 15 },
-  { label: '30 minutes before', short: '30 min before', value: 30 },
-  { label: '1 hour before', short: '1 hour before', value: 60 },
-  { label: '2 hours before', short: '2 hours before', value: 120 },
-  { label: '1 day before', short: '1 day before', value: 1440 },
-  { label: '1 week before', short: '1 week before', value: 10080 },
+  { label: 'No início do evento', short: 'No início', value: 0 },
+  { label: '5 minutos antes', short: '5 min antes', value: 5 },
+  { label: '10 minutos antes', short: '10 min antes', value: 10 },
+  { label: '15 minutos antes', short: '15 min antes', value: 15 },
+  { label: '30 minutos antes', short: '30 min antes', value: 30 },
+  { label: '1 hora antes', short: '1 hora antes', value: 60 },
+  { label: '2 horas antes', short: '2 horas antes', value: 120 },
+  { label: '1 dia antes', short: '1 dia antes', value: 1440 },
+  { label: '1 semana antes', short: '1 semana antes', value: 10080 },
 ]
 
-export const channelLabel = (channel: string) => (channel === 'WebPush' ? 'Notification' : 'Email')
+export const channelLabel = (channel: string) => (channel === 'WebPush' ? 'Notificação' : 'Email')
 
-/** "15 min before · Notification" — or a plain minute count for an offset no preset names. */
+/** "15 min antes · Notification" — or a plain minute count for an offset no preset names. */
 export function describeReminder(r: ReminderValue): string {
   const preset = REMINDER_OFFSETS.find((o) => o.value === r.minutesBefore)
-  return `${preset?.short ?? `${r.minutesBefore} min before`} · ${channelLabel(r.channel)}`
+  return `${preset?.short ?? `${r.minutesBefore} min antes`} · ${channelLabel(r.channel)}`
 }
 
 /** The reminders a new event in `calendar` starts with: the calendar's defaults for a timed

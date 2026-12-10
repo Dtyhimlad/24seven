@@ -53,9 +53,9 @@ describe('task groups', () => {
 
 describe('dueLabel', () => {
   it('names near days and keeps the time of a timed task', () => {
-    expect(dueLabel(task({ due: '2026-12-03T00:00:00Z', dueAllDay: true }), false, now)).toBe('Today')
-    expect(dueLabel(task({ due: '2026-12-04T00:00:00Z', dueAllDay: true }), false, now)).toBe('Tomorrow')
-    expect(dueLabel(task({ due: new Date(2026, 11, 3, 18, 30).toISOString() }), false, now)).toMatch(/^Today, 18:30$/)
+    expect(dueLabel(task({ due: '2026-12-03T00:00:00Z', dueAllDay: true }), false, now)).toBe('Hoje')
+    expect(dueLabel(task({ due: '2026-12-04T00:00:00Z', dueAllDay: true }), false, now)).toBe('Amanhã')
+    expect(dueLabel(task({ due: new Date(2026, 11, 3, 18, 30).toISOString() }), false, now)).toMatch(/^Hoje, 18:30$/)
     expect(dueLabel(task(), false, now)).toBeNull()
   })
 })

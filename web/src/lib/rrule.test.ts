@@ -81,12 +81,12 @@ describe('parseRule', () => {
 
 describe('describeRule', () => {
   it('reads like a sentence', () => {
-    expect(describeRule('FREQ=DAILY', start)).toBe('Every day')
-    expect(describeRule('FREQ=DAILY;INTERVAL=3;COUNT=10', start)).toBe('Every 3 days · 10 times')
-    expect(describeRule('FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR', start)).toBe('Every week on weekdays')
-    expect(describeRule('FREQ=MONTHLY;BYDAY=2TU', start)).toContain('on the second')
-    expect(describeRule('FREQ=MONTHLY', start)).toBe('Every month on day 13')
-    expect(describeRule('FREQ=MONTHLY;BYDAY=TU,WE;BYSETPOS=2', start)).toBe('Custom rule')
+    expect(describeRule('FREQ=DAILY', start)).toBe('Todos os dias')
+    expect(describeRule('FREQ=DAILY;INTERVAL=3;COUNT=10', start)).toBe('A cada 3 dias · 10 vezes')
+    expect(describeRule('FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR', start)).toBe('Todas as semanas em dias úteis')
+    expect(describeRule('FREQ=MONTHLY;BYDAY=2TU', start)).toContain('2.º')
+    expect(describeRule('FREQ=MONTHLY', start)).toBe('Todos os meses no dia 13')
+    expect(describeRule('FREQ=MONTHLY;BYDAY=TU,WE;BYSETPOS=2', start)).toBe('Regra personalizada')
   })
 })
 
@@ -113,7 +113,7 @@ describe('rules written by other apps', () => {
 
   it('reads and writes the yearly nth weekday ("second Tuesday of October")', () => {
     expect(read('FREQ=YEARLY;BYMONTH=10;BYDAY=2TU')).toBe('FREQ=YEARLY;BYMONTH=10;BYDAY=2TU')
-    expect(describeRule('FREQ=YEARLY;BYMONTH=10;BYDAY=2TU', start)).toMatch(/second .+ of /)
+    expect(describeRule('FREQ=YEARLY;BYMONTH=10;BYDAY=2TU', start)).toMatch(/2\.º \(.+\) de /)
   })
 
   it('keeps WKST only where it changes the dates', () => {

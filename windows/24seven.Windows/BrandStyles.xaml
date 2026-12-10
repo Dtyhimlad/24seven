@@ -169,8 +169,14 @@
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="DatePickerTextBox">
             <Border Background="{TemplateBinding Background}" CornerRadius="7" Padding="{TemplateBinding Padding}">
-                <ScrollViewer x:Name="PART_ContentHost" Background="Transparent" Foreground="{TemplateBinding Foreground}"/>
+                <Grid>
+                    <ScrollViewer x:Name="PART_ContentHost" Background="Transparent" Foreground="{TemplateBinding Foreground}"/>
+                    <ContentControl x:Name="PART_Watermark" Content="Selecionar data" Foreground="{DynamicResource MutedBrush}" IsHitTestVisible="False" Visibility="Collapsed" VerticalAlignment="Center"/>
+                </Grid>
             </Border>
+            <ControlTemplate.Triggers>
+                <MultiTrigger><MultiTrigger.Conditions><Condition Property="Text" Value=""/><Condition Property="IsKeyboardFocused" Value="False"/></MultiTrigger.Conditions><Setter TargetName="PART_Watermark" Property="Visibility" Value="Visible"/></MultiTrigger>
+            </ControlTemplate.Triggers>
         </ControlTemplate></Setter.Value></Setter>
     </Style>
     <Style TargetType="CalendarDayButton">
@@ -208,6 +214,7 @@
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}"/>
         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CalendarItem">
+            <ControlTemplate.Resources><DataTemplate x:Key="{x:Static CalendarItem.DayTitleTemplateResourceKey}"><TextBlock Text="{Binding}" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" Margin="2"/></DataTemplate></ControlTemplate.Resources>
             <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="8">
                 <Grid x:Name="PART_Root">
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
@@ -233,6 +240,7 @@
         <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource HairlineStrongBrush}"/>
         <Setter Property="Language" Value="pt-PT"/>
+        <Setter Property="CalendarStyle" Value="{DynamicResource {x:Type Calendar}}"/>
         <Setter Property="MinHeight" Value="34"/>
         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="DatePicker">
             <Grid x:Name="PART_Root">

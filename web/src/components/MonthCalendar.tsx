@@ -4,7 +4,7 @@ import { useFirstDay, type FirstDay } from '../weekStart'
 
 // Sunday-first, so a day's own getDay() indexes straight into it; the header is rotated to
 // whichever day the user starts their week on.
-const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
+const WEEKDAYS = ['Do', 'Se', 'Te', 'Qa', 'Qi', 'Sx', 'Sá']
 
 const weekdayLabels = (firstDay: FirstDay) => [...WEEKDAYS.slice(firstDay), ...WEEKDAYS.slice(0, firstDay)]
 
@@ -54,17 +54,17 @@ export default function MonthCalendar({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startKey])
 
-  const monthLabel = month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+  const monthLabel = month.toLocaleDateString('pt-PT', { month: 'long', year: 'numeric' })
   const step = (delta: number) => setMonth((m) => new Date(m.getFullYear(), m.getMonth() + delta, 1))
 
   return (
     <div className="mcal">
       <div className="mcal-head">
-        <button type="button" className="mcal-nav" onClick={() => step(-1)} aria-label="Previous month">
+        <button type="button" className="mcal-nav" onClick={() => step(-1)} aria-label="Mês anterior">
           ‹
         </button>
         <span className="mcal-title">{monthLabel}</span>
-        <button type="button" className="mcal-nav" onClick={() => step(1)} aria-label="Next month">
+        <button type="button" className="mcal-nav" onClick={() => step(1)} aria-label="Mês seguinte">
           ›
         </button>
       </div>

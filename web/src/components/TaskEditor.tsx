@@ -32,7 +32,7 @@ function dueField(t: TaskDto | null): { value: string; allDay: boolean } | null 
 
 /** "1 day before · Notification", or "When due · Email" for no lead time ("At start" fits appointments). */
 const taskReminderLabel = (r: ReminderValue) =>
-  r.minutesBefore === 0 ? describeReminder(r).replace(/^At start/, 'When due') : describeReminder(r)
+  r.minutesBefore === 0 ? describeReminder(r).replace(/^No início/, 'No prazo') : describeReminder(r)
 
 /**
  * Edits one task — or creates one (task null). Title, notes, due date (with or without a time),
@@ -111,7 +111,7 @@ export default function TaskEditor({
     <div className="modal-overlay" onMouseDown={onClose}>
       <form className="modal event-form task-editor" onMouseDown={(e) => e.stopPropagation()} onSubmit={submit}>
         <div className="modal-head">
-          <span className="eyebrow">{task ? (isSubtask ? 'Edit subtask' : 'Editar tarefa') : 'Nova tarefa'}</span>
+          <span className="eyebrow">{task ? (isSubtask ? 'Editar subtarefa' : 'Editar tarefa') : 'Nova tarefa'}</span>
           <button type="button" className="modal-close" onClick={onClose} aria-label="Fechar">
             ✕
           </button>
@@ -161,7 +161,7 @@ export default function TaskEditor({
                   <button
                     type="button"
                     className="reminder-chip-remove"
-                    aria-label={`Remove reminder ${taskReminderLabel(r)}`}
+                    aria-label={`Remover lembrete ${taskReminderLabel(r)}`}
                     onClick={() => setReminders(reminders.filter((_, j) => j !== i))}
                   >
                     ✕
@@ -172,11 +172,11 @@ export default function TaskEditor({
                 <select className="form-select" aria-label="Quando" value={addOffset} onChange={(e) => setAddOffset(Number(e.target.value))}>
                   {REMINDER_OFFSETS.map((o) => (
                     <option key={o.value} value={o.value}>
-                      {o.value === 0 ? 'When it is due' : o.label}
+                      {o.value === 0 ? 'No prazo' : o.label}
                     </option>
                   ))}
                 </select>
-                <select className="form-select" aria-label="Como" title="Notification: rings in this browser and in the 24seven app on your phone. Email: sent by the server." value={addChannel} onChange={(e) => setAddChannel(e.target.value)}>
+                <select className="form-select" aria-label="Como" title="Notificação: neste navegador e na aplicação móvel. Email: enviado pelo servidor." value={addChannel} onChange={(e) => setAddChannel(e.target.value)}>
                   <option value="WebPush">Notificação</option>
                   <option value="Email">Email</option>
                 </select>
@@ -249,11 +249,11 @@ export default function TaskEditor({
                 <button
                   type="button"
                   className={'task-check' + (isDone(s) ? ' is-done' : '')}
-                  aria-label={isDone(s) ? `Open “${s.title}” again` : `Tick off “${s.title}”`}
+                  aria-label={isDone(s) ? `Reabrir «${s.title}»` : `Concluir «${s.title}»`}
                   onClick={() => tickSub.mutate(s)}
                 />
                 <span className="task-sub-title">{s.title}</span>
-                <button type="button" className="cal-item-action danger" aria-label={`Delete “${s.title}”`} onClick={() => removeSub.mutate(s.id)}>
+                <button type="button" className="cal-item-action danger" aria-label={`Eliminar «${s.title}»`} onClick={() => removeSub.mutate(s.id)}>
                   ✕
                 </button>
               </div>
