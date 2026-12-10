@@ -35,6 +35,10 @@ See [Windows development preview](../windows/README.md). Initial WPF client conn
 
 The protocol-1 pull now includes readable shared calendars (both roles marked read-only), their events/series and tasks. A hash of readable shared calendar IDs is carried in the opaque cursor; gaining or losing a calendar forces a full listing even if its events predate the normal delta overlap. Legacy cursors remain valid when no calendars are shared. Recipient payloads omit owner reminder schedules and foreign category IDs; owner payloads are unchanged. Shared calendar pushes are not enabled, including create operations. The existing Android client drops missing calendars and orphan server rows when it next pulls. Offline copies cannot be remotely erased before contact; client edit overlays, notifications, push wake-up and real Android regression tests still need review. The added service test covers old events, scope reset, blocked writes and revocation.
 
+## Batch 5: Outlook snapshot upsert and session-only scheduling
+
+Owner-authorized `POST /api/calendars/{calendarId}/outlook?folderKey=...&preview=true` previews a bounded ICS snapshot; `preview=false` applies it atomically. Additive migrations introduce a nullable unique hash key on event masters. It maps owner/original destination/folder/UID, never adopts unmanaged events or rewrites invitations. Private/confidential series are masked, alarms and guests are not imported, missing/cancelled events are not deleted. Existing mapped source fields may be overwritten by Outlook; moved events and invited events are skipped. Actual Outlook UID stability, private export behavior, recurrence exceptions, provider migrations and conflict behavior still require verification. Windows client supports preview, apply and session-only opt-in automatic sync with an in-memory history. No production deployment.
+
 ## Remaining work
 
 - Owner-only sharing endpoints, exact email lookup, list/update/revoke grants; prevent enumeration and manage concurrent updates.

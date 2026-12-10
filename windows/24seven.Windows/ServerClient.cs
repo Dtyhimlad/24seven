@@ -7,7 +7,7 @@ namespace TwentyFourSeven.Windows;
 
 internal sealed record Tokens(string AccessToken, DateTimeOffset AccessTokenExpiresAt, string RefreshToken, DateTimeOffset RefreshTokenExpiresAt);
 internal sealed record CalendarOption(Guid Id, string Name, string? AccessRole, object? Subscription);
-internal sealed record ImportResult(int Imported, int Skipped);
+internal sealed record OutlookSyncResult(int Created, int Updated, int Unchanged, int Skipped, bool Preview);
 
 internal sealed class ServerClient : IDisposable
 {
@@ -47,16 +47,16 @@ internal sealed class ServerClient : IDisposable
         return calendars.Where(c => c.Subscription is null && (c.AccessRole is null or "owner")).ToList();
     }
 
-    public async Task<ImportResult> ImportAsync(Guid calendarId, byte[] ics)
+    public async Task<OutlookSyncResult> SyncOutlookAsync(Guid calendarId, string folderKey, byte[] ics, bool preview)
     {
         await EnsureSessionAsync();
-        using var request = Authorized(HttpMethod.Post, $"api/events/import?calendarId={calendarId:D}");
+        using var request = Authorized(HttpMethod.Post, $"api/calendars/{calendarId:D}/outlook?folderKey={Uri.EscapeDataString(folderKey)}&preview={(preview ? "true" : "false")}");
         request.Content = new ByteArrayContent(ics);
         request.Content.Headers.ContentType = new MediaTypeHeaderValue("text/calendar");
         using var response = await http.SendAsync(request);
         Check(response);
-        return await response.Content.ReadFromJsonAsync<ImportResult>()
-            ?? throw new InvalidOperationException("The server returned no import result.");
+        return await response.Content.ReadFromJsonAsync<OutlookSyncResult>()
+            ?? throw new InvalidOperationException("The server returned no sync result.");
     }
 
     public async Task SignOutAsync()

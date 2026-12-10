@@ -1,4 +1,6 @@
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
 
 namespace TwentyFourSeven.Windows;
 
@@ -6,12 +8,16 @@ public partial class MainWindow : Window
 {
     private ServerClient? client;
     private bool busy;
+    private readonly DispatcherTimer timer = new();
+    private SyncProfile? confirmed;
+    private sealed record SyncProfile(Guid CalendarId, string CalendarName, string FolderKey, int FromDays, int ToDays, bool Details, bool PickedFolder);
 
     public MainWindow()
     {
         InitializeComponent();
         FromDate.SelectedDate = DateTime.Today.AddDays(-30);
         ToDate.SelectedDate = DateTime.Today.AddMonths(6);
+        timer.Tick += AutoTick;
     }
 
     private void SetBusy(bool value)
@@ -19,15 +25,18 @@ public partial class MainWindow : Window
         busy = value;
         ConnectButton.IsEnabled = !value && client is null;
         DisconnectButton.IsEnabled = !value && client is not null;
-        ImportButton.IsEnabled = !value && client is not null;
+        ImportButton.IsEnabled = !value && client is not null && !timer.IsEnabled;
+        StartAutoButton.IsEnabled = !value && !timer.IsEnabled && client is not null && confirmed is { PickedFolder: false };
+        StopAutoButton.IsEnabled = timer.IsEnabled;
+        Interval.IsEnabled = !value && !timer.IsEnabled;
         ServerAddress.IsEnabled = !value && client is null;
         Email.IsEnabled = !value && client is null;
         Password.IsEnabled = !value && client is null;
-        Destination.IsEnabled = !value;
-        FromDate.IsEnabled = !value;
-        ToDate.IsEnabled = !value;
-        SelectFolder.IsEnabled = !value;
-        FullDetails.IsEnabled = !value;
+        Destination.IsEnabled = !value && !timer.IsEnabled;
+        FromDate.IsEnabled = !value && !timer.IsEnabled;
+        ToDate.IsEnabled = !value && !timer.IsEnabled;
+        SelectFolder.IsEnabled = !value && !timer.IsEnabled;
+        FullDetails.IsEnabled = !value && !timer.IsEnabled;
     }
 
     private async void Connect_Click(object sender, RoutedEventArgs e)
@@ -65,6 +74,8 @@ public partial class MainWindow : Window
     private async void Disconnect_Click(object sender, RoutedEventArgs e)
     {
         if (busy || client is null) return;
+        StopAuto();
+        confirmed = null;
         SetBusy(true);
         try { await client.SignOutAsync(); Status.Text = "Signed out."; }
         catch { Status.Text = "Local session cleared. Server logout could not be confirmed."; }
@@ -79,7 +90,7 @@ public partial class MainWindow : Window
 
     private async void Import_Click(object sender, RoutedEventArgs e)
     {
-        if (busy || client is null) return;
+        if (busy || client is null || timer.IsEnabled) return;
         if (Destination.SelectedItem is not CalendarOption destination)
         {
             Status.Text = "Select the destination calendar.";
@@ -103,16 +114,87 @@ public partial class MainWindow : Window
             data = exported.Data;
             var message = $"Source: {exported.FolderName}\nRange: {from:d} – {to:d}\nDestination: {destination.Name}\nServer: {ServerAddress.Text}\nSize: {data.Length:N0} bytes\n\n"
                 + (details ? "Non-private appointment descriptions and locations may be included. " : "Subjects and availability will be included. ")
-                + "Private appointments may appear as busy slots. Existing UIDs are skipped; this is not update sync. Send now?";
-            if (MessageBox.Show(this, message, "Confirm Outlook import", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+                + "Private appointments may appear as busy slots. Send to your server for a preview (no database changes)?";
+            if (MessageBox.Show(this, message, "Confirm Outlook preview", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
             {
-                Status.Text = "Import cancelled; nothing sent.";
+                Status.Text = "Sync cancelled; nothing sent.";
                 return;
             }
-            var result = await client.ImportAsync(destination.Id, data);
-            Status.Text = $"Imported: {result.Imported}; skipped: {result.Skipped}. Outlook was not modified.";
+            var preview = await client.SyncOutlookAsync(destination.Id, exported.FolderKey, data, preview: true);
+            if (MessageBox.Show(this, Summary(preview) + "\n\nApply these changes? Missing events are not deleted.", "Apply Outlook sync", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+            {
+                Status.Text = "Preview only; nothing saved.";
+                return;
+            }
+            var result = await client.SyncOutlookAsync(destination.Id, exported.FolderKey, data, preview: false);
+            confirmed = new SyncProfile(destination.Id, destination.Name, exported.FolderKey,
+                (from.Date - DateTime.Today).Days, (to.Date - DateTime.Today).Days, details, pick);
+            Log(Summary(result));
         }
         catch (Exception ex) { Status.Text = ex.Message; }
+        finally
+        {
+            if (data is not null) Array.Clear(data);
+            SetBusy(false);
+        }
+    }
+
+    private static string Summary(OutlookSyncResult result) =>
+        $"Created: {result.Created}; updated: {result.Updated}; unchanged: {result.Unchanged}; skipped: {result.Skipped}.";
+
+    private void Log(string text)
+    {
+        Status.Text = text;
+        History.Items.Insert(0, $"{DateTime.Now:g} — {text}");
+        while (History.Items.Count > 100) History.Items.RemoveAt(History.Items.Count - 1);
+    }
+
+    private void StartAuto_Click(object sender, RoutedEventArgs e)
+    {
+        if (busy || client is null || confirmed is not { PickedFolder: false } profile) return;
+        if (Interval.SelectedItem is not ComboBoxItem item || !int.TryParse(item.Tag?.ToString(), out var minutes)) return;
+        if (MessageBox.Show(this, $"Synchronize the confirmed Outlook default folder to {profile.CalendarName} every {minutes} minutes while this app is open? The same rolling date offsets and privacy settings will be used. No Outlook writes or automatic deletions.",
+            "Enable automatic sync", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        timer.Interval = TimeSpan.FromMinutes(minutes);
+        timer.Start();
+        SetBusy(false);
+        Log($"Automatic sync enabled: {profile.CalendarName}, every {minutes} minutes.");
+    }
+
+    private void StopAuto_Click(object sender, RoutedEventArgs e)
+    {
+        StopAuto();
+        Log("Automatic sync stopped. An already-running request may finish.");
+    }
+
+    private void StopAuto()
+    {
+        timer.Stop();
+        SetBusy(busy);
+    }
+
+    private async void AutoTick(object? sender, EventArgs e)
+    {
+        if (!timer.IsEnabled || busy || client is null || confirmed is not { } profile) return;
+        SetBusy(true);
+        byte[]? data = null;
+        try
+        {
+            var today = DateTime.Today;
+            var exported = await OutlookExporter.ExportAsync(today.AddDays(profile.FromDays), today.AddDays(profile.ToDays), false, profile.Details);
+            if (exported is null) throw new InvalidOperationException("Outlook did not return a calendar.");
+            data = exported.Data;
+            if (!timer.IsEnabled) return;
+            if (exported.FolderKey != profile.FolderKey)
+                throw new InvalidOperationException("The Outlook folder changed. Confirm a new manual sync.");
+            var result = await client.SyncOutlookAsync(profile.CalendarId, profile.FolderKey, data, preview: false);
+            Log("Automatic sync: " + Summary(result));
+        }
+        catch (Exception ex)
+        {
+            StopAuto();
+            Log("Automatic sync stopped: " + ex.Message);
+        }
         finally
         {
             if (data is not null) Array.Clear(data);
@@ -128,6 +210,7 @@ public partial class MainWindow : Window
             e.Cancel = true;
             return;
         }
+        timer.Stop();
         client?.Dispose();
         base.OnClosing(e);
     }

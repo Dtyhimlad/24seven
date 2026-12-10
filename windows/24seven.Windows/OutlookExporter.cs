@@ -1,10 +1,12 @@
 using System.IO;
+using System.Security.Cryptography;
+using System.Text;
 using System.Runtime.InteropServices;
 using System.Threading;
 
 namespace TwentyFourSeven.Windows;
 
-internal sealed record OutlookExport(string FolderName, byte[] Data);
+internal sealed record OutlookExport(string FolderName, string FolderKey, byte[] Data);
 
 internal static class OutlookExporter
 {
@@ -41,6 +43,11 @@ internal static class OutlookExporter
                 throw new InvalidOperationException("Select an Outlook calendar folder.");
 
             string name = ((dynamic)folder).Name;
+            string storeId = ((dynamic)folder).StoreID;
+            string entryId = ((dynamic)folder).EntryID;
+            if (string.IsNullOrWhiteSpace(storeId) || string.IsNullOrWhiteSpace(entryId))
+                throw new InvalidOperationException("Outlook did not provide a stable folder identity.");
+            var folderKey = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(storeId + ":" + entryId)));
             exporter = ((dynamic)folder).GetCalendarExporter();
             dynamic calendar = exporter;
             calendar.IncludeWholeCalendar = false;
@@ -54,7 +61,7 @@ internal static class OutlookExporter
 
             if (new FileInfo(path).Length > MaxBytes)
                 throw new InvalidOperationException("Export exceeds the 10 MB import limit. Select a shorter date range.");
-            return new OutlookExport(name, File.ReadAllBytes(path));
+            return new OutlookExport(name, folderKey, File.ReadAllBytes(path));
         }
         catch (COMException ex)
         {
