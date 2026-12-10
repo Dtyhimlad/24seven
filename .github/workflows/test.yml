@@ -140,6 +140,8 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
+      - name: Validate XAML identifiers and event handlers
+        run: python deploy/check-windows-xaml.py
       - name: Build Windows client
         run: dotnet build windows/24seven.Windows/24seven.Windows.csproj -c Release
       # Real Outlook COM export requires an interactive Windows installation with a profile.

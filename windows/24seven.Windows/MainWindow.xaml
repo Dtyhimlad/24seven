@@ -26,7 +26,7 @@
                     <TextBlock Text="Email"/>
                     <TextBox x:Name="Email" Margin="0,4,0,10"/>
                     <TextBlock Text="Palavra-passe"/>
-                    <PasswordBox x:Name="Palavra-passe" Margin="0,4,0,10"/>
+                    <PasswordBox x:Name="Password" Margin="0,4,0,10"/>
                     <WrapPanel>
                         <Button x:Name="ConnectButton" Style="{StaticResource PrimaryButton}" Content="Ligar" Click="Connect_Click" Padding="16,6"/>
                         <Button x:Name="DisconnectButton" Content="Terminar sessão" Click="Disconnect_Click" IsEnabled="False" Padding="16,6" Margin="8,0,0,0"/>
