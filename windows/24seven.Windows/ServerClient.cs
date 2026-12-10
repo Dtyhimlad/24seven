@@ -6,14 +6,14 @@ using System.Net.Http.Json;
 namespace TwentyFourSeven.Windows;
 
 internal sealed record Tokens(string AccessToken, DateTimeOffset AccessTokenExpiresAt, string RefreshToken, DateTimeOffset RefreshTokenExpiresAt);
-internal sealed record CalendarOption(Guid Id, string Name, string? AccessRole, object? Subscription)
+internal sealed record CalendarOption(Guid Id, string Name, string? AccessRole, object? Subscription, Guid? DefaultCategoryId = null)
 {
     public bool Owned => AccessRole is null or "owner";
     public bool Writable => Subscription is null && (Owned || AccessRole == "editor");
-    public string Label => Name + (Subscription is not null ? " (subscription)" : AccessRole switch
+    public string Label => Name + (Subscription is not null ? " (subscrição)" : AccessRole switch
     {
-        "reader" => " (shared, read only)",
-        "editor" => " (shared, editor)",
+        "reader" => " (partilhado, leitura)",
+        "editor" => " (partilhado, edição)",
         _ => "",
     });
 }
@@ -95,6 +95,10 @@ internal sealed class ServerClient : IDisposable
         using var response = await http.SendAsync(request);
         Check(response);
     }
+
+    public Task<ProfileAppearance> AppearanceAsync() => ReadAsync<ProfileAppearance>("api/profile");
+    public async Task<IReadOnlyList<DesktopCategory>> CategoriesAsync() =>
+        await ReadAsync<List<DesktopCategory>>("api/categories");
 
     public Task<Appointment> AppointmentAsync(Guid id) => ReadAsync<Appointment>($"api/events/{id:D}");
     public Task<AgendaTask> TaskAsync(Guid id) => ReadAsync<AgendaTask>($"api/tasks/{id:D}");
