@@ -235,7 +235,7 @@ function SecuritySection({ onLogout }: { onLogout: () => void }) {
 
 /** The three states of the week-start setting; null follows the browser locale. */
 const WEEK_START_OPTIONS: readonly { label: string; value: WeekStartPref }[] = [
-  { label: 'Automatic', value: null },
+  { label: 'Automático', value: null },
   { label: 'Domingo', value: 'sunday' },
   { label: 'Segunda-feira', value: 'monday' },
 ]
@@ -454,7 +454,7 @@ function GeneralSection() {
               onClick={() => file && uploadMut.mutate(file)}
               disabled={!file || uploadMut.isPending}
             >
-              {uploadMut.isPending ? 'Saving…' : 'Save'}
+              {uploadMut.isPending ? 'A guardar…' : 'Guardar'}
             </button>
             {profile?.avatarDataUrl && !file && (
               <button type="button" className="btn-ghost" onClick={() => removeMut.mutate()} disabled={removeMut.isPending}>
@@ -838,7 +838,7 @@ function SubscribeForm({ onDone }: { onDone: () => void }) {
       <CategoryPicker value={categoryId} onChange={setCategoryId} suggestedName={name} emptyLabel="Sem categoria" ariaLabel="Categoria" />
       <span className="cal-subscribe-actions">
         <button type="submit" className="btn-primary" disabled={!url.trim() || mut.isPending}>
-          {mut.isPending ? 'Subscribing…' : 'Subscribe'}
+          {mut.isPending ? 'A subscrever…' : 'Subscrever'}
         </button>
         <button type="button" className="btn-ghost" onClick={() => { setOpen(false); setError(null) }}>
           Cancelar
@@ -1558,7 +1558,7 @@ function EmailSection() {
           {testMut.isPending ? 'A testar…' : 'Testar ligação'}
         </button>
         <button type="submit" className="btn-primary" disabled={!canSave || saveMut.isPending}>
-          {saveMut.isPending ? 'Saving…' : 'Save'}
+          {saveMut.isPending ? 'A guardar…' : 'Guardar'}
         </button>
       </div>
 
@@ -1605,7 +1605,7 @@ function SyncSection() {
 
         <div className="settings-rows">
           {row('Endereço do servidor', davUrl)}
-          {profile?.email && row('Username', profile.email)}
+          {profile?.email && row('Nome de utilizador', profile.email)}
           <div className="settings-row">
             <span className="settings-row-label">Palavra-passe</span>
             <span className="settings-row-value">a palavra-passe da sua conta 24seven</span>
@@ -1690,7 +1690,7 @@ function AboutSection() {
         <div className="settings-rows">
           <div className="settings-row">
             <span className="settings-row-label">Licença</span>
-            <span className="settings-row-value">MIT License · © 2026 Richy Leopold</span>
+            <span className="settings-row-value">Licença MIT · © 2026 Richy Leopold</span>
           </div>
           <div className="settings-row">
             <span className="settings-row-label">Código-fonte</span>
@@ -1710,7 +1710,7 @@ function AboutSection() {
         </p>
 
         <div className="lib-group">
-          <span className="eyebrow">Frontend</span>
+          <span className="eyebrow">Interface Web</span>
           <ul className="lib-list">
             {FRONTEND_LIBRARIES.map((lib) => (
               <LibraryRow key={lib.name} lib={lib} />
@@ -1719,7 +1719,7 @@ function AboutSection() {
         </div>
 
         <div className="lib-group">
-          <span className="eyebrow">Backend</span>
+          <span className="eyebrow">Servidor</span>
           <ul className="lib-list">
             {BACKEND_LIBRARIES.map((lib) => (
               <LibraryRow key={lib.name} lib={lib} />

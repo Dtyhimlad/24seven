@@ -22,7 +22,7 @@ export default function SessionsCard({ onSignedOutEverywhere }: { onSignedOutEve
   const revokeOthers = useMutation({
     mutationFn: revokeOtherSessions,
     onSuccess: (count) => {
-      setNotice({ ok: true, text: count === 1 ? 'Signed out 1 other session.' : `Signed out ${count} other sessions.` })
+      setNotice({ ok: true, text: count === 1 ? 'Outra sessão terminada.' : `Terminadas ${count} outras sessões.` })
       refresh()
     },
     onError: fail,
@@ -33,14 +33,13 @@ export default function SessionsCard({ onSignedOutEverywhere }: { onSignedOutEve
 
   return (
     <div className="settings-card">
-      <h2>Signed-in devices</h2>
+      <h2>Dispositivos com sessão iniciada</h2>
       <p className="settings-sub">
-        Every browser signed in to your account. Signing one out ends it right away. Calendar apps
-        syncing over CalDAV use your password instead — change it to cut those off.
+        Dispositivos ligados à conta. Terminar uma sessão revoga imediatamente o acesso. As aplicações ligadas por CalDAV usam a palavra-passe; altere-a para revogar esse acesso.
       </p>
 
       {isLoading ? (
-        <p className="settings-note">Loading…</p>
+        <p className="settings-note">A carregar…</p>
       ) : (
         <ul className="cal-list">
           {sessions.map((s) => (
@@ -48,11 +47,11 @@ export default function SessionsCard({ onSignedOutEverywhere }: { onSignedOutEve
               <div className="cal-item-body">
                 <span className="cal-item-name">
                   {describeDevice(s.userAgent)}
-                  {s.current && <span className="badge-soon">This device</span>}
+                  {s.current && <span className="badge-soon">Este dispositivo</span>}
                 </span>
                 <span className="session-meta">
-                  {s.current ? 'Active now' : `Active ${formatRelative(new Date(s.lastActiveAt))}`}
-                  {' · '}signed in {formatDateMedium(new Date(s.startedAt))}
+                  {s.current ? 'Ativo agora' : `Ativo ${formatRelative(new Date(s.lastActiveAt))}`}
+                  {' · '}sessão iniciada {formatDateMedium(new Date(s.startedAt))}
                   {s.ipAddress ? ` · ${s.ipAddress}` : ''}
                 </span>
               </div>
@@ -63,7 +62,7 @@ export default function SessionsCard({ onSignedOutEverywhere }: { onSignedOutEve
                   disabled={revokeOne.isPending}
                   onClick={() => revokeOne.mutate(s.id)}
                 >
-                  Sign out
+                  Terminar sessão
                 </button>
               )}
             </li>
@@ -78,11 +77,11 @@ export default function SessionsCard({ onSignedOutEverywhere }: { onSignedOutEve
           disabled={others.length === 0 || revokeOthers.isPending}
           onClick={() => revokeOthers.mutate()}
         >
-          Sign out all other devices
+          Terminar sessão nos outros dispositivos
         </button>
         <span className="spacer" />
         <button type="button" className="btn-danger" onClick={() => setConfirmAll(true)}>
-          Sign out everywhere
+          Terminar todas as sessões
         </button>
       </div>
 
@@ -90,9 +89,9 @@ export default function SessionsCard({ onSignedOutEverywhere }: { onSignedOutEve
 
       {confirmAll && (
         <ConfirmDialog
-          title="Sign out everywhere"
-          message="Every browser signed in to your account — this one included — will be signed out."
-          confirmLabel="Sign out everywhere"
+          title="Terminar todas as sessões"
+          message="A sessão será terminada em todos os dispositivos, incluindo este."
+          confirmLabel="Terminar todas as sessões"
           onConfirm={() => {
             setConfirmAll(false)
             revokeAll.mutate()

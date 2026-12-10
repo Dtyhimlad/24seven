@@ -35,7 +35,7 @@ function VisibilityRow({
         <span className="side-row-name">{label}</span>
         {meta}
       </button>
-      <button type="button" className="side-row-only" onClick={onOnly} title={`Show only ${label}`}>
+      <button type="button" className="side-row-only" onClick={onOnly} title={`Mostrar apenas ${label}`}>
         only
       </button>
     </div>
@@ -172,7 +172,7 @@ export default function Sidebar({
 
         {onManageCalendars && (
           <button type="button" className="side-link" onClick={onManageCalendars}>
-            Manage or subscribe…
+            Gerir ou subscrever…
           </button>
         )}
 
@@ -198,7 +198,7 @@ export default function Sidebar({
             />
             {onManageCategories && (
               <button type="button" className="side-link" onClick={onManageCategories}>
-                Manage categories…
+                Gerir categorias…
               </button>
             )}
           </section>

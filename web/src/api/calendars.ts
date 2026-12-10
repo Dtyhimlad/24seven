@@ -6,14 +6,14 @@ export type CalendarDto = components['schemas']['CalendarDto']
 
 export async function listCalendars(): Promise<CalendarDto[]> {
   const { data, error } = await api.GET('/api/calendars')
-  if (error || !data) throw new Error('Failed to load calendars')
+  if (error || !data) throw new Error('Não foi possível carregar os calendários')
   return data
 }
 
 /** Creates a calendar, optionally with a default category for events that have none. */
 export async function createCalendar(name: string, defaultCategoryId?: string | null): Promise<CalendarDto> {
   const { data, error } = await api.POST('/api/calendars', { body: { name, defaultCategoryId: defaultCategoryId ?? null } })
-  if (error || !data) throw new Error(problemMessage(error, 'Failed to create calendar'))
+  if (error || !data) throw new Error(problemMessage(error, 'Não foi possível criar o calendário'))
   return data
 }
 
@@ -23,13 +23,13 @@ export async function setCalendarCategory(id: string, categoryId: string | null)
     params: { path: { id } },
     body: { categoryId },
   })
-  if (error || !data) throw new Error(problemMessage(error, 'Failed to set the calendar’s category'))
+  if (error || !data) throw new Error(problemMessage(error, 'Não foi possível definir a categoria do calendário'))
   return data
 }
 
 export async function renameCalendar(id: string, name: string): Promise<CalendarDto> {
   const { data, error } = await api.PUT('/api/calendars/{id}', { params: { path: { id } }, body: { name } })
-  if (error || !data) throw new Error('Failed to rename calendar')
+  if (error || !data) throw new Error('Não foi possível alterar o nome do calendário')
   return data
 }
 
@@ -37,7 +37,7 @@ export async function renameCalendar(id: string, name: string): Promise<Calendar
 export async function deleteCalendar(id: string): Promise<void> {
   const { error, response } = await api.DELETE('/api/calendars/{id}', { params: { path: { id } } })
   if (error) {
-    throw new Error(response?.status === 409 ? "You can't delete your last calendar." : 'Failed to delete calendar')
+    throw new Error(response?.status === 409 ? "Não pode eliminar o último calendário." : 'Não foi possível eliminar o calendário')
   }
 }
 
@@ -49,7 +49,7 @@ export async function setCalendarReminders(id: string, reminders: ReminderDefaul
     params: { path: { id } },
     body: { reminders },
   })
-  if (error || !data) throw new Error(problemMessage(error, 'Failed to save the default reminders'))
+  if (error || !data) throw new Error(problemMessage(error, 'Não foi possível guardar os lembretes predefinidos'))
   return data
 }
 
@@ -84,17 +84,17 @@ export async function setRefreshInterval(id: string, refreshMinutes: number): Pr
 
 /** How often a subscription can be refreshed, in minutes, with its label. */
 export const REFRESH_CHOICES: { minutes: number; label: string }[] = [
-  { minutes: 60, label: 'Every hour' },
-  { minutes: 360, label: 'Every 6 hours' },
-  { minutes: 720, label: 'Every 12 hours' },
-  { minutes: 1440, label: 'Once a day' },
+  { minutes: 60, label: 'A cada hora' },
+  { minutes: 360, label: 'A cada 6 horas' },
+  { minutes: 720, label: 'A cada 12 horas' },
+  { minutes: 1440, label: 'Uma vez por dia' },
 ]
 
 export type CalendarShareDto = components['schemas']['CalendarShareDto']
 
 export async function listCalendarShares(id: string): Promise<CalendarShareDto[]> {
   const { data, error } = await api.GET('/api/calendars/{id}/shares', { params: { path: { id } } })
-  if (error || !data) throw new Error(problemMessage(error, 'Could not load sharing permissions'))
+  if (error || !data) throw new Error(problemMessage(error, 'Não foi possível carregar as permissões de partilha'))
   return data
 }
 
@@ -102,11 +102,11 @@ export async function grantCalendarShare(id: string, email: string, canEdit: boo
   const { data, error } = await api.PUT('/api/calendars/{id}/shares', {
     params: { path: { id } }, body: { email, canEdit },
   })
-  if (error || !data) throw new Error(problemMessage(error, 'Could not share calendar'))
+  if (error || !data) throw new Error(problemMessage(error, 'Não foi possível partilhar o calendário'))
   return data
 }
 
 export async function revokeCalendarShare(id: string, recipientId: string): Promise<void> {
   const { error } = await api.DELETE('/api/calendars/{id}/shares/{recipientId}', { params: { path: { id, recipientId } } })
-  if (error) throw new Error(problemMessage(error, 'Could not remove access'))
+  if (error) throw new Error(problemMessage(error, 'Não foi possível remover o acesso'))
 }

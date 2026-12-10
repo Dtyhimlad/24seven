@@ -52,7 +52,7 @@ export default function TaskPanel({
         <button
           type="button"
           className={'task-check' + (isDone(t) ? ' is-done' : '')}
-          aria-label={isDone(t) ? `Open “${t.title}” again` : `Tick off “${t.title}”`}
+          aria-label={isDone(t) ? `Reabrir «${t.title}»` : `Concluir «${t.title}»`}
           disabled={readOnlyCalendarIds?.has(t.calendarId)}
           onClick={() => tick.mutate(t)}
         />
@@ -111,7 +111,7 @@ export default function TaskPanel({
       </div>
 
       <button type="button" className="cal-add task-show-done" onClick={() => setShowDone((v) => !v)}>
-        {showDone ? 'Hide finished tasks' : 'Show finished tasks'}
+        {showDone ? 'Ocultar tarefas concluídas' : 'Mostrar tarefas concluídas'}
       </button>
     </aside>
   )
