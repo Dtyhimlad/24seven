@@ -41,7 +41,7 @@ Owner-authorized `POST /api/calendars/{calendarId}/outlook?folderKey=...&preview
 
 ## Batch 6: Windows online agenda and protected state
 
-Native WPF date selector and day/7-day/31-day agenda, open tasks, calendar role filter, appointment details and basic creation in writable calendars. Existing events and tasks remain read-only in this preview; server authorization remains authoritative. Poll every minute while connected and clear the displayed rows on refresh failure or missing permissions. Optional Windows DPAPI state stores the most recent account/session, preferences and bounded sync history. No passwords or calendar payloads stored in that state; no automatic Outlook synchronization resumes after restart. Tray/installer/offline functionality and Windows runtime validation remain outstanding.
+Native WPF date selector and day/7-day/31-day agenda, open tasks, calendar role filter, appointment details and basic creation in writable calendars. Existing events and tasks remain read-only in this preview; server authorization remains authoritative. Poll every minute while connected and clear the displayed rows on refresh failure or missing permissions. Optional Windows DPAPI state stores the most recent account/session, preferences and bounded sync history. No passwords or calendar payloads stored in that state; no automatic Outlook synchronization resumes after restart. Optional minimize-to-tray and Windows startup now implemented; installer, offline functionality and Windows runtime validation remain outstanding.
 
 ## Remaining work
 

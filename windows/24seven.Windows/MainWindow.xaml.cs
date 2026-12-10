@@ -16,6 +16,8 @@ public partial class MainWindow : Window
     private bool updatingFilters;
     private DesktopState? savedState;
     private bool initialized;
+    private bool loadingPreferences;
+    private TrayIntegration? tray;
     private SyncProfile? confirmed;
     private sealed record SyncProfile(Guid CalendarId, string CalendarName, string FolderKey, int FromDays, int ToDays, bool Details, bool PickedFolder);
 
@@ -27,7 +29,20 @@ public partial class MainWindow : Window
         timer.Tick += AutoTick;
         AgendaDate.SelectedDate = DateTime.Today;
         agendaTimer.Tick += async (_, _) => { if (!busy && client is not null) await RefreshAgendaAsync(); };
+        tray = new TrayIntegration(
+            () => Dispatcher.BeginInvoke(new Action(RestoreWindow)),
+            () => Dispatcher.BeginInvoke(new Action(() => { StopAuto(); Log("Automatic sync stopped."); })),
+            () => Dispatcher.BeginInvoke(new Action(() => { if (!busy) Close(); else RestoreWindow(); })));
+        StateChanged += (_, _) =>
+        {
+            if (WindowState == WindowState.Minimized && MinimizeToTray.IsChecked == true)
+                Hide();
+        };
         initialized = true;
+        loadingPreferences = true;
+        try { StartWithWindows.IsChecked = WindowsStartup.Enabled; }
+        catch { DesktopNotice.Text = "Windows startup setting could not be read."; }
+        finally { loadingPreferences = false; }
         Loaded += RestoreStateAsync;
     }
 
@@ -39,6 +54,7 @@ public partial class MainWindow : Window
         ImportButton.IsEnabled = !value && client is not null && !timer.IsEnabled;
         StartAutoButton.IsEnabled = !value && !timer.IsEnabled && client is not null && confirmed is { PickedFolder: false };
         StopAutoButton.IsEnabled = timer.IsEnabled;
+        tray?.SetState(MinimizeToTray.IsChecked == true, timer.IsEnabled);
         Interval.IsEnabled = !value && !timer.IsEnabled;
         RefreshAgenda.IsEnabled = !value && client is not null;
         NewEventButton.IsEnabled = !value && client is not null && agendaCalendars.Any(c => c.Writable);
@@ -107,10 +123,17 @@ public partial class MainWindow : Window
             if (savedState is not { } state) return;
             ServerAddress.Text = state.Server;
             Email.Text = state.Email;
-            RememberSettings.IsChecked = true;
-            Interval.SelectedIndex = Math.Clamp(state.IntervalIndex, 0, 3);
-            FullDetails.IsChecked = state.IncludeDetails;
-            SelectFolder.IsChecked = state.ChooseFolder;
+            loadingPreferences = true;
+            try
+            {
+                RememberSettings.IsChecked = true;
+                Interval.SelectedIndex = Math.Clamp(state.IntervalIndex, 0, 3);
+                FullDetails.IsChecked = state.IncludeDetails;
+                SelectFolder.IsChecked = state.ChooseFolder;
+                MinimizeToTray.IsChecked = state.MinimizeToTray;
+            }
+            finally { loadingPreferences = false; }
+            tray?.SetState(MinimizeToTray.IsChecked == true, false);
             if (state.Session is null) return;
             SetBusy(true);
             client = new ServerClient(state.Server);
@@ -153,16 +176,53 @@ public partial class MainWindow : Window
         {
             savedState = new DesktopState(ServerAddress.Text.Trim(), Email.Text.Trim(), client?.Session,
                 Interval.SelectedIndex, FullDetails.IsChecked == true, SelectFolder.IsChecked == true,
-                History.Items.Cast<string>().Take(100).ToList());
+                History.Items.Cast<string>().Take(100).ToList(), MinimizeToTray.IsChecked == true);
             DesktopStateStore.Save(savedState);
             StorageNotice.Text = "Session and preferences protected by this Windows account.";
         }
         catch { StorageNotice.Text = "Could not save local state. Changes may not survive restart."; }
     }
 
+    private void RememberSettings_Checked(object sender, RoutedEventArgs e)
+    {
+        if (initialized && !loadingPreferences && client is not null) SaveState();
+    }
+
+    private void TrayPreference_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!initialized || loadingPreferences) return;
+        tray?.SetState(MinimizeToTray.IsChecked == true, timer.IsEnabled);
+        if (client is not null) SaveState();
+    }
+
+    private void StartupPreference_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!initialized || loadingPreferences) return;
+        try
+        {
+            WindowsStartup.SetEnabled(StartWithWindows.IsChecked == true);
+            DesktopNotice.Text = StartWithWindows.IsChecked == true ? "24seven will start when you sign in to Windows." : "Windows startup disabled.";
+        }
+        catch (Exception ex)
+        {
+            DesktopNotice.Text = ex.Message;
+            loadingPreferences = true;
+            try { StartWithWindows.IsChecked = WindowsStartup.Enabled; }
+            catch { StartWithWindows.IsChecked = false; }
+            finally { loadingPreferences = false; }
+        }
+    }
+
+    private void RestoreWindow()
+    {
+        Show();
+        WindowState = WindowState.Normal;
+        Activate();
+    }
+
     private void RememberSettings_Unchecked(object sender, RoutedEventArgs e)
     {
-        if (!initialized) return;
+        if (!initialized || loadingPreferences) return;
         savedState = null;
         try { DesktopStateStore.Clear(); StorageNotice.Text = "Saved local session and preferences removed."; }
         catch { StorageNotice.Text = "Could not remove local state. Check local file permissions."; }
@@ -439,5 +499,12 @@ public partial class MainWindow : Window
         if (client is not null) SaveState();
         client?.Dispose();
         base.OnClosing(e);
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        tray?.Dispose();
+        tray = null;
+        base.OnClosed(e);
     }
 }

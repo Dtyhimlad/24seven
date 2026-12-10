@@ -18,9 +18,14 @@
                     <WrapPanel>
                         <Button x:Name="ConnectButton" Content="Connect" Click="Connect_Click" Padding="16,6"/>
                         <Button x:Name="DisconnectButton" Content="Sign out" Click="Disconnect_Click" IsEnabled="False" Padding="16,6" Margin="8,0,0,0"/>
-                        <CheckBox x:Name="RememberSettings" Content="Remember session and preferences on this PC" Unchecked="RememberSettings_Unchecked" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                        <CheckBox x:Name="RememberSettings" Content="Remember session and preferences on this PC" Checked="RememberSettings_Checked" Unchecked="RememberSettings_Unchecked" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                    </WrapPanel>
+                    <WrapPanel Margin="0,8,0,0">
+                        <CheckBox x:Name="MinimizeToTray" Content="Minimize to notification area" Checked="TrayPreference_Changed" Unchecked="TrayPreference_Changed" Margin="0,0,18,0"/>
+                        <CheckBox x:Name="StartWithWindows" Content="Start with Windows" Checked="StartupPreference_Changed" Unchecked="StartupPreference_Changed"/>
                     </WrapPanel>
                     <TextBlock x:Name="StorageNotice" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                    <TextBlock x:Name="DesktopNotice" TextWrapping="Wrap" Margin="0,4,0,0"/>
                 </StackPanel>
             </GroupBox>
         </StackPanel>

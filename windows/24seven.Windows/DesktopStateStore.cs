@@ -5,7 +5,7 @@ using System.Text.Json;
 namespace TwentyFourSeven.Windows;
 
 internal sealed record DesktopState(string Server, string Email, Tokens? Session, int IntervalIndex,
-    bool IncludeDetails, bool ChooseFolder, List<string> History);
+    bool IncludeDetails, bool ChooseFolder, List<string> History, bool MinimizeToTray = false);
 
 /// <summary>Opt-in local state protected by the current Windows user's DPAPI key.
 /// Never stores the password, calendar content or the source export.</summary>
