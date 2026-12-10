@@ -88,17 +88,17 @@ internal fun CalendarSidebar(
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 BrandMark(28.dp)
                 Text("24seven", Modifier.weight(1f).padding(start = 10.dp), style = MaterialTheme.typography.titleLarge, color = c.text)
-                RoundIconButton(Glyphs.close, "Close sidebar", onClose, filled = false)
+                RoundIconButton(Glyphs.close, "Fechar barra lateral", onClose, filled = false)
             }
-            PrimaryButton("New appointment", onNew, Modifier.fillMaxWidth(), enabled = calendars.any { !it.readOnly && it.allowsEvents }, icon = Glyphs.plus)
+            PrimaryButton("Novo evento", onNew, Modifier.fillMaxWidth(), enabled = calendars.any { !it.readOnly && it.allowsEvents }, icon = Glyphs.plus)
             Spacer(Modifier.height(8.dp))
-            PrimaryButton("Tasks", onTasks, Modifier.fillMaxWidth(), icon = Glyphs.tasks)
+            PrimaryButton("Tarefas", onTasks, Modifier.fillMaxWidth(), icon = Glyphs.tasks)
             Spacer(Modifier.height(8.dp))
             SidebarMonth(model, focus, formats, onDate)
             listOf(false, true).forEach { subscription ->
                 val rows = calendars.filter { it.readOnly == subscription }
                 if (!subscription || rows.isNotEmpty()) {
-                    SidebarGroup(if (subscription) "Subscriptions" else "My calendars") {
+                    SidebarGroup(if (subscription) "Subscrições" else "Os meus calendários") {
                         rows.forEach { cal ->
                             val key = scopedKey(cal.accountId, cal.id)
                             FilterRow(cal.name, accountLabel(accounts, cal.accountId), parseColor(cal.color) ?: c.accent,
@@ -110,38 +110,38 @@ internal fun CalendarSidebar(
                     }
                 }
             }
-            TextAction("Manage or subscribe…", { manage("calendars") })
-            SidebarGroup("Categories") {
+            TextAction("Gerir ou subscrever…", { manage("calendars") })
+            SidebarGroup("Categorias") {
                 categories.forEach { cat ->
                     val key = scopedKey(cat.accountId, cat.id)
                     FilterRow(cat.name, accountLabel(accounts, cat.accountId), parseColor(cat.color) ?: c.accent,
                         key !in hiddenCategories, { model.filterCategory(key, it) })
                 }
-                FilterRow("Uncategorized", null, c.textFaint, Occurrences.UNCATEGORIZED !in hiddenCategories,
+                FilterRow("Sem categoria", null, c.textFaint, Occurrences.UNCATEGORIZED !in hiddenCategories,
                     { model.filterCategory(Occurrences.UNCATEGORIZED, it) })
-                TextAction("Manage categories…", { manage("categories") })
+                TextAction("Gerir categorias…", { manage("categories") })
             }
         }
         Hairline()
         Row(Modifier.fillMaxWidth().clickable(onClick = onAccounts).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(accounts.singleOrNull()?.username ?: "Manage accounts", color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(accounts.singleOrNull()?.username ?: "Gerir contas", color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val issue = accounts.firstOrNull { it.lastError != null || it.needsSignIn || it.certificateChanged }
-                Text(issue?.lastError ?: if (issue != null) "Sync needs attention" else accounts.singleOrNull()?.server ?: "${accounts.size} accounts",
+                Text(issue?.lastError ?: if (issue != null) "Sincronização requer atenção" else accounts.singleOrNull()?.server ?: "${accounts.size} contas",
                     color = if (issue != null) c.dangerInk else c.textDim, style = MaterialTheme.typography.bodySmall,
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            Icon(Glyphs.settings, "Manage accounts", tint = c.textDim)
+            Icon(Glyphs.settings, "Gerir contas", tint = c.textDim)
         }
     }
     manage?.let { section ->
-        AlertDialog(onDismissRequest = { manage = null }, title = { Text("Choose an account") },
+        AlertDialog(onDismissRequest = { manage = null }, title = { Text("Escolher conta") },
             text = { Column(Modifier.verticalScroll(rememberScrollState())) { accounts.forEach {
                 TextAction("${it.username} · ${it.server}", { openSettings(it, section) })
-            } } }, confirmButton = { TextAction("Cancel", { manage = null }) })
+            } } }, confirmButton = { TextAction("Cancelar", { manage = null }) })
     }
-    if (launchError) AlertDialog(onDismissRequest = { launchError = false }, text = { Text("No browser could open the server settings.") },
-        confirmButton = { TextAction("Close", { launchError = false }) })
+    if (launchError) AlertDialog(onDismissRequest = { launchError = false }, text = { Text("Não foi possível abrir as definições do servidor.") },
+        confirmButton = { TextAction("Fechar", { launchError = false }) })
 }
 
 private fun accountLabel(accounts: List<AccountEntity>, id: String) =
@@ -170,7 +170,7 @@ private fun FilterRow(name: String, account: String?, color: Color, visible: Boo
                 if (account != null) Text(account, color = Brand.colors.textDim, style = MaterialTheme.typography.bodySmall)
             }
         }
-        TextAction("Only", { change(true) }, Modifier.semantics { contentDescription = "Show only $name" })
+        TextAction("Só", { change(true) }, Modifier.semantics { contentDescription = "Mostrar apenas $name" })
     }
 }
 
@@ -200,8 +200,8 @@ private fun SidebarMonth(model: CalendarViewModel, focus: LocalDate, formats: Fo
     }) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(formats.monthTitle(month), Modifier.weight(1f), color = c.text, style = MaterialTheme.typography.titleMedium)
-            RoundIconButton(Glyphs.chevronLeft, "Previous month", { offset-- }, filled = false)
-            RoundIconButton(Glyphs.chevronRight, "Next month", { offset++ }, filled = false)
+            RoundIconButton(Glyphs.chevronLeft, "Mês anterior", { offset-- }, filled = false)
+            RoundIconButton(Glyphs.chevronRight, "Mês seguinte", { offset++ }, filled = false)
         }
         Row { repeat(7) {
             Box(Modifier.weight(1f).height(26.dp), contentAlignment = Alignment.Center) {

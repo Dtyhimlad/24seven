@@ -89,7 +89,7 @@ data class TasksState(
     val open: List<TaskTree> = emptyList(),
     val done: List<TaskData> = emptyList(),
     val calendars: List<CalendarEntity> = emptyList(),
-    /** The tasks marked "Keep reminding me" on this phone, as [scopedKey]s. */
+    /** The tasks marked "Continuar a lembrar" on this phone, as [scopedKey]s. */
     val kept: Set<String> = emptySet(),
 )
 
@@ -111,7 +111,7 @@ class TasksViewModel @Inject constructor(private val db: AppDatabase, private va
 
     fun toggle(t: TaskData) = viewModelScope.launch { changes.setTaskDone(t.accountId, t.id, t.status in OPEN) }
 
-    /** Saves [t]; [keep] marks it "Keep reminding me" on this phone (set first: saving reschedules the reminders). */
+    /** Saves [t]; [keep] marks it "Continuar a lembrar" on this phone (set first: saving reschedules the reminders). */
     fun save(t: TaskData, keep: Boolean = false) = viewModelScope.launch {
         if (t.version == null && t.id.isEmpty()) {
             val id = UUID.randomUUID().toString()
@@ -148,7 +148,7 @@ fun TasksScreen(bottomBar: @Composable () -> Unit, viewModel: TasksViewModel = h
         containerColor = Color.Transparent,
         bottomBar = bottomBar,
         topBar = {
-            TopBar("Tasks", subtitle = when (state.open.size) { 0 -> "All done"; 1 -> "1 open"; else -> "${state.open.size} open" })
+            TopBar("Tarefas", subtitle = when (state.open.size) { 0 -> "Tudo concluído"; 1 -> "1 pendente"; else -> "${state.open.size} pendentes" })
         },
         floatingActionButton = {
             state.calendars.firstOrNull()?.let { calendar ->
@@ -158,15 +158,15 @@ fun TasksScreen(bottomBar: @Composable () -> Unit, viewModel: TasksViewModel = h
                         .clip(RoundedCornerShape(18.dp)).background(c.grad)
                         .clickable { editing = blankTask(calendar, null) },
                     contentAlignment = Alignment.Center,
-                ) { Icon(Glyphs.plus, "New task", tint = c.onAccent, modifier = Modifier.size(26.dp)) }
+                ) { Icon(Glyphs.plus, "Nova tarefa", tint = c.onAccent, modifier = Modifier.size(26.dp)) }
             }
         },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 96.dp)) {
             if (state.open.isEmpty()) {
-                item { EmptyState(Glyphs.tasks, "Nothing to do", "Tap + to add a task. Tasks sync with your calendars, on the web and on your phone.", Modifier.padding(top = 40.dp)) }
+                item { EmptyState(Glyphs.tasks, "Sem tarefas pendentes", "Toque em + para adicionar uma tarefa. As tarefas sincronizam com os calendários na Web e no telemóvel.", Modifier.padding(top = 40.dp)) }
             }
-            listOf(0 to "Overdue", 1 to "Today", 2 to "Coming up", 3 to "Someday").forEach { (group, label) ->
+            listOf(0 to "Em atraso", 1 to "Hoje", 2 to "Próximos", 3 to "Sem prazo").forEach { (group, label) ->
                 val trees = groups[group].orEmpty()
                 if (trees.isNotEmpty()) {
                     item(key = "g$group") {
@@ -184,7 +184,7 @@ fun TasksScreen(bottomBar: @Composable () -> Unit, viewModel: TasksViewModel = h
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         SectionLabel("Done · ${state.done.size}", Modifier.weight(1f))
-                        Icon(Glyphs.chevronDown, if (showDone) "Hide done" else "Show done", tint = c.textFaint, modifier = Modifier.size(18.dp).rotate(if (showDone) 180f else 0f))
+                        Icon(Glyphs.chevronDown, if (showDone) "Ocultar concluídas" else "Mostrar concluídas", tint = c.textFaint, modifier = Modifier.size(18.dp).rotate(if (showDone) 180f else 0f))
                     }
                 }
                 if (showDone) items(state.done, key = { "d" + scopedKey(it.accountId, it.id) }) { TaskCard(TaskTree(it, emptyList()), state.calendars, formats, viewModel::toggle) { t -> editing = t } }
@@ -216,9 +216,9 @@ private fun dueText(t: TaskData, formats: Formats): String? = t.due?.let { due -
     val date = dueDate(t, formats)!!
     val today = LocalDate.now(formats.zone)
     val day = when (date) {
-        today -> "Today"
-        today.plusDays(1) -> "Tomorrow"
-        today.minusDays(1) -> "Yesterday"
+        today -> "Hoje"
+        today.plusDays(1) -> "Amanhã"
+        today.minusDays(1) -> "Ontem"
         else -> formats.shortDay(date)
     }
     if (t.dueAllDay) day else "$day · ${formats.time(due)}"
@@ -312,7 +312,7 @@ private fun TaskEditor(
     var notes by remember { mutableStateOf(initial.notes.orEmpty()) }
     var priority by remember { mutableStateOf(initial.priority) }
     var keep by remember { mutableStateOf(kept) }
-    // Picking "High" turns "Keep reminding me" on, until the switch itself is touched.
+    // Picking "High" turns "Continuar a lembrar" on, until the switch itself is touched.
     var keepTouched by remember { mutableStateOf(false) }
     // Calendar ids repeat across accounts: the picker works with scoped keys.
     var calendarKey by remember { mutableStateOf(scopedKey(initial.accountId, initial.calendarId)) }
@@ -338,19 +338,19 @@ private fun TaskEditor(
     }
 
     EditorScaffold(
-        if (isNew) (if (initial.parentId != null) "New subtask" else "New task") else "Edit task",
+        if (isNew) (if (initial.parentId != null) "Nova subtarefa" else "Nova tarefa") else "Editar tarefa",
         onClose, onSave = { onSave(result(), keep && dueDate != null) }, saveEnabled = title.isNotBlank(),
     ) {
-        InlineField(title, { title = it }, "What needs doing?", Modifier.padding(start = 8.dp, bottom = 12.dp), style = MaterialTheme.typography.headlineSmall)
+        InlineField(title, { title = it }, "O que é necessário fazer?", Modifier.padding(start = 8.dp, bottom = 12.dp), style = MaterialTheme.typography.headlineSmall)
         Panel(padding = 6.dp) {
             FormRow(Glyphs.clock) {
                 LabeledLine("Due") {
-                    ValueChip(dueDate?.let(formats::shortDay) ?: "No date", { picking = "date" })
+                    ValueChip(dueDate?.let(formats::shortDay) ?: "Sem data", { picking = "date" })
                     if (dueDate != null) {
                         Gap()
-                        ValueChip(dueTime?.let(formats::timeOf) ?: "Any time", { picking = "time" }, mono = dueTime != null)
+                        ValueChip(dueTime?.let(formats::timeOf) ?: "Qualquer hora", { picking = "time" }, mono = dueTime != null)
                         Box(Modifier.padding(start = 2.dp).size(36.dp).clip(CircleShape).clickable { dueDate = null; dueTime = null }, contentAlignment = Alignment.Center) {
-                            Icon(Glyphs.close, "No due date", tint = c.textFaint, modifier = Modifier.size(18.dp))
+                            Icon(Glyphs.close, "Sem prazo", tint = c.textFaint, modifier = Modifier.size(18.dp))
                         }
                     }
                 }
@@ -367,9 +367,9 @@ private fun TaskEditor(
             if (dueDate != null) {
                 FormRow(Glyphs.bell) {
                     Column(Modifier.weight(1f)) {
-                        Text("Keep reminding me", color = c.text)
+                        Text("Continuar a lembrar", color = c.text)
                         Text(
-                            "From the due day until done, on this phone. Swiped away, it comes back after 30 minutes.",
+                            "Desde o prazo até à conclusão, neste telemóvel. Se dispensar o lembrete, volta após 30 minutos.",
                             style = MaterialTheme.typography.bodySmall, color = c.textDim,
                         )
                     }
@@ -379,7 +379,7 @@ private fun TaskEditor(
             // Subtasks live in their parent's calendar.
             if (initial.parentId == null && subtasks.isEmpty()) {
                 FormRow(Glyphs.calendar) {
-                    LabeledLine("Calendar") {
+                    LabeledLine("Calendário") {
                         ChoiceChip(
                             calendars.firstOrNull { scopedKey(it.accountId, it.id) == calendarKey }?.name ?: "—",
                             calendars.map { scopedKey(it.accountId, it.id) to it.name }, { calendarKey = it },
@@ -391,7 +391,7 @@ private fun TaskEditor(
         }
         Spacer(Modifier.height(12.dp))
         Panel(padding = 6.dp) {
-            FormRow(Glyphs.text) { InlineField(notes, { notes = it }, "Add notes", singleLine = false, minLines = 3) }
+            FormRow(Glyphs.text) { InlineField(notes, { notes = it }, "Adicionar notas", singleLine = false, minLines = 3) }
         }
         if (!isNew && initial.parentId == null) {
             SectionLabel("Subtasks", Modifier.padding(start = 8.dp, top = 20.dp, bottom = 8.dp))
@@ -407,19 +407,19 @@ private fun TaskEditor(
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 10.dp)) {
                     Icon(Glyphs.plus, null, tint = c.textFaint, modifier = Modifier.size(18.dp))
-                    InlineField(newSubtask, { newSubtask = it }, "Add a subtask", Modifier.weight(1f).padding(start = 14.dp))
-                    if (newSubtask.isNotBlank()) TextAction("Add", { onAddSubtask(newSubtask.trim()); newSubtask = "" })
+                    InlineField(newSubtask, { newSubtask = it }, "Adicionar subtarefa", Modifier.weight(1f).padding(start = 14.dp))
+                    if (newSubtask.isNotBlank()) TextAction("Adicionar", { onAddSubtask(newSubtask.trim()); newSubtask = "" })
                 }
             }
         }
         if (!isNew) {
-            GhostButton("Delete task", onDelete, Modifier.padding(top = 24.dp).fillMaxWidth(), icon = Glyphs.trash, danger = true)
+            GhostButton("Eliminar tarefa", onDelete, Modifier.padding(top = 24.dp).fillMaxWidth(), icon = Glyphs.trash, danger = true)
         }
     }
     when (picking) {
         "date" -> PickDate(dueDate ?: LocalDate.now(formats.zone), { picking = null }) { dueDate = it }
         "time" -> PickTime(
-            dueTime ?: LocalTime.of(9, 0), formats.is24h, { picking = null }, dismissLabel = "Any time",
+            dueTime ?: LocalTime.of(9, 0), formats.is24h, { picking = null }, dismissLabel = "Qualquer hora",
             onDismissAction = { dueTime = null; picking = null },
         ) { dueTime = it }
     }

@@ -80,8 +80,8 @@ fun ProfileScreen(accountId: String, onBack: () -> Unit, viewModel: ProfileViewM
                 TopBar(
                     "Profile",
                     subtitle = viewModel.account?.server,
-                    navigation = { RoundIconButton(Glyphs.back, "Back", onBack) },
-                    actions = { RoundIconButton(Glyphs.sync, "Reload", viewModel::reload) },
+                    navigation = { RoundIconButton(Glyphs.back, "Voltar", onBack) },
+                    actions = { RoundIconButton(Glyphs.sync, "Recarregar", viewModel::reload) },
                 )
                 if (viewModel.loading || viewModel.busy) {
                     LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp), color = c.highlight, trackColor = Color.Transparent)
@@ -104,7 +104,7 @@ fun ProfileScreen(accountId: String, onBack: () -> Unit, viewModel: ProfileViewM
                             profile?.email ?: viewModel.account?.username.orEmpty(),
                             style = MaterialTheme.typography.titleMedium, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
-                        if (profile?.isAdmin == true) Text("Administrator", style = MaterialTheme.typography.bodySmall, color = c.highlight)
+                        if (profile?.isAdmin == true) Text("Administrador", style = MaterialTheme.typography.bodySmall, color = c.highlight)
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -114,24 +114,24 @@ fun ProfileScreen(accountId: String, onBack: () -> Unit, viewModel: ProfileViewM
                         Modifier.weight(1f), icon = Glyphs.edit, enabled = profile != null && !viewModel.busy,
                     )
                     if (viewModel.avatar != null) {
-                        GhostButton("Remove", viewModel::removeAvatar, Modifier.weight(1f), icon = Glyphs.trash, danger = true, enabled = !viewModel.busy)
+                        GhostButton("Remover", viewModel::removeAvatar, Modifier.weight(1f), icon = Glyphs.trash, danger = true, enabled = !viewModel.busy)
                     }
                 }
             }
 
-            SectionLabel("Security", Modifier.padding(start = 4.dp, top = 14.dp))
+            SectionLabel("Segurança", Modifier.padding(start = 4.dp, top = 14.dp))
             Panel(padding = 0.dp) {
                 SettingRow(
-                    Glyphs.shield, "Change password",
-                    subtitle = "Signs out your other devices and browsers.",
+                    Glyphs.shield, "Alterar palavra-passe",
+                    subtitle = "Termina a sessão nos outros dispositivos e navegadores.",
                     onClick = { if (profile != null) changingPassword = true },
                     trailing = { Icon(Glyphs.chevronRight, null, tint = c.textFaint, modifier = Modifier.size(20.dp)) },
                 )
             }
 
             Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                SectionLabel("Signed in", Modifier.weight(1f))
-                if (viewModel.sessions.size > 1) TextAction("Sign out all others", { confirmOthers = true }, color = c.dangerInk, enabled = !viewModel.busy)
+                SectionLabel("Sessões iniciadas", Modifier.weight(1f))
+                if (viewModel.sessions.size > 1) TextAction("Terminar as outras sessões", { confirmOthers = true }, color = c.dangerInk, enabled = !viewModel.busy)
             }
             if (viewModel.sessions.isNotEmpty()) {
                 Panel(padding = 0.dp) {
@@ -150,10 +150,10 @@ fun ProfileScreen(accountId: String, onBack: () -> Unit, viewModel: ProfileViewM
     if (confirmOthers) {
         AlertDialog(
             onDismissRequest = { confirmOthers = false },
-            title = { Text("Sign out everywhere else?") },
-            text = { Text("Every other device and browser has to sign in again. This phone stays signed in.", color = c.textDim) },
-            confirmButton = { TextAction("Sign out", { viewModel.signOutOthers(); confirmOthers = false }, color = c.dangerInk) },
-            dismissButton = { TextAction("Cancel", { confirmOthers = false }, color = c.textDim) },
+            title = { Text("Terminar todas as outras sessões?") },
+            text = { Text("Os outros dispositivos precisam de iniciar novamente sessão. Este telemóvel mantém-se ligado.", color = c.textDim) },
+            confirmButton = { TextAction("Terminar sessão", { viewModel.signOutOthers(); confirmOthers = false }, color = c.dangerInk) },
+            dismissButton = { TextAction("Cancelar", { confirmOthers = false }, color = c.textDim) },
         )
     }
 }
@@ -185,7 +185,7 @@ private fun SessionRow(session: SessionDto, enabled: Boolean, onSignOut: () -> U
             ).joinToString(" · ")
             Text(details, style = MaterialTheme.typography.bodySmall, color = if (session.current) c.highlight else c.textDim)
         }
-        if (!session.current) TextAction("Sign out", onSignOut, color = c.dangerInk, enabled = enabled)
+        if (!session.current) TextAction("Terminar sessão", onSignOut, color = c.dangerInk, enabled = enabled)
     }
 }
 
@@ -197,23 +197,23 @@ private fun ChangePasswordDialog(viewModel: ProfileViewModel, onDone: () -> Unit
     var error by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = { if (!viewModel.busy) onDone() },
-        title = { Text("Change password") },
+        title = { Text("Alterar palavra-passe") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedSecureTextField(state = current, label = { Text("Current password") }, shape = RoundedCornerShape(12.dp), colors = fieldColors())
-                OutlinedSecureTextField(state = new, label = { Text("New password") }, shape = RoundedCornerShape(12.dp), colors = fieldColors())
-                OutlinedSecureTextField(state = repeat, label = { Text("Repeat new password") }, shape = RoundedCornerShape(12.dp), colors = fieldColors())
-                Text("Other devices and browsers are signed out; this phone stays signed in.", style = MaterialTheme.typography.bodySmall, color = Brand.colors.textDim)
+                OutlinedSecureTextField(state = current, label = { Text("Palavra-passe atual") }, shape = RoundedCornerShape(12.dp), colors = fieldColors())
+                OutlinedSecureTextField(state = new, label = { Text("Nova palavra-passe") }, shape = RoundedCornerShape(12.dp), colors = fieldColors())
+                OutlinedSecureTextField(state = repeat, label = { Text("Repetir nova palavra-passe") }, shape = RoundedCornerShape(12.dp), colors = fieldColors())
+                Text("As sessões dos outros dispositivos são terminadas. Este telemóvel mantém-se ligado.", style = MaterialTheme.typography.bodySmall, color = Brand.colors.textDim)
                 error?.let { Text(it, color = Brand.colors.dangerInk) }
             }
         },
         confirmButton = {
-            TextAction("Change", enabled = !viewModel.busy, onClick = {
+            TextAction("Alterar", enabled = !viewModel.busy, onClick = {
                 val n = new.text.toString()
                 error = when {
-                    current.text.isEmpty() -> "Enter your current password."
-                    n.length < 8 -> "The new password needs at least 8 characters."
-                    n != repeat.text.toString() -> "The new passwords don't match."
+                    current.text.isEmpty() -> "Introduza a palavra-passe atual."
+                    n.length < 8 -> "A nova palavra-passe precisa de pelo menos 8 caracteres."
+                    n != repeat.text.toString() -> "As novas palavras-passe não coincidem."
                     else -> null
                 }
                 if (error == null) {
@@ -223,7 +223,7 @@ private fun ChangePasswordDialog(viewModel: ProfileViewModel, onDone: () -> Unit
                 }
             })
         },
-        dismissButton = { TextAction("Cancel", onDone, color = Brand.colors.textDim, enabled = !viewModel.busy) },
+        dismissButton = { TextAction("Cancelar", onDone, color = Brand.colors.textDim, enabled = !viewModel.busy) },
     )
 }
 

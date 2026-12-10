@@ -162,16 +162,16 @@ fun SettingsScreen(
         if (granted.values.all { it }) viewModel.showInSystemCalendar(true)
     }
 
-    Scaffold(containerColor = Color.Transparent, bottomBar = bottomBar, topBar = { TopBar("Settings") }) { padding ->
+    Scaffold(containerColor = Color.Transparent, bottomBar = bottomBar, topBar = { TopBar("Definições") }) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            SectionLabel("Accounts", Modifier.padding(start = 4.dp, top = 8.dp))
+            SectionLabel("Contas", Modifier.padding(start = 4.dp, top = 8.dp))
             Panel(padding = 0.dp, border = if (attention) c.danger.copy(alpha = 0.4f) else c.hairline) {
                 SettingRow(
-                    Glyphs.user, "Accounts",
-                    subtitle = if (attention) "An account needs your attention — it isn't syncing." else "Servers, calendars and sync status",
+                    Glyphs.user, "Contas",
+                    subtitle = if (attention) "Uma conta requer atenção: não está a sincronizar." else "Servidores, calendários e estado da sincronização",
                     subtitleColor = if (attention) c.dangerInk else c.textDim,
                     onClick = onAccounts,
                     trailing = { Icon(Glyphs.chevronRight, null, tint = c.textFaint, modifier = Modifier.size(20.dp)) },
@@ -180,8 +180,8 @@ fun SettingsScreen(
 
             SectionLabel("Appearance", Modifier.padding(start = 4.dp, top = 14.dp))
             Panel {
-                Text("Theme", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = c.text)
-                Text("The same looks as the web app.", style = MaterialTheme.typography.bodySmall, color = c.textDim)
+                Text("Tema", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = c.text)
+                Text("Os mesmos temas da plataforma Web.", style = MaterialTheme.typography.bodySmall, color = c.textDim)
                 Spacer(Modifier.height(12.dp))
                 val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -199,9 +199,9 @@ fun SettingsScreen(
             SectionLabel("Reminders", Modifier.padding(start = 4.dp, top = 14.dp))
             Panel(padding = 0.dp) {
                 SettingRow(
-                    Glyphs.bell, "Reminders on this phone",
-                    subtitle = if (viewModel.remindersOn && !notificationsAllowed) "Notifications are off for 24seven — tap to turn them on."
-                    else "Notification reminders ring here; email reminders come from the server.",
+                    Glyphs.bell, "Lembretes neste telemóvel",
+                    subtitle = if (viewModel.remindersOn && !notificationsAllowed) "As notificações do 24seven estão desativadas — toque para ativar."
+                    else "Os lembretes por notificação são apresentados aqui; os de email são enviados pelo servidor.",
                     subtitleColor = if (viewModel.remindersOn && !notificationsAllowed) c.dangerInk else c.textDim,
                     onClick = if (viewModel.remindersOn && !notificationsAllowed) {
                         {
@@ -215,10 +215,10 @@ fun SettingsScreen(
                 SettingRow(
                     Glyphs.calendar, "Today's briefing",
                     subtitle = when {
-                        !viewModel.briefingOn -> "The day's appointments and tasks on the lock screen, once a day."
-                        !notificationsAllowed -> "Notifications are off for 24seven — tap to turn them on."
-                        !fullScreenAllowed -> "Shown as a plain notification: full-screen isn't allowed — tap to allow it."
-                        else -> "Every day at ${formats.timeOf(viewModel.briefingTime)}, waiting on the lock screen. Tap to change the time."
+                        !viewModel.briefingOn -> "Eventos e tarefas do dia no ecrã bloqueado, uma vez por dia."
+                        !notificationsAllowed -> "As notificações do 24seven estão desativadas — toque para ativar."
+                        !fullScreenAllowed -> "Apresentado como notificação simples: o ecrã inteiro não está autorizado."
+                        else -> "Todos os dias às ${formats.timeOf(viewModel.briefingTime)} no ecrã bloqueado. Toque para alterar a hora."
                     },
                     subtitleColor = if (briefingBlocked) c.dangerInk else c.textDim,
                     onClick = when {
@@ -240,11 +240,11 @@ fun SettingsScreen(
                 PickTime(viewModel.briefingTime, formats.is24h, { pickingBriefingTime = false }) { viewModel.changeBriefingTime(it) }
             }
 
-            SectionLabel("This phone", Modifier.padding(start = 4.dp, top = 14.dp))
+            SectionLabel("Este telemóvel", Modifier.padding(start = 4.dp, top = 14.dp))
             Panel(padding = 0.dp) {
                 SettingRow(
-                    Glyphs.phone, "Show in phone's calendar",
-                    subtitle = "Other calendar apps show your appointments and can change them.",
+                    Glyphs.phone, "Mostrar no calendário do telemóvel",
+                    subtitle = "Outras aplicações podem apresentar os eventos e alterar os que forem editáveis.",
                     trailing = {
                         BrandSwitch(viewModel.inSystemCalendar, { on ->
                             if (on) askCalendar.launch(arrayOf(android.Manifest.permission.READ_CALENDAR, android.Manifest.permission.WRITE_CALENDAR))
@@ -254,7 +254,7 @@ fun SettingsScreen(
                 )
                 Hairline(Modifier.padding(start = 66.dp))
                 SettingRow(
-                    Glyphs.zap, "Instant updates",
+                    Glyphs.zap, "Atualizações instantâneas",
                     subtitle = viewModel.pushDistributor?.let { "On, through ${appLabel(context, it)}. Changes made elsewhere show up within seconds." }
                         ?: "Off: changes made elsewhere arrive within 15 minutes. Tap to set up.",
                     onClick = onInstantUpdates,
@@ -267,15 +267,15 @@ fun SettingsScreen(
                 )
                 Hairline(Modifier.padding(start = 66.dp))
                 SettingRow(
-                    Glyphs.folder, "Import a calendar file",
-                    subtitle = "Add the appointments and tasks of an .ics file. Opening or sharing one with 24seven does the same.",
+                    Glyphs.folder, "Importar ficheiro de calendário",
+                    subtitle = "Importe eventos e tarefas de um ficheiro .ics. Também pode abri-lo ou partilhá-lo com o 24seven.",
                     onClick = { pickIcs.launch(arrayOf("text/calendar", "text/x-vcalendar", "application/ics", "application/octet-stream")) },
                     trailing = { Icon(Glyphs.chevronRight, null, tint = c.textFaint, modifier = Modifier.size(20.dp)) },
                 )
                 Hairline(Modifier.padding(start = 66.dp))
                 SettingRow(
                     Glyphs.widget, "Widgets",
-                    subtitle = "Home-screen widgets and how they look.",
+                    subtitle = "Widgets do ecrã principal e respetivo aspeto.",
                     onClick = onWidgets,
                     trailing = { Icon(Glyphs.chevronRight, null, tint = c.textFaint, modifier = Modifier.size(20.dp)) },
                 )

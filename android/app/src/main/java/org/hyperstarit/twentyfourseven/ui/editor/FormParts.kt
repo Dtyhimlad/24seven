@@ -69,9 +69,9 @@ fun EditorScaffold(kind: String, onClose: () -> Unit, onSave: () -> Unit, saveEn
         AmbientBackground {
             Column(Modifier.fillMaxSize().imePadding()) {
                 Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    RoundIconButton(Glyphs.close, "Cancel", onClose)
+                    RoundIconButton(Glyphs.close, "Cancelar", onClose)
                     SectionLabel(kind, Modifier.weight(1f).padding(horizontal = 14.dp))
-                    PrimaryButton("Save", onSave, enabled = saveEnabled, icon = Glyphs.check)
+                    PrimaryButton("Guardar", onSave, enabled = saveEnabled, icon = Glyphs.check)
                 }
                 Column(
                     Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 14.dp).padding(bottom = 32.dp),
@@ -163,13 +163,13 @@ fun PickDate(initial: LocalDate, onDone: () -> Unit, onPick: (LocalDate) -> Unit
                 onDone()
             })
         },
-        dismissButton = { TextAction("Cancel", onDone, color = c.textDim) },
+        dismissButton = { TextAction("Cancelar", onDone, color = c.textDim) },
     ) { DatePicker(state, colors = colors) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PickTime(initial: LocalTime, is24h: Boolean, onDone: () -> Unit, dismissLabel: String = "Cancel", onDismissAction: () -> Unit = onDone, onPick: (LocalTime) -> Unit) {
+fun PickTime(initial: LocalTime, is24h: Boolean, onDone: () -> Unit, dismissLabel: String = "Cancelar", onDismissAction: () -> Unit = onDone, onPick: (LocalTime) -> Unit) {
     val c = Brand.colors
     val state = rememberTimePickerState(initial.hour, initial.minute, is24h)
     AlertDialog(

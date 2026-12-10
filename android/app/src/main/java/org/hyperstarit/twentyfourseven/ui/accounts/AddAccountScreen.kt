@@ -103,7 +103,7 @@ class AddAccountViewModel @Inject constructor(
             is ServerUrl.Result.Ok -> parsed.url
         }
         if (email.isBlank()) {
-            error = "Enter your email first, then tap “Forgot password?” again."
+            error = "Introduza primeiro o email e volte a tocar em «Esqueceu-se da palavra-passe?»."
             return
         }
         requestReset(url, pin = null)
@@ -136,7 +136,7 @@ class AddAccountViewModel @Inject constructor(
             is ServerUrl.Result.Ok -> parsed.url
         }
         if (email.isBlank() || password.text.isEmpty()) {
-            error = if (step == AddStep.CALDAV) "Enter your username and password." else "Enter your email and password."
+            error = if (step == AddStep.CALDAV) "Introduza o nome de utilizador e a palavra-passe." else "Introduza o email e a palavra-passe."
             return
         }
         signIn(url, pin = null, onAdded)
@@ -156,7 +156,7 @@ class AddAccountViewModel @Inject constructor(
 
     fun rejectCertificate() {
         certificate = null
-        error = if (pendingReset) "Nothing was sent: the server's certificate wasn't trusted." else "Not signed in: the server's certificate wasn't trusted."
+        error = if (pendingReset) "Nada foi enviado: o certificado do servidor não é de confiança." else "Não foi iniciada sessão: o certificado do servidor não é de confiança."
         pendingReset = false
     }
 
@@ -179,9 +179,9 @@ class AddAccountViewModel @Inject constructor(
                 pendingUrl = url
                 certificate = e.certificate
             } catch (e: UnauthorizedException) {
-                error = e.errors.firstOrNull() ?: "Wrong email or password."
+                error = e.errors.firstOrNull() ?: "Email ou palavra-passe incorretos."
             } catch (_: org.hyperstarit.twentyfourseven.caldav.DavAuthException) {
-                error = "Wrong username or password."
+                error = "Nome de utilizador ou palavra-passe incorretos."
             } catch (e: IOException) {
                 error = e.message?.takeIf { it.isNotBlank() } ?: "Couldn't reach the server."
             } finally {
@@ -193,7 +193,7 @@ class AddAccountViewModel @Inject constructor(
 
 /** What a reset request answers: the server never says whether the address has an account. */
 internal const val RESET_SENT =
-    "If that address has an account here, a reset link is on its way. Open it in a browser, set a new password, then sign in here with it."
+    "Se existir uma conta para este endereço, será enviada uma ligação de recuperação. Abra-a no navegador, defina uma nova palavra-passe e inicie sessão."
 
 /** Adding an account: first which kind, then its sign-in. [onCancel] is null for the first account. */
 @Composable
@@ -208,7 +208,7 @@ fun AddAccountScreen(onAdded: () -> Unit, onCancel: (() -> Unit)?, viewModel: Ad
         topBar = {
             TopBar(
                 "",
-                navigation = if (back != null) { { RoundIconButton(Glyphs.back, "Back", back) } } else null,
+                navigation = if (back != null) { { RoundIconButton(Glyphs.back, "Voltar", back) } } else null,
             )
         },
     ) { padding ->
@@ -228,13 +228,13 @@ fun AddAccountScreen(onAdded: () -> Unit, onCancel: (() -> Unit)?, viewModel: Ad
                     onCalDav = { viewModel.step = AddStep.CALDAV },
                 )
                 AddStep.CALENDARIT -> SignInForm(
-                    viewModel, onAdded, "Use the address of your 24seven server and the account you use on the web.",
+                    viewModel, onAdded, "Utilize o endereço do servidor 24seven e a conta que usa na Web.",
                     placeholder = "calendar.example.com", userLabel = "Email", email = true,
                 )
                 AddStep.CALDAV -> SignInForm(
                     viewModel, onAdded,
-                    "The address of your CalDAV server (or of one of its calendars) and your login. " +
-                        "For iCloud use caldav.icloud.com and an app-specific password; Nextcloud works best with an app password too.",
+                    "Endereço do servidor CalDAV (ou de um dos calendários) e os dados de acesso. " +
+                        "No iCloud use caldav.icloud.com e uma palavra-passe de aplicação; no Nextcloud também é recomendada.",
                     placeholder = "cloud.example.com/remote.php/dav", userLabel = "Username", email = false,
                 )
             }
@@ -264,17 +264,17 @@ private fun Hero(title: String, body: String) {
 private fun ChooseKind(first: Boolean, onCalendarIt: () -> Unit, onCalDav: () -> Unit) {
     val c = Brand.colors
     Hero(
-        if (first) "Welcome to 24seven" else "Add an account",
-        "Your calendar and tasks, on your own server — and on this phone, even offline.",
+        if (first) "Bem-vindo ao 24seven" else "Adicionar conta",
+        "O seu calendário e tarefas, no seu servidor e neste telemóvel, mesmo sem ligação.",
     )
-    SectionLabel("Where are your calendars?", Modifier.padding(start = 4.dp, top = 8.dp))
+    SectionLabel("Onde estão os seus calendários?", Modifier.padding(start = 4.dp, top = 8.dp))
     Panel(onClick = onCalendarIt, border = c.violet.copy(alpha = 0.45f)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconTile(Glyphs.server, background = c.accent.copy(alpha = 0.14f))
             Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                Text("24seven server", style = MaterialTheme.typography.titleMedium, color = c.text)
+                Text("Servidor 24seven", style = MaterialTheme.typography.titleMedium, color = c.text)
                 Text(
-                    "Your own 24seven server, at home or anywhere. Works offline, syncs in the background, with categories, invitations and instant updates.",
+                    "O seu servidor 24seven. Funciona offline e sincroniza em segundo plano, com categorias, convites e atualizações instantâneas.",
                     style = MaterialTheme.typography.bodySmall, color = c.textDim, modifier = Modifier.padding(top = 2.dp),
                 )
             }
@@ -285,7 +285,7 @@ private fun ChooseKind(first: Boolean, onCalendarIt: () -> Unit, onCalDav: () ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconTile(Glyphs.globe, background = c.accent.copy(alpha = 0.14f))
             Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                Text("CalDAV server", style = MaterialTheme.typography.titleMedium, color = c.text)
+                Text("Servidor CalDAV", style = MaterialTheme.typography.titleMedium, color = c.text)
                 Text(
                     "Nextcloud, Radicale, Baïkal, iCloud and others. Events, tasks and reminders; syncs every 15 minutes and after each change.",
                     style = MaterialTheme.typography.bodySmall, color = c.textDim, modifier = Modifier.padding(top = 2.dp),
@@ -301,9 +301,9 @@ private fun SignInForm(
     viewModel: AddAccountViewModel, onAdded: () -> Unit, intro: String, placeholder: String, userLabel: String, email: Boolean,
 ) {
     val c = Brand.colors
-    Hero("Sign in", intro)
+    Hero("Iniciar sessão", intro)
     BrandTextField(
-        viewModel.server, { viewModel.server = it }, "Server address", placeholder = placeholder,
+        viewModel.server, { viewModel.server = it }, "Endereço do servidor", placeholder = placeholder,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
     )
     BrandTextField(
@@ -313,7 +313,7 @@ private fun SignInForm(
     )
     OutlinedSecureTextField(
         state = viewModel.password,
-        label = { Text("Password") },
+        label = { Text("Palavra-passe") },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         onKeyboardAction = { viewModel.submit(onAdded) },
         shape = RoundedCornerShape(12.dp),
@@ -322,16 +322,16 @@ private fun SignInForm(
     )
     viewModel.error?.let { Banner(it) }
     viewModel.resetSent?.let { Banner(it, warning = false) }
-    PrimaryButton("Sign in", { viewModel.submit(onAdded) }, Modifier.fillMaxWidth().padding(top = 6.dp), loading = viewModel.busy)
+    PrimaryButton("Iniciar sessão", { viewModel.submit(onAdded) }, Modifier.fillMaxWidth().padding(top = 6.dp), loading = viewModel.busy)
     if (email) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            TextAction("Forgot password?", viewModel::forgotPassword, enabled = !viewModel.busy)
+            TextAction("Esqueceu-se da palavra-passe?", viewModel::forgotPassword, enabled = !viewModel.busy)
         }
     }
     Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
         Icon(Glyphs.shield, null, tint = c.textFaint, modifier = Modifier.size(14.dp))
         Text(
-            "Your password is only sent to your server.", style = MaterialTheme.typography.bodySmall, color = c.textFaint,
+            "A palavra-passe só é enviada ao seu servidor.", style = MaterialTheme.typography.bodySmall, color = c.textFaint,
             modifier = Modifier.padding(start = 6.dp),
         )
     }
