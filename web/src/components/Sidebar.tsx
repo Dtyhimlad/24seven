@@ -116,10 +116,10 @@ export default function Sidebar({
   )
 
   return (
-    <aside className="cal-sidebar" aria-label="Calendars">
+    <aside className="cal-sidebar" aria-label="Calendários">
       <div className="cal-sidebar-head">
         {brand}
-        <button type="button" className="side-icon-btn" onClick={onCollapse} aria-label="Hide sidebar" title="Hide sidebar">
+        <button type="button" className="side-icon-btn" onClick={onCollapse} aria-label="Ocultar barra lateral" title="Ocultar barra lateral">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <rect x="3" y="4" width="18" height="16" rx="2.5" />
             <path d="M9 4v16" />
@@ -142,7 +142,7 @@ export default function Sidebar({
             <rect x="4" y="4" width="16" height="16" rx="3" />
             <path d="M8.5 12l2.5 2.5 4.5-5" />
           </svg>
-          Tasks
+          Tarefas
         </button>
       </div>
 
@@ -159,13 +159,13 @@ export default function Sidebar({
 
       <div className="side-scroll">
         <section className="side-group">
-          <h3>My calendars</h3>
+          <h3>Os meus calendários</h3>
           {own.map(calendarRow)}
         </section>
 
         {subscribed.length > 0 && (
           <section className="side-group">
-            <h3>Subscriptions</h3>
+            <h3>Subscrições</h3>
             {subscribed.map(calendarRow)}
           </section>
         )}
@@ -178,7 +178,7 @@ export default function Sidebar({
 
         {categories.length > 0 && (
           <section className="side-group">
-            <h3>Categories</h3>
+            <h3>Categorias</h3>
             {categories.map((c) => (
               <VisibilityRow
                 key={c.id}

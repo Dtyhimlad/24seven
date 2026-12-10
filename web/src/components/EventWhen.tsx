@@ -45,18 +45,18 @@ export default function EventWhen({
         ) : (
           <>
             <div className="form-when-line">
-              <span className="form-when-until">from</span>
+              <span className="form-when-until">de</span>
               {startField}
             </div>
             <div className="form-when-line">
-              <span className="form-when-until">until</span>
+              <span className="form-when-until">até</span>
               {endField}
             </div>
           </>
         )}
         <label className="form-check">
           <input type="checkbox" checked={allDay} onChange={(e) => onAllDay(e.target.checked)} />
-          All day
+          Dia inteiro
         </label>
       </div>
     </div>

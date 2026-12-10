@@ -303,9 +303,9 @@ export default function EventModal({
       <form ref={formRef} className="modal event-form" onMouseDown={(e) => e.stopPropagation()} onSubmit={submit}>
         <div className="modal-head">
           <span className="eyebrow">
-            {readOnly ? 'Read-only appointment' : onRespond ? 'Invitation' : occurrenceOnly ? 'Edit occurrence' : isEdit ? 'Edit appointment' : 'New appointment'}
+            {readOnly ? 'Evento apenas de leitura' : onRespond ? 'Convite' : occurrenceOnly ? 'Editar ocorrência' : isEdit ? 'Editar evento' : 'Novo evento'}
           </span>
-          <button type="button" className="modal-close" onClick={onClose} aria-label="Close">
+          <button type="button" className="modal-close" onClick={onClose} aria-label="Fechar">
             ✕
           </button>
         </div>
@@ -320,11 +320,11 @@ export default function EventModal({
           <div className="invite-banner">
             <div className="invite-banner-text">
               <span className="invite-from">
-                Invitation{draft.organizerEmail ? <> from <strong>{draft.organizerEmail}</strong></> : null}
+                Invitation{draft.organizerEmail ? <> de <strong>{draft.organizerEmail}</strong></> : null}
               </span>
               <span className="invite-current">
                 {draft.invitationStatus === 'NeedsAction'
-                  ? 'Awaiting your response'
+                  ? 'A aguardar a sua resposta'
                   : `You responded: ${draft.invitationStatus}`}
               </span>
             </div>
@@ -344,7 +344,7 @@ export default function EventModal({
         )}
 
         {onScopeChange && draft.scope && (
-          <div className="scope-switch" role="radiogroup" aria-label="What to change">
+          <div className="scope-switch" role="radiogroup" aria-label="O que pretende alterar">
             {(onRespond ? (['occurrence', 'series'] as const) : (['occurrence', 'following', 'series'] as const)).map((s) => (
               <button
                 key={s}
@@ -354,20 +354,20 @@ export default function EventModal({
                 className={'scope-option' + (draft.scope === s ? ' active' : '')}
                 onClick={() => draft.scope !== s && onScopeChange(s)}
               >
-                {s === 'occurrence' ? 'This occurrence' : s === 'following' ? 'This and following' : 'All occurrences'}
+                {s === 'occurrence' ? 'Esta ocorrência' : s === 'following' ? 'Esta e as seguintes' : 'Todas as ocorrências'}
               </button>
             ))}
           </div>
         )}
 
-        <label htmlFor="ev-title" className="sr-only">Title</label>
+        <label htmlFor="ev-title" className="sr-only">Título</label>
         {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
         <input
           id="ev-title"
           className="form-title"
           value={title}
           autoFocus
-          placeholder="Add title"
+          placeholder="Adicionar título"
           maxLength={500}
           onChange={(e) => setTitle(e.target.value)}
         />
@@ -395,7 +395,7 @@ export default function EventModal({
             <div className="form-row-body form-stack">
               <select
                 id="ev-repeat"
-                aria-label="Repeat"
+                aria-label="Repetição"
                 className="form-select"
                 value={customSpec ? CUSTOM : recurrence}
                 onChange={(e) => chooseRepeat(e.target.value)}
@@ -405,7 +405,7 @@ export default function EventModal({
                     {r.label}
                   </option>
                 ))}
-                {foreignRule && <option value={recurrence}>Custom rule (from another app)</option>}
+                {foreignRule && <option value={recurrence}>Regra personalizada (de outra aplicação)</option>}
                 <option value={CUSTOM}>{customSpec ? describeRule(recurrence, startDate) : 'Custom…'}</option>
               </select>
               {customSpec && (
@@ -439,7 +439,7 @@ export default function EventModal({
           <ColorDot color={shownColor} />
           <div className="form-row-body form-where">
             {calendars.length > 1 && !occurrenceOnly && (
-              <select id="ev-calendar" aria-label="Calendar" className="form-select" value={calendarId} onChange={(e) => chooseCalendar(e.target.value)}>
+              <select id="ev-calendar" aria-label="Calendário" className="form-select" value={calendarId} onChange={(e) => chooseCalendar(e.target.value)}>
                 {calendars.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
@@ -450,7 +450,7 @@ export default function EventModal({
             <CategoryPicker
               value={categoryId}
               onChange={setCategoryId}
-              emptyLabel={inherited ? `From calendar · ${inherited.name}` : 'No category'}
+              emptyLabel={inherited ? `From calendar · ${inherited.name}` : 'Sem categoria'}
               emptyColor={inherited?.color}
               ariaLabel="Category"
             />
@@ -460,12 +460,12 @@ export default function EventModal({
         <div className="form-row form-row-top">
           <FormIcon name="bell" />
           <div className="form-row-body form-stack">
-            <div className="form-chips" role="group" aria-label="Reminders">
+            <div className="form-chips" role="group" aria-label="Lembretes">
               {reminders.map((r, i) => (
                 <span className="reminder-chip" key={i}>
                   <select
                     value={r.minutesBefore}
-                    aria-label="When"
+                    aria-label="Quando"
                     onChange={(e) => setReminderOffset(i, Number(e.target.value))}
                   >
                     {!REMINDER_OFFSETS.some((p) => p.value === r.minutesBefore) && (
@@ -478,11 +478,11 @@ export default function EventModal({
                     ))}
                   </select>
                   <span aria-hidden="true">·</span>
-                  <select value={r.channel} onChange={(e) => setReminderChannel(i, e.target.value)} aria-label="Delivery" title="Notification: rings in this browser and in the 24seven app on your phone. Email: sent by the server.">
+                  <select value={r.channel} onChange={(e) => setReminderChannel(i, e.target.value)} aria-label="Envio" title="Notification: rings in this browser and in the 24seven app on your phone. Email: sent by the server.">
                     <option value="Email">Email</option>
-                    <option value="WebPush">Notification</option>
+                    <option value="WebPush">Notificação</option>
                   </select>
-                  <button type="button" className="reminder-chip-remove" onClick={() => removeReminder(i)} aria-label="Remove reminder">
+                  <button type="button" className="reminder-chip-remove" onClick={() => removeReminder(i)} aria-label="Remover lembrete">
                     ✕
                   </button>
                 </span>
@@ -495,7 +495,7 @@ export default function EventModal({
           </div>
         </div>
 
-        {sharedEditor && <p className="field-hint">Shared calendar: only its owner can invite guests. Reminders belong to the calendar owner.</p>}
+        {sharedEditor && <p className="field-hint">Calendário partilhado: apenas o proprietário pode convidar participantes. Os lembretes pertencem ao proprietário.</p>}
         {!occurrenceOnly && !sharedEditor && (
           <div className="form-row form-row-top">
             <FormIcon name="users" />
@@ -504,7 +504,7 @@ export default function EventModal({
                 {attendees.map((a) => {
                   const s = statusMark(a.status)
                   return (
-                    <span className="guest-chip" key={a.email} title={a.status && a.status !== 'NeedsAction' ? a.status : 'Awaiting reply'}>
+                    <span className="guest-chip" key={a.email} title={a.status && a.status !== 'NeedsAction' ? a.status : 'A aguardar resposta'}>
                       {s && <span className={'guest-chip-status' + s.cls}>{s.mark}</span>}
                       {a.email}
                       <button type="button" className="guest-chip-remove" onClick={() => removeGuest(a.email)} aria-label={`Remove ${a.email}`}>
@@ -515,9 +515,9 @@ export default function EventModal({
                 })}
                 <input
                   id="ev-guests"
-                  aria-label="Guests"
+                  aria-label="Convidados"
                   value={guestInput}
-                  placeholder={attendees.length ? 'Add another…' : 'Add guests'}
+                  placeholder={attendees.length ? 'Adicionar outro…' : 'Adicionar convidados'}
                   onChange={(e) => setGuestInput(e.target.value)}
                   onKeyDown={onGuestKey}
                   onBlur={addGuest}
@@ -538,9 +538,9 @@ export default function EventModal({
           <input
             id="ev-location"
             className="form-row-body form-bare-input"
-            aria-label="Location"
+            aria-label="Localização"
             value={location}
-            placeholder="Add location"
+            placeholder="Adicionar localização"
             onChange={(e) => setLocation(e.target.value)}
           />
           {meeting && <JoinLink meeting={meeting} />}
@@ -551,10 +551,10 @@ export default function EventModal({
           <textarea
             id="ev-desc"
             className="form-row-body form-textarea"
-            aria-label="Description"
+            aria-label="Descrição"
             rows={3}
             value={description}
-            placeholder="Add description"
+            placeholder="Adicionar descrição"
             onChange={(e) => setDescription(e.target.value)}
           />
         </div>
@@ -565,32 +565,32 @@ export default function EventModal({
           {isEdit && onDelete && !readOnly && (
             <button type="button" className="btn-danger" onClick={onDelete}>
               {occurrenceOnly
-                ? 'Delete occurrence'
+                ? 'Eliminar ocorrência'
                 : draft.scope === 'following'
-                  ? 'Delete from here'
+                  ? 'Eliminar a partir daqui'
                   : draft.scope === 'series'
-                    ? 'Delete series'
+                    ? 'Eliminar série'
                     : 'Delete'}
             </button>
           )}
           {isEdit && onCopy && (
             <button type="button" className="btn-ghost" onClick={() => onCopy(draft.id!)}>
-              Copy
+              Copiar
             </button>
           )}
           <span className="spacer" />
           {readOnly ? (
             <button type="button" className="btn-ghost" onClick={onClose}>
-              Close
+              Fechar
             </button>
           ) : (
             <>
               <span className="form-kbd">Ctrl+Enter</span>
               <button type="button" className="btn-ghost" onClick={onClose}>
-                Cancel
+                Cancelar
               </button>
               <button type="submit" className="btn-primary" disabled={!title.trim()}>
-                Save
+                Guardar
               </button>
             </>
           )}

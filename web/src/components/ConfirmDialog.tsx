@@ -25,7 +25,7 @@ export default function ConfirmDialog({
       <div className="modal" role="alertdialog" aria-modal="true" aria-label={title} onMouseDown={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <span className="eyebrow">{title}</span>
-          <button type="button" className="modal-close" onClick={onClose} aria-label="Close">
+          <button type="button" className="modal-close" onClick={onClose} aria-label="Fechar">
             ✕
           </button>
         </div>
@@ -33,7 +33,7 @@ export default function ConfirmDialog({
         <div className="modal-actions">
           <span className="spacer" />
           <button type="button" className="btn-ghost" onClick={onClose}>
-            Cancel
+            Cancelar
           </button>
           {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
           <button type="button" className="btn-danger" autoFocus onClick={onConfirm}>

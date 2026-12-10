@@ -58,7 +58,7 @@ export default function TaskPanel({
         />
         <button type="button" className="task-row-main" onClick={() => onOpen(t)}>
           <span className="task-row-title">
-            {t.priority === 'high' && <span className="task-prio is-high" title="High priority">!</span>}
+            {t.priority === 'high' && <span className="task-prio is-high" title="Prioridade alta">!</span>}
             {t.title}
           </span>
           {label && !sub && <span className={'task-row-due' + (overdue ? ' is-overdue' : '')}>{label}</span>}
@@ -69,10 +69,10 @@ export default function TaskPanel({
   }
 
   return (
-    <aside className="task-panel" aria-label="Tasks">
+    <aside className="task-panel" aria-label="Tarefas">
       <div className="task-panel-head">
-        <h2>Tasks</h2>
-        <button type="button" className="modal-close" onClick={onClose} aria-label="Hide tasks">
+        <h2>Tarefas</h2>
+        <button type="button" className="modal-close" onClick={onClose} aria-label="Ocultar tarefas">
           ✕
         </button>
       </div>
@@ -86,8 +86,8 @@ export default function TaskPanel({
       >
         <input
           value={draft}
-          placeholder="＋ Add a task"
-          aria-label="New task"
+          placeholder="＋ Adicionar tarefa"
+          aria-label="Nova tarefa"
           maxLength={500}
           onChange={(e) => setDraft(e.target.value)}
         />
@@ -95,8 +95,8 @@ export default function TaskPanel({
       {error && <p className="error">{error}</p>}
 
       <div className="task-list">
-        {isLoading && <p className="task-empty">Loading…</p>}
-        {!isLoading && groups.length === 0 && <p className="task-empty">Nothing to do. Add a task above.</p>}
+        {isLoading && <p className="task-empty">A carregar…</p>}
+        {!isLoading && groups.length === 0 && <p className="task-empty">Não existem tarefas pendentes. Adicione uma tarefa acima.</p>}
         {groups.map((g) => (
           <section key={g.id} className={'task-group is-' + g.id}>
             <h3>{GROUP_LABELS[g.id]}</h3>

@@ -6,7 +6,7 @@ import { allDayDate, formatTime } from './lib/dates'
 
 function formatWhen(iso: string, allDay: boolean, hour12: boolean): string {
   const d = allDay ? allDayDate(iso) : new Date(iso)
-  const date = d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
+  const date = d.toLocaleDateString('pt-PT', { weekday: 'short', month: 'short', day: 'numeric' })
   if (allDay) return `${date} · All day`
   return `${date} · ${formatTime(d, hour12)}`
 }
@@ -122,7 +122,7 @@ export default function SearchBar({ onPick }: { onPick: (isoDate: string) => voi
         ref={inputRef}
         type="text"
         className="search-input"
-        placeholder="Search appointments…"
+        placeholder="Pesquisar eventos…"
         value={q}
         onChange={(e) => {
           setQ(e.target.value)
@@ -168,7 +168,7 @@ export default function SearchBar({ onPick }: { onPick: (isoDate: string) => voi
       )}
 
       {showEmpty && (
-        <div className="search-results search-empty">No appointments found</div>
+        <div className="search-results search-empty">Não foram encontrados eventos</div>
       )}
     </div>
   )
