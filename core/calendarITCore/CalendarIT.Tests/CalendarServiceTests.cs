@@ -1,3 +1,4 @@
+using CalendarIT.Application;
 using CalendarIT.Application.Calendars;
 using CalendarIT.Infrastructure.Calendars;
 using CalendarIT.Infrastructure.Identity;
@@ -110,15 +111,15 @@ public sealed class CalendarServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task EventCreate_ForeignCalendarId_FallsBackToDefault()
+    public async Task EventCreate_ForeignCalendarId_IsRejected()
     {
-        var personal = Assert.Single(await _service.ListAsync(_userId));
-        var created = await _events.CreateAsync(_userId, new SaveEventRequest
+        await _service.ListAsync(_userId);
+        await Assert.ThrowsAsync<InvalidInputException>(() => _events.CreateAsync(_userId, new SaveEventRequest
         {
             Title = "Sneaky",
             Start = DateTimeOffset.UtcNow,
-            CalendarId = Guid.NewGuid(), // not one of the user's calendars
-        });
-        Assert.Equal(personal.Id, created.CalendarId);
+            CalendarId = Guid.NewGuid(),
+        }));
+        Assert.Empty(await _db.Events.ToListAsync());
     }
 }

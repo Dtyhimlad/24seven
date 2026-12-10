@@ -20,7 +20,8 @@ public sealed class TaskService(AppDbContext db, TimeProvider timeProvider, Quot
 
     public async Task<IReadOnlyList<TaskDto>> ListAsync(Guid userId, bool includeDone, CancellationToken cancellationToken = default)
     {
-        var own = db.Tasks.AsNoTracking().Include(t => t.Reminders).Where(t => t.Calendar!.OwnerUserId == userId);
+        var readable = new CalendarAccess(db).Readable(userId).Select(c => c.Id);
+        var own = db.Tasks.AsNoTracking().Include(t => t.Reminders).Where(t => readable.Contains(t.CalendarId));
         var open = await own
             .Where(t => t.Status == TaskItemStatus.NeedsAction || t.Status == TaskItemStatus.InProcess)
             .ToListAsync(cancellationToken);
@@ -37,8 +38,9 @@ public sealed class TaskService(AppDbContext db, TimeProvider timeProvider, Quot
 
     public async Task<TaskDto?> GetAsync(Guid userId, Guid taskId, CancellationToken cancellationToken = default)
     {
+        var readable = new CalendarAccess(db).Readable(userId).Select(c => c.Id);
         var task = await db.Tasks.AsNoTracking().Include(t => t.Reminders)
-            .SingleOrDefaultAsync(t => t.Id == taskId && t.Calendar!.OwnerUserId == userId, cancellationToken);
+            .SingleOrDefaultAsync(t => t.Id == taskId && readable.Contains(t.CalendarId), cancellationToken);
         return task is null ? null : ToDto(task);
     }
 

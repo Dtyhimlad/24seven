@@ -6,6 +6,13 @@ The owner remains unchanged; a grant records a calendar ID, an existing active a
 
 The new policy is deliberately not exposed through existing routes yet. Existing web, mobile and CalDAV requests remain owner-scoped. Do not deploy this branch until feature integration and migration tests pass.
 
+## Batch 2: owner management and REST reads (not deployable)
+
+- Owner-only list/grant/revoke at `/api/calendars/{id}/shares`. Grant by exact normalized email of an existing enabled account; no public directory.
+- REST calendar list, event list/search/detail and task list/detail include granted calendars. Shared calendars advertise `accessRole: reader` regardless of requested editor permission until writes are fully implemented. The recipient retains a personal default.
+- Shared writes remain owner-only. Explicit invalid event/import targets now fail rather than falling back to a personal calendar. The original owner-only export and mobile/CalDAV paths remain unchanged.
+- Added service tests for ownership isolation, revocation, read scopes and blocked writes. UI integration, generated client schemas, concurrency handling, and CI validation are still required.
+
 ## Remaining work
 
 - Owner-only sharing endpoints, exact email lookup, list/update/revoke grants; prevent enumeration and manage concurrent updates.
@@ -19,4 +26,4 @@ The new policy is deliberately not exposed through existing routes yet. Existing
 
 Before switching images, stop the Unraid container and back up its persistent appdata and configuration (including SQLite database/WAL or PostgreSQL dump, depending on installation). Test on a separate copy. Restore the complete backup and original image if rollback is required. Do not downgrade against an unverified migrated database.
 
-Batch 1 does not enable sharing on any client. Tests must run in CI before integration.
+Batch 2 exposes REST management and reads on this draft branch only. Do not deploy or merge before UI, writes, sync and end-to-end validation.

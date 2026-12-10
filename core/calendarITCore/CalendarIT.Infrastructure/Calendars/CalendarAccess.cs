@@ -4,8 +4,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CalendarIT.Infrastructure.Calendars;
 
-/// <summary>Central calendar access policy. This is intentionally not wired into the
-/// existing API yet: all read/write surfaces must be reviewed before enabling shares.</summary>
+/// <summary>Central calendar access policy. REST reads use Readable; shared writes remain
+/// disabled until organizer, quota, sync and category semantics are implemented.</summary>
 public sealed class CalendarAccess(AppDbContext db)
 {
     public IQueryable<Calendar> Owned(Guid userId) =>

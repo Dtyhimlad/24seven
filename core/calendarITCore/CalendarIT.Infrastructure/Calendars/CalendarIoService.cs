@@ -330,6 +330,7 @@ public sealed class CalendarIoService(AppDbContext db, TimeProvider timeProvider
             {
                 return owned;
             }
+            throw new InvalidInputException("That calendar isn't available for writing.");
         }
 
         return await DefaultCalendar.GetOrCreateAsync(db, timeProvider, userId, cancellationToken);

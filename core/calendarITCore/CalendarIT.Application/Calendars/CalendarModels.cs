@@ -8,7 +8,7 @@ namespace CalendarIT.Application.Calendars;
 /// <param name="Subscription">Set for a subscribed (read-only) calendar.</param>
 public sealed record CalendarDto(
     Guid Id, string Name, int EventCount, Guid? DefaultCategoryId = null, IReadOnlyList<ReminderDto>? DefaultReminders = null,
-    CalendarSubscriptionDto? Subscription = null);
+    CalendarSubscriptionDto? Subscription = null, string AccessRole = "owner");
 
 /// <summary>Where a subscribed calendar comes from and how its last refresh went. A password in
 /// the URL is never sent back.</summary>

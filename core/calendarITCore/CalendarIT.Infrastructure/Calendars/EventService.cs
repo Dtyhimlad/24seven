@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CalendarIT.Infrastructure.Calendars;
 
-/// <summary>EF Core-backed <see cref="IEventService"/>. All queries are scoped by owner.</summary>
+/// <summary>EF Core-backed <see cref="IEventService"/>. Read queries include explicit grants; writes remain owner-scoped in batch 2.</summary>
 public sealed class EventService(
     AppDbContext db, TimeProvider timeProvider, IInvitationMailer mailer, IInternalInvitationDelivery delivery,
     QuotaOptions? quotaOptions = null) : IEventService
@@ -17,6 +17,7 @@ public sealed class EventService(
     public async Task<IReadOnlyList<EventDto>> GetEventsAsync(
         Guid userId, DateTimeOffset? from, DateTimeOffset? to, CancellationToken cancellationToken = default)
     {
+        var readable = new CalendarAccess(db).Readable(userId).Select(c => c.Id);
         var fromUtc = from?.UtcDateTime;
         var toUtc = to?.UtcDateTime;
         // An all-day event is a date, not an instant: it is stored as that date's midnight UTC
@@ -30,7 +31,7 @@ public sealed class EventService(
         // Single (non-recurring) events — and edited occurrences, which are one-offs standing in
         // for an instant their series suppresses: filter by range in SQL.
         var singles = db.Events.AsNoTracking().Include(e => e.Reminders).Include(e => e.Attendees).Include(e => e.Category).Include(e => e.Calendar!.DefaultCategory)
-            .Where(e => e.Calendar!.OwnerUserId == userId && e.RRule == null);
+            .Where(e => readable.Contains(e.CalendarId) && e.RRule == null);
         if (toUtc is not null)
         {
             singles = singles.Where(e => e.IsAllDay ? e.StartUtc < toDay : e.StartUtc < toUtc);
@@ -50,7 +51,7 @@ public sealed class EventService(
             // needs expanding. (The other direction can't be filtered here: whether an old series
             // still runs is encoded in its RRULE, which SQL can't read.)
             var masters = await db.Events.AsNoTracking().Include(e => e.Reminders).Include(e => e.Attendees).Include(e => e.Category).Include(e => e.Calendar!.DefaultCategory)
-                .Where(e => e.Calendar!.OwnerUserId == userId && e.RRule != null
+                .Where(e => readable.Contains(e.CalendarId) && e.RRule != null
                     && (e.IsAllDay ? e.StartUtc < toDay : e.StartUtc < toUtc))
                 .ToListAsync(cancellationToken);
 
@@ -89,6 +90,7 @@ public sealed class EventService(
     public async Task<IReadOnlyList<EventSearchResult>> SearchAsync(
         Guid userId, string query, int limit, CancellationToken cancellationToken = default)
     {
+        var readable = new CalendarAccess(db).Readable(userId).Select(c => c.Id);
         var q = query?.Trim() ?? string.Empty;
         if (q.Length == 0)
         {
@@ -101,7 +103,7 @@ public sealed class EventService(
         var needle = q.ToLowerInvariant();
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var matching = db.Events.AsNoTracking().Include(e => e.Category).Include(e => e.Calendar!.DefaultCategory)
-            .Where(e => e.Calendar!.OwnerUserId == userId
+            .Where(e => readable.Contains(e.CalendarId)
                 && (e.Title.ToLower().Contains(needle)
                     || (e.Location != null && e.Location.ToLower().Contains(needle))));
 
@@ -189,9 +191,10 @@ public sealed class EventService(
 
     public async Task<EventDto?> GetByIdAsync(Guid userId, Guid eventId, CancellationToken cancellationToken = default)
     {
+        var readable = new CalendarAccess(db).Readable(userId).Select(c => c.Id);
         var entity = await db.Events.AsNoTracking().Include(e => e.Reminders).Include(e => e.Attendees).Include(e => e.Category).Include(e => e.Calendar!.DefaultCategory)
             .AsSplitQuery()
-            .Where(e => e.Id == eventId && e.Calendar!.OwnerUserId == userId)
+            .Where(e => e.Id == eventId && readable.Contains(e.CalendarId))
             .SingleOrDefaultAsync(cancellationToken);
         return entity is null ? null : ToDto(entity);
     }
@@ -248,16 +251,15 @@ public sealed class EventService(
         var now = timeProvider.GetUtcNow().UtcDateTime;
 
         // A provided CalendarId moves the event; null leaves it where it is. Only calendars
-        // the user owns are accepted — anything else keeps the current one.
+        // the user owns are accepted — any other explicit target is rejected.
         if (request.CalendarId is { } target && target != entity.CalendarId)
         {
             await EnsureWritableAsync(target, cancellationToken);
             var owned = await db.Calendars.AnyAsync(
                 c => c.Id == target && c.OwnerUserId == userId, cancellationToken);
-            if (owned)
-            {
-                entity.CalendarId = target;
-            }
+            if (!owned)
+                throw new InvalidInputException("That calendar isn't available for writing.");
+            entity.CalendarId = target;
         }
 
         var recurrenceMoved = Apply(entity, request, now);
@@ -549,9 +551,11 @@ public sealed class EventService(
             next.RRule = RecurrenceRules.WithEnd(masterRule, count: Math.Max(1, count - GeneratedBefore(master, rid)));
         }
 
-        if (request.CalendarId is { } target && target != master.CalendarId
-            && await db.Calendars.AnyAsync(c => c.Id == target && c.OwnerUserId == userId, cancellationToken))
+        if (request.CalendarId is { } target && target != master.CalendarId)
         {
+            if (!await db.Calendars.AnyAsync(c => c.Id == target && c.OwnerUserId == userId, cancellationToken))
+                throw new InvalidInputException("That calendar isn't available for writing.");
+            await EnsureWritableAsync(target, cancellationToken);
             next.CalendarId = target;
         }
         next.CategoryId = await ResolveCategoryIdAsync(userId, request.CategoryId, fallback: master.CategoryId, cancellationToken);
@@ -904,7 +908,7 @@ public sealed class EventService(
     }
 
     /// <summary>The calendar a new event lands in: the requested one when the user owns it,
-    /// otherwise the default (first) calendar, created on first use.</summary>
+    /// otherwise reject an explicit invalid target; use the default only if none is supplied.</summary>
     private async Task<Guid> ResolveCalendarIdAsync(Guid userId, Guid? requested, CancellationToken cancellationToken)
     {
         if (requested is { } id)
@@ -915,6 +919,7 @@ public sealed class EventService(
             {
                 return id;
             }
+            throw new InvalidInputException("That calendar isn't available for writing.");
         }
         return (await DefaultCalendar.GetOrCreateAsync(db, timeProvider, userId, cancellationToken)).Id;
     }
