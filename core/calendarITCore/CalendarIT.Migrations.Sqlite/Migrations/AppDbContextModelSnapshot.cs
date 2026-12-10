@@ -180,6 +180,10 @@ namespace CalendarIT.Migrations.Sqlite.Migrations
                         .HasMaxLength(320)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("OutlookSourceKey")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("RRule")
                         .HasMaxLength(1000)
                         .HasColumnType("TEXT");
@@ -219,6 +223,9 @@ namespace CalendarIT.Migrations.Sqlite.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CategoryId");
+
+                    b.HasIndex("OutlookSourceKey")
+                        .IsUnique();
 
                     b.HasIndex("CalendarId", "StartUtc");
 

@@ -185,6 +185,10 @@ namespace CalendarIT.Migrations.Postgres.Migrations
                         .HasMaxLength(320)
                         .HasColumnType("character varying(320)");
 
+                    b.Property<string>("OutlookSourceKey")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<string>("RRule")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
@@ -224,6 +228,9 @@ namespace CalendarIT.Migrations.Postgres.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CategoryId");
+
+                    b.HasIndex("OutlookSourceKey")
+                        .IsUnique();
 
                     b.HasIndex("CalendarId", "StartUtc");
 

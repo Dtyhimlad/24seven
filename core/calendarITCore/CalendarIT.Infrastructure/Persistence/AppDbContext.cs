@@ -120,6 +120,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         {
             entity.HasKey(e => e.Id);
             entity.Property(e => e.Uid).HasMaxLength(255).IsRequired();
+            entity.Property(e => e.OutlookSourceKey).HasMaxLength(64);
+            entity.HasIndex(e => e.OutlookSourceKey).IsUnique();
             entity.Property(e => e.Title).HasMaxLength(500).IsRequired();
             entity.Property(e => e.Description).HasMaxLength(8000);
             entity.Property(e => e.Location).HasMaxLength(500);
