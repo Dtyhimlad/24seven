@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace CalendarIT.Application.Calendars;
 
-/// <summary>CanEdit is the requested grant. Shared writes are not enabled in batch 2.</summary>
+/// <summary>CanEdit grants resource editing, subject to calendar boundaries and invitation restrictions.</summary>
 public sealed record CalendarShareDto(Guid UserId, string Email, bool CanEdit, bool Active);
 
 public sealed class GrantCalendarAccessRequest

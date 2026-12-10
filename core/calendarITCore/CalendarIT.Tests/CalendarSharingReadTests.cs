@@ -42,8 +42,8 @@ public sealed class CalendarSharingReadTests : IDisposable
         Assert.Null(await events.GetByIdAsync(reader, item.Id));
         Assert.Null(await sharing.ListAsync(reader, shared.Id));
         Assert.Null(await sharing.GrantAsync(outsider, shared.Id, new GrantCalendarAccessRequest { Email = "reader@example.test" }));
-        Assert.NotNull(await sharing.GrantAsync(owner, shared.Id, new GrantCalendarAccessRequest { Email = "READER@example.test", CanEdit = true }));
-        Assert.True(Assert.Single((await sharing.ListAsync(owner, shared.Id))!).CanEdit);
+        Assert.NotNull(await sharing.GrantAsync(owner, shared.Id, new GrantCalendarAccessRequest { Email = "READER@example.test", CanEdit = false }));
+        Assert.False(Assert.Single((await sharing.ListAsync(owner, shared.Id))!).CanEdit);
         var list = await calendars.ListAsync(reader);
         Assert.Equal(2, list.Count);
         Assert.Equal("reader", Assert.Single(list.Where(c => c.Id == shared.Id)).AccessRole);
@@ -76,7 +76,7 @@ public sealed class CalendarSharingReadTests : IDisposable
         });
         var tasks = new TaskService(db, TimeProvider.System);
         var task = await tasks.CreateAsync(owner, new SaveTaskRequest { CalendarId = shared.Id, Title = "Follow up" });
-        await sharing.GrantAsync(owner, shared.Id, new GrantCalendarAccessRequest { Email = "reader@example.test", CanEdit = true });
+        await sharing.GrantAsync(owner, shared.Id, new GrantCalendarAccessRequest { Email = "reader@example.test", CanEdit = false });
 
         Assert.Equal(3, (await events.GetEventsAsync(reader, now.AddDays(-1), now.AddDays(4))).Count);
         Assert.Null(await events.UpsertOccurrenceAsync(reader, series.Id, now, new SaveEventRequest { Title = "Denied", Start = now }));
@@ -87,6 +87,46 @@ public sealed class CalendarSharingReadTests : IDisposable
         Assert.True(await sharing.RevokeAsync(owner, shared.Id, reader));
         Assert.Empty(await tasks.ListAsync(reader, includeDone: true));
         Assert.Null(await tasks.GetAsync(reader, task.Id));
+        Assert.NotNull(await tasks.GetAsync(owner, task.Id));
+    }
+
+    [Fact]
+    public async Task EditorCanWriteWithinSharedCalendar_ButCannotMoveInviteOrManageSharing()
+    {
+        var shared = await calendars.CreateAsync(owner, new SaveCalendarRequest { Name = "Office" });
+        var secret = await calendars.CreateAsync(owner, new SaveCalendarRequest { Name = "Private" });
+        var now = DateTimeOffset.UtcNow;
+        await sharing.GrantAsync(owner, shared.Id, new GrantCalendarAccessRequest { Email = "reader@example.test", CanEdit = true });
+        Assert.Equal("editor", Assert.Single((await calendars.ListAsync(reader)).Where(c => c.Id == shared.Id)).AccessRole);
+        var ev = await events.CreateAsync(reader, new SaveEventRequest { CalendarId = shared.Id, Title = "Editor event", Start = now });
+        Assert.Equal(shared.Id, ev.CalendarId);
+        Assert.NotNull(await events.GetByIdAsync(owner, ev.Id));
+        Assert.Equal("Changed", (await events.UpdateAsync(reader, ev.Id, new SaveEventRequest { Title = "Changed", Start = now }))!.Title);
+        await Assert.ThrowsAsync<InvalidInputException>(() => events.UpdateAsync(reader, ev.Id,
+            new SaveEventRequest { CalendarId = secret.Id, Title = "Move", Start = now }));
+        await Assert.ThrowsAsync<InvalidInputException>(() => events.CreateAsync(reader, new SaveEventRequest
+        {
+            CalendarId = shared.Id, Title = "Invite", Start = now,
+            Attendees = [new AttendeeInput { Email = "other@example.test" }],
+        }));
+        var invited = await events.CreateAsync(owner, new SaveEventRequest
+        {
+            CalendarId = shared.Id, Title = "Owner invitation", Start = now,
+            Attendees = [new AttendeeInput { Email = "other@example.test" }],
+        });
+        await Assert.ThrowsAsync<InvalidInputException>(() => events.DeleteAsync(reader, invited.Id, null));
+        Assert.Null(await calendars.RenameAsync(reader, shared.Id, new SaveCalendarRequest { Name = "No" }));
+        Assert.True(await events.DeleteAsync(reader, ev.Id, null));
+
+        var tasks = new TaskService(db, TimeProvider.System);
+        var task = await tasks.CreateAsync(reader, new SaveTaskRequest { CalendarId = shared.Id, Title = "Task" });
+        Assert.Equal(shared.Id, task.CalendarId);
+        Assert.NotNull(await tasks.SetDoneAsync(reader, task.Id, true));
+        await Assert.ThrowsAsync<InvalidInputException>(() => tasks.UpdateAsync(reader, task.Id,
+            new SaveTaskRequest { CalendarId = secret.Id, Title = "Move" }));
+        Assert.True(await sharing.RevokeAsync(owner, shared.Id, reader));
+        Assert.Null(await tasks.GetAsync(reader, task.Id));
+        Assert.False(await tasks.DeleteAsync(reader, task.Id));
         Assert.NotNull(await tasks.GetAsync(owner, task.Id));
     }
 

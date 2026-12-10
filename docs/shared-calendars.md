@@ -13,6 +13,12 @@ The new policy is deliberately not exposed through existing routes yet. Existing
 - Shared writes remain owner-only. Explicit invalid event/import targets now fail rather than falling back to a personal calendar. The original owner-only export and mobile/CalDAV paths remain unchanged.
 - Added service tests for ownership isolation, revocation, read scopes and blocked writes. UI integration, generated client schemas, concurrency handling, and CI validation are still required.
 
+## Batch 3: editor writes (draft)
+
+REST editor grants allow ordinary appointments, recurring series/occurrences and tasks to be created, updated and removed within the granted calendar. The original owner-scoped implementation handles recurrence, quotas and persistence; authorization is checked before delegation. No cross-calendar moves or task parent changes to another calendar are permitted. Invitations/guest-bearing series remain owner-only, and delegates cannot add guests or RSVP as another account. Reminders belong to the calendar owner's account, and categories are resolved in that account. The web client must communicate these restrictions.
+
+Added service tests for editor actions, invitations, moves and revocation. A grant change racing a write still needs explicit concurrency review; CalDAV and mobile sync remain separate tasks. No production release.
+
 ## Remaining work
 
 - Owner-only sharing endpoints, exact email lookup, list/update/revoke grants; prevent enumeration and manage concurrent updates.

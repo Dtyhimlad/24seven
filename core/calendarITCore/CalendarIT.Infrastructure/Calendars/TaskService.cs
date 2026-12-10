@@ -14,6 +14,7 @@ namespace CalendarIT.Infrastructure.Calendars;
 public sealed class TaskService(AppDbContext db, TimeProvider timeProvider, QuotaOptions? quotaOptions = null) : ITaskService
 {
     private readonly QuotaOptions quotas = quotaOptions ?? QuotaOptions.Default;
+    private readonly SharedCalendarWrites sharedWrites = new(db);
 
     /// <summary>Done tasks listed at most — the oldest drop off the list (they stay stored).</summary>
     private const int MaxDoneListed = 500;
@@ -46,6 +47,14 @@ public sealed class TaskService(AppDbContext db, TimeProvider timeProvider, Quot
 
     public async Task<TaskDto> CreateAsync(Guid userId, SaveTaskRequest request, CancellationToken cancellationToken = default)
     {
+        var shared = request.ParentId is { } parent
+            ? await sharedWrites.TaskAsync(userId, parent, cancellationToken)
+            : request.CalendarId is { } target ? await sharedWrites.CalendarAsync(userId, target, cancellationToken) : null;
+        if (shared is not null)
+        {
+            await sharedWrites.ValidateTaskAsync(shared, request, cancellationToken);
+            return await CreateAsync(shared.OwnerId, request, cancellationToken);
+        }
         await Quotas.EnsureTasksAsync(db, quotas, userId, 1, cancellationToken);
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var task = new TaskItem
@@ -63,6 +72,11 @@ public sealed class TaskService(AppDbContext db, TimeProvider timeProvider, Quot
 
     public async Task<TaskDto?> UpdateAsync(Guid userId, Guid taskId, SaveTaskRequest request, CancellationToken cancellationToken = default)
     {
+        if (await sharedWrites.TaskAsync(userId, taskId, cancellationToken) is { } shared)
+        {
+            await sharedWrites.ValidateTaskAsync(shared, request, cancellationToken);
+            return await UpdateAsync(shared.OwnerId, taskId, request, cancellationToken);
+        }
         var task = await OwnTaskAsync(userId, taskId, cancellationToken);
         if (task is null)
         {
@@ -78,6 +92,8 @@ public sealed class TaskService(AppDbContext db, TimeProvider timeProvider, Quot
 
     public async Task<TaskDto?> SetDoneAsync(Guid userId, Guid taskId, bool done, CancellationToken cancellationToken = default)
     {
+        if (await sharedWrites.TaskAsync(userId, taskId, cancellationToken) is { } shared)
+            return await SetDoneAsync(shared.OwnerId, taskId, done, cancellationToken);
         var task = await OwnTaskAsync(userId, taskId, cancellationToken);
         if (task is null)
         {
@@ -106,6 +122,8 @@ public sealed class TaskService(AppDbContext db, TimeProvider timeProvider, Quot
 
     public async Task<bool> DeleteAsync(Guid userId, Guid taskId, CancellationToken cancellationToken = default)
     {
+        if (await sharedWrites.TaskAsync(userId, taskId, cancellationToken) is { } shared)
+            return await DeleteAsync(shared.OwnerId, taskId, cancellationToken);
         var task = await OwnTaskAsync(userId, taskId, cancellationToken);
         if (task is null)
         {

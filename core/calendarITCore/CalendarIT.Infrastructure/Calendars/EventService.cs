@@ -7,12 +7,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CalendarIT.Infrastructure.Calendars;
 
-/// <summary>EF Core-backed <see cref="IEventService"/>. Read queries include explicit grants; writes remain owner-scoped in batch 2.</summary>
+/// <summary>EF Core-backed <see cref="IEventService"/>. Read queries include explicit grants; shared writes enforce editor scope before reusing owner paths.</summary>
 public sealed class EventService(
     AppDbContext db, TimeProvider timeProvider, IInvitationMailer mailer, IInternalInvitationDelivery delivery,
     QuotaOptions? quotaOptions = null) : IEventService
 {
     private readonly QuotaOptions quotas = quotaOptions ?? QuotaOptions.Default;
+    private readonly SharedCalendarWrites sharedWrites = new(db);
 
     public async Task<IReadOnlyList<EventDto>> GetEventsAsync(
         Guid userId, DateTimeOffset? from, DateTimeOffset? to, CancellationToken cancellationToken = default)
@@ -201,6 +202,11 @@ public sealed class EventService(
 
     public async Task<EventDto> CreateAsync(Guid userId, SaveEventRequest request, CancellationToken cancellationToken = default)
     {
+        if (request.CalendarId is { } sharedId && await sharedWrites.CalendarAsync(userId, sharedId, cancellationToken) is { } shared)
+        {
+            SharedCalendarWrites.ValidateEvent(shared, request);
+            return await CreateAsync(shared.OwnerId, request, cancellationToken);
+        }
         var calendarId = await ResolveCalendarIdAsync(userId, request.CalendarId, cancellationToken);
         await EnsureWritableAsync(calendarId, cancellationToken);
         await Quotas.EnsureEventsAsync(db, quotas, userId, 1, cancellationToken);
@@ -231,6 +237,11 @@ public sealed class EventService(
 
     public async Task<EventDto?> UpdateAsync(Guid userId, Guid eventId, SaveEventRequest request, CancellationToken cancellationToken = default)
     {
+        if (await sharedWrites.EventAsync(userId, eventId, cancellationToken) is { } shared)
+        {
+            SharedCalendarWrites.ValidateEvent(shared, request);
+            return await UpdateAsync(shared.OwnerId, eventId, request, cancellationToken);
+        }
         var entity = await SeriesQuery()
             .Where(e => e.Id == eventId && e.Calendar!.OwnerUserId == userId)
             .SingleOrDefaultAsync(cancellationToken);
@@ -322,6 +333,11 @@ public sealed class EventService(
     public async Task<EventDto?> UpsertOccurrenceAsync(
         Guid userId, Guid seriesId, DateTimeOffset occurrence, SaveEventRequest request, CancellationToken cancellationToken = default)
     {
+        if (await sharedWrites.EventAsync(userId, seriesId, cancellationToken) is { } shared)
+        {
+            SharedCalendarWrites.ValidateEvent(shared, request);
+            return await UpsertOccurrenceAsync(shared.OwnerId, seriesId, occurrence, request, cancellationToken);
+        }
         var master = await SeriesQuery()
             .Where(e => e.Id == seriesId && e.Calendar!.OwnerUserId == userId && e.SeriesMasterId == null && e.RRule != null)
             .SingleOrDefaultAsync(cancellationToken);
@@ -381,6 +397,8 @@ public sealed class EventService(
     public async Task<bool> ResetOccurrenceAsync(
         Guid userId, Guid seriesId, DateTimeOffset occurrence, CancellationToken cancellationToken = default)
     {
+        if (await sharedWrites.EventAsync(userId, seriesId, cancellationToken) is { } shared)
+            return await ResetOccurrenceAsync(shared.OwnerId, seriesId, occurrence, cancellationToken);
         var master = await SeriesQuery()
             .Where(e => e.Id == seriesId && e.Calendar!.OwnerUserId == userId && e.SeriesMasterId == null && e.RRule != null)
             .SingleOrDefaultAsync(cancellationToken);
@@ -454,6 +472,8 @@ public sealed class EventService(
 
     public async Task<bool> DeleteAsync(Guid userId, Guid eventId, DateTimeOffset? occurrence, CancellationToken cancellationToken = default)
     {
+        if (await sharedWrites.EventAsync(userId, eventId, cancellationToken) is { } shared)
+            return await DeleteAsync(shared.OwnerId, eventId, occurrence, cancellationToken);
         var entity = await SeriesQuery()
             .Where(e => e.Id == eventId && e.Calendar!.OwnerUserId == userId)
             .SingleOrDefaultAsync(cancellationToken);
@@ -507,6 +527,11 @@ public sealed class EventService(
     public async Task<EventDto?> SplitSeriesAsync(
         Guid userId, Guid seriesId, DateTimeOffset occurrence, SaveEventRequest request, CancellationToken cancellationToken = default)
     {
+        if (await sharedWrites.EventAsync(userId, seriesId, cancellationToken) is { } shared)
+        {
+            SharedCalendarWrites.ValidateEvent(shared, request);
+            return await SplitSeriesAsync(shared.OwnerId, seriesId, occurrence, request, cancellationToken);
+        }
         var master = await OwnSeriesAsync(userId, seriesId, cancellationToken);
         if (master is null)
         {
@@ -612,6 +637,8 @@ public sealed class EventService(
     public async Task<bool> DeleteFollowingAsync(
         Guid userId, Guid seriesId, DateTimeOffset occurrence, CancellationToken cancellationToken = default)
     {
+        if (await sharedWrites.EventAsync(userId, seriesId, cancellationToken) is { } shared)
+            return await DeleteFollowingAsync(shared.OwnerId, seriesId, occurrence, cancellationToken);
         var master = await OwnSeriesAsync(userId, seriesId, cancellationToken);
         if (master is null)
         {

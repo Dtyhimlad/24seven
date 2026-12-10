@@ -23,14 +23,14 @@ public sealed class CalendarService(AppDbContext db, TimeProvider timeProvider, 
             {
                 c.Id, c.Name, c.OwnerUserId, Count = c.Events.Count(e => e.SeriesMasterId == null),
                 c.DefaultCategoryId, c.DefaultReminders, c.SourceUrl, c.RefreshMinutes, c.LastFetchedUtc, c.LastFetchError,
+                CanEdit = db.CalendarShares.Any(g => g.CalendarId == c.Id && g.UserId == userId && g.CanEdit),
             }).ToListAsync(cancellationToken);
 
-        // Batch 2 grants read access only, even when editor permission was requested.
         // Foreign category IDs and owner reminder defaults are not used in the recipient's editor.
         return calendars.Select(c => c.OwnerUserId == userId
             ? new CalendarDto(c.Id, c.Name, c.Count, c.DefaultCategoryId, DefaultReminders.Parse(c.DefaultReminders),
                 SubscriptionOf(c.SourceUrl, c.RefreshMinutes, c.LastFetchedUtc, c.LastFetchError))
-            : new CalendarDto(c.Id, c.Name, c.Count, AccessRole: "reader")).ToList();
+            : new CalendarDto(c.Id, c.Name, c.Count, AccessRole: c.CanEdit ? "editor" : "reader")).ToList();
     }
 
     public async Task<CalendarDto> CreateAsync(Guid userId, SaveCalendarRequest request, CancellationToken cancellationToken = default)
