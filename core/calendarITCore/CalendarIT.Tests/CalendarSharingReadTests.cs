@@ -65,6 +65,31 @@ public sealed class CalendarSharingReadTests : IDisposable
         Assert.NotNull(await events.GetByIdAsync(owner, item.Id));
     }
 
+    [Fact]
+    public async Task SharedRecurringEventsAndTasks_RemainReadOnly()
+    {
+        var shared = await calendars.CreateAsync(owner, new SaveCalendarRequest { Name = "Office" });
+        var now = DateTimeOffset.UtcNow;
+        var series = await events.CreateAsync(owner, new SaveEventRequest
+        {
+            CalendarId = shared.Id, Title = "Daily", Start = now, Recurrence = "FREQ=DAILY;COUNT=3",
+        });
+        var tasks = new TaskService(db, TimeProvider.System);
+        var task = await tasks.CreateAsync(owner, new SaveTaskRequest { CalendarId = shared.Id, Title = "Follow up" });
+        await sharing.GrantAsync(owner, shared.Id, new GrantCalendarAccessRequest { Email = "reader@example.test", CanEdit = true });
+
+        Assert.Equal(3, (await events.GetEventsAsync(reader, now.AddDays(-1), now.AddDays(4))).Count);
+        Assert.Null(await events.UpsertOccurrenceAsync(reader, series.Id, now, new SaveEventRequest { Title = "Denied", Start = now }));
+        Assert.Equal(task.Id, Assert.Single(await tasks.ListAsync(reader, includeDone: false)).Id);
+        Assert.Equal(task.Id, (await tasks.GetAsync(reader, task.Id))!.Id);
+        Assert.Null(await tasks.SetDoneAsync(reader, task.Id, true));
+        Assert.False(await tasks.DeleteAsync(reader, task.Id));
+        Assert.True(await sharing.RevokeAsync(owner, shared.Id, reader));
+        Assert.Empty(await tasks.ListAsync(reader, includeDone: true));
+        Assert.Null(await tasks.GetAsync(reader, task.Id));
+        Assert.NotNull(await tasks.GetAsync(owner, task.Id));
+    }
+
     public void Dispose()
     {
         db.Dispose();
