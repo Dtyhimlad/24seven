@@ -4,7 +4,7 @@ import { useFirstDay, type FirstDay } from '../weekStart'
 
 // Sunday-first, so a day's own getDay() indexes straight into it; the header is rotated to
 // whichever day the user starts their week on.
-const WEEKDAYS = ['Do', 'Se', 'Te', 'Qa', 'Qi', 'Sx', 'Sá']
+const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 
 const weekdayLabels = (firstDay: FirstDay) => [...WEEKDAYS.slice(firstDay), ...WEEKDAYS.slice(0, firstDay)]
 

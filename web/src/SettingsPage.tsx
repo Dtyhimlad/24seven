@@ -684,7 +684,7 @@ function CalendarsSection() {
 
   const [confirmDelete, setConfirmDelete] = useState<CalendarDto | null>(null)
   const confirmMessage = (c: CalendarDto) => {
-    const events = c.eventCount === 1 ? 'its 1 appointment' : `its ${c.eventCount} appointments`
+    const events = c.eventCount === 1 ? 'o seu evento' : `os seus ${c.eventCount} eventos`
     return `Delete "${c.name}" and ${events}? This cannot be undone.`
   }
 
@@ -693,7 +693,7 @@ function CalendarsSection() {
       <h2>Calendários</h2>
       <p className="settings-sub">
         Organize a agenda em calendários separados, por exemplo, Pessoal e Trabalho. Cada calendário é sincronizado separadamente por CalDAV. A categoria predefinida atribui a sua cor aos eventos sem categoria; os
-        reminders and every new timed appointment in it starts with them. Subscribe to a calendar
+        lembretes predefinidos são aplicados aos novos eventos com hora. Subscreva um calendário
         someone publishes — holidays, a team's schedule — and it stays up to date, read-only.
       </p>
 
@@ -804,7 +804,7 @@ function SubscribeForm({ onDone }: { onDone: () => void }) {
   if (!open) {
     return (
       <button type="button" className="cal-add" onClick={() => setOpen(true)}>
-        ＋ Subscribe to a calendar
+        ＋ Subscrever um calendário
       </button>
     )
   }
@@ -892,7 +892,7 @@ function CalendarRow({
   }
 
   const initial = (calendar.name.trim()[0] ?? '?').toUpperCase()
-  const count = calendar.eventCount === 1 ? '1 appointment' : `${calendar.eventCount} appointments`
+  const count = calendar.eventCount === 1 ? '1 evento' : `${calendar.eventCount} eventos`
 
   if (shared) return (
     <li className="cal-item">
@@ -941,7 +941,7 @@ function CalendarRow({
         {sub ? (
           <span className="cal-sub">
             <span className="cal-sub-url" title={sub.url}>
-              Subscribed to {sub.url}
+              Subscrito de {sub.url}
             </span>
             <span className={'cal-sub-status' + (sub.lastError ? ' is-error' : '')}>
               {sub.lastError
@@ -1164,7 +1164,7 @@ function DefaultRemindersEditor({ calendar, onChange }: { calendar: CalendarDto;
             onChange([...reminders, { minutesBefore: unused?.value ?? 15, channel: 'Email' }])
           }}
         >
-          {reminders.length ? '+ Add' : '+ Default reminder'}
+          {reminders.length ? '+ Adicionar' : '+ Lembrete predefinido'}
         </button>
       )}
     </span>
@@ -1308,7 +1308,7 @@ function CategoryRow({
     }
   }
 
-  const count = category.eventCount === 1 ? '1 appointment' : `${category.eventCount} appointments`
+  const count = category.eventCount === 1 ? '1 evento' : `${category.eventCount} eventos`
 
   return (
     <li className="cal-item">
@@ -1705,8 +1705,7 @@ function AboutSection() {
       <div className="settings-card">
         <h2>Bibliotecas de código aberto</h2>
         <p className="settings-sub">
-          24seven stands on excellent open-source work. These are the major libraries it's built on and
-          the licenses they're offered under.
+          O 24seven utiliza bibliotecas de código aberto. Aqui estão as principais bibliotecas e as respetivas licenças.
         </p>
 
         <div className="lib-group">

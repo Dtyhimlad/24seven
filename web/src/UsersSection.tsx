@@ -80,8 +80,8 @@ export default function UsersSection() {
             <div className="users-main">
               <span className="users-email">{u.email}</span>
               <span className="users-badges">
-                {u.isYou && <span className="users-badge">Você</span>}
-                {u.isAdmin && <span className="users-badge users-badge-admin">Admin</span>}
+                {u.isYou && <span className="users-badge">A sua conta</span>}
+                {u.isAdmin && <span className="users-badge users-badge-admin">Administrador</span>}
                 {!u.active && <span className="users-badge users-badge-waiting">Por ativar</span>}
                 {u.disabled && <span className="users-badge users-badge-disabled">Desativada</span>}
               </span>

@@ -52,8 +52,14 @@ public sealed class TaskService(AppDbContext db, TimeProvider timeProvider, Quot
             : request.CalendarId is { } target ? await sharedWrites.CalendarAsync(userId, target, cancellationToken) : null;
         if (shared is not null)
         {
-            await sharedWrites.ValidateTaskAsync(shared, request, cancellationToken);
-            return await CreateAsync(shared.OwnerId, request, cancellationToken);
+            return await sharedWrites.ExecuteAsync(shared,
+                () => request.ParentId is { } p ? sharedWrites.TaskAsync(userId, p, cancellationToken)
+                    : sharedWrites.CalendarAsync(userId, request.CalendarId!.Value, cancellationToken),
+                async scope =>
+                {
+                    await sharedWrites.ValidateTaskAsync(scope, request, cancellationToken);
+                    return await CreateAsync(scope.OwnerId, request, cancellationToken);
+                }, cancellationToken);
         }
         await Quotas.EnsureTasksAsync(db, quotas, userId, 1, cancellationToken);
         var now = timeProvider.GetUtcNow().UtcDateTime;
@@ -74,8 +80,13 @@ public sealed class TaskService(AppDbContext db, TimeProvider timeProvider, Quot
     {
         if (await sharedWrites.TaskAsync(userId, taskId, cancellationToken) is { } shared)
         {
-            await sharedWrites.ValidateTaskAsync(shared, request, cancellationToken);
-            return await UpdateAsync(shared.OwnerId, taskId, request, cancellationToken);
+            return await sharedWrites.ExecuteAsync(shared,
+                () => sharedWrites.TaskAsync(userId, taskId, cancellationToken),
+                async scope =>
+                {
+                    await sharedWrites.ValidateTaskAsync(scope, request, cancellationToken);
+                    return await UpdateAsync(scope.OwnerId, taskId, request, cancellationToken);
+                }, cancellationToken);
         }
         var task = await OwnTaskAsync(userId, taskId, cancellationToken);
         if (task is null)
@@ -93,7 +104,9 @@ public sealed class TaskService(AppDbContext db, TimeProvider timeProvider, Quot
     public async Task<TaskDto?> SetDoneAsync(Guid userId, Guid taskId, bool done, CancellationToken cancellationToken = default)
     {
         if (await sharedWrites.TaskAsync(userId, taskId, cancellationToken) is { } shared)
-            return await SetDoneAsync(shared.OwnerId, taskId, done, cancellationToken);
+            return await sharedWrites.ExecuteAsync(shared,
+                () => sharedWrites.TaskAsync(userId, taskId, cancellationToken),
+                scope => SetDoneAsync(scope.OwnerId, taskId, done, cancellationToken), cancellationToken);
         var task = await OwnTaskAsync(userId, taskId, cancellationToken);
         if (task is null)
         {
@@ -123,7 +136,9 @@ public sealed class TaskService(AppDbContext db, TimeProvider timeProvider, Quot
     public async Task<bool> DeleteAsync(Guid userId, Guid taskId, CancellationToken cancellationToken = default)
     {
         if (await sharedWrites.TaskAsync(userId, taskId, cancellationToken) is { } shared)
-            return await DeleteAsync(shared.OwnerId, taskId, cancellationToken);
+            return await sharedWrites.ExecuteAsync(shared,
+                () => sharedWrites.TaskAsync(userId, taskId, cancellationToken),
+                scope => DeleteAsync(scope.OwnerId, taskId, cancellationToken), cancellationToken);
         var task = await OwnTaskAsync(userId, taskId, cancellationToken);
         if (task is null)
         {

@@ -1,7 +1,9 @@
+using System.Data;
 using CalendarIT.Application;
 using CalendarIT.Application.Calendars;
 using CalendarIT.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace CalendarIT.Infrastructure.Calendars;
 
@@ -39,6 +41,27 @@ internal sealed class SharedCalendarWrites(AppDbContext db)
         var permitted = new CalendarAccess(db).Writable(actor).Where(c => c.OwnerUserId != actor).Select(c => c.Id);
         return db.Tasks.AsNoTracking().Where(t => t.Id == taskId && permitted.Contains(t.CalendarId))
             .Select(t => new Scope(t.CalendarId, t.Calendar!.OwnerUserId)).SingleOrDefaultAsync(ct);
+    }
+
+    // Re-check the permission and resource in the same serializable transaction as the write.
+    // A grant can be revoked, a resource moved, or guests added after the initial lookup.
+    public async Task<T> ExecuteAsync<T>(Scope expected, Func<Task<Scope?>> resolve,
+        Func<Scope, Task<T>> write, CancellationToken ct)
+    {
+        if (db.Database.CurrentTransaction is { } existing)
+        {
+            if (existing.GetDbTransaction().IsolationLevel != IsolationLevel.Serializable)
+                throw new InvalidInputException("Shared calendar writes require a serializable transaction.");
+            var checkedScope = await resolve();
+            if (checkedScope != expected) throw new InvalidInputException("Calendar access changed. Refresh and try again.");
+            return await write(checkedScope);
+        }
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        var scope = await resolve();
+        if (scope != expected) throw new InvalidInputException("Calendar access changed. Refresh and try again.");
+        var result = await write(scope);
+        await tx.CommitAsync(ct);
+        return result;
     }
 
     public static void ValidateEvent(Scope scope, SaveEventRequest request)
