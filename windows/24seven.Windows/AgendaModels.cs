@@ -31,7 +31,7 @@ internal static class AgendaDates
         var local = DateTime.SpecifyKind(date.Date + time, DateTimeKind.Unspecified);
         var zone = TimeZoneInfo.Local;
         if (zone.IsInvalidTime(local) || zone.IsAmbiguousTime(local))
-            throw new ArgumentException("Choose a time outside the daylight-saving transition.");
+            throw new ArgumentException("Escolha uma hora fora da transição da hora legal.");
         return new DateTimeOffset(local, zone.GetUtcOffset(local));
     }
 }

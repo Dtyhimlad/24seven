@@ -33,7 +33,7 @@ public partial class MainWindow : Window
         agendaTimer.Tick += async (_, _) => { if (!busy && client is not null) await RefreshAgendaAsync(); };
         tray = new TrayIntegration(
             () => Dispatcher.BeginInvoke(new Action(RestoreWindow)),
-            () => Dispatcher.BeginInvoke(new Action(() => { StopAuto(); Log("Automatic sync stopped."); })),
+            () => Dispatcher.BeginInvoke(new Action(() => { StopAuto(); Log("Sincronização automática parada."); })),
             () => Dispatcher.BeginInvoke(new Action(() => { if (!busy) Close(); else RestoreWindow(); })));
         StateChanged += (_, _) =>
         {
@@ -43,7 +43,7 @@ public partial class MainWindow : Window
         initialized = true;
         loadingPreferences = true;
         try { StartWithWindows.IsChecked = WindowsStartup.Enabled; }
-        catch { DesktopNotice.Text = "Windows startup setting could not be read."; }
+        catch { DesktopNotice.Text = "Não foi possível ler a configuração de arranque do Windows."; }
         finally { loadingPreferences = false; }
         Loaded += RestoreStateAsync;
     }
@@ -84,7 +84,7 @@ public partial class MainWindow : Window
         ServerClient? pending = null;
         try
         {
-            Status.Text = "Connecting…";
+            Status.Text = "A ligar…";
             pending = new ServerClient(ServerAddress.Text);
             var password = Password.Password;
             Password.Clear();
@@ -98,7 +98,7 @@ public partial class MainWindow : Window
             await LoadAgendaAsync();
             agendaTimer.Start();
             ConnectionPanel.IsExpanded = false;
-            Status.Text = "Connected. Calendar and tasks loaded.";
+            Status.Text = "Ligado. Calendário e tarefas carregados.";
             SaveState();
         }
         catch (Exception ex)
@@ -166,13 +166,13 @@ public partial class MainWindow : Window
                 SelectFolder.IsChecked = false;
                 timer.Interval = TimeSpan.FromMinutes(new[] { 5, 15, 30, 60 }[Math.Clamp(state.IntervalIndex, 0, 3)]);
                 timer.Start();
-                Log("Saved session restored. Previously approved Outlook sync resumed.");
+                Log("Sessão restaurada. A sincronização Outlook anteriormente autorizada foi retomada.");
             }
             else
             {
                 resumeProfile = null;
                 ResumeSync.IsChecked = false;
-                Status.Text = "Saved session restored. Automatic Outlook sync remains off.";
+                Status.Text = "Sessão restaurada. A sincronização automática Outlook permanece desativada.";
             }
             SaveState();
         }
@@ -191,7 +191,7 @@ public partial class MainWindow : Window
                 try { DesktopStateStore.Save(savedState); } catch { }
             }
             ConnectionPanel.IsExpanded = true;
-            Status.Text = "Could not restore the saved session. Sign in manually.";
+            Status.Text = "Não foi possível restaurar a sessão. Inicie sessão manualmente.";
         }
         finally { SetBusy(false); }
     }
@@ -213,9 +213,9 @@ public partial class MainWindow : Window
                 Interval.SelectedIndex, FullDetails.IsChecked == true, SelectFolder.IsChecked == true,
                 History.Items.Cast<string>().Take(100).ToList(), MinimizeToTray.IsChecked == true, resumeProfile, DesktopReminders.IsChecked == true);
             DesktopStateStore.Save(savedState);
-            StorageNotice.Text = "Session and preferences protected by this Windows account.";
+            StorageNotice.Text = "Sessão e preferências protegidas por esta conta Windows.";
         }
-        catch { StorageNotice.Text = "Could not save local state. Changes may not survive restart."; }
+        catch { StorageNotice.Text = "Não foi possível guardar as preferências locais."; }
     }
 
     private void RememberSettings_Checked(object sender, RoutedEventArgs e)
@@ -250,7 +250,7 @@ public partial class MainWindow : Window
         try
         {
             WindowsStartup.SetEnabled(StartWithWindows.IsChecked == true);
-            DesktopNotice.Text = StartWithWindows.IsChecked == true ? "24seven will start when you sign in to Windows." : "Windows startup disabled.";
+            DesktopNotice.Text = StartWithWindows.IsChecked == true ? "O 24seven iniciará com o Windows." : "Arranque automático do Windows desativado.";
         }
         catch (Exception ex)
         {
@@ -276,8 +276,8 @@ public partial class MainWindow : Window
         ResumeSync.IsChecked = false;
         savedState = null;
         SetBusy(busy);
-        try { DesktopStateStore.Clear(); StorageNotice.Text = "Saved local session and preferences removed."; }
-        catch { StorageNotice.Text = "Could not remove local state. Check local file permissions."; }
+        try { DesktopStateStore.Clear(); StorageNotice.Text = "Sessão e preferências locais removidas."; }
+        catch { StorageNotice.Text = "Não foi possível remover os dados locais. Verifique as permissões dos ficheiros."; }
     }
 
     private async void Disconnect_Click(object sender, RoutedEventArgs e)
@@ -287,8 +287,8 @@ public partial class MainWindow : Window
         agendaTimer.Stop();
         confirmed = null;
         SetBusy(true);
-        try { await client.SignOutAsync(); Status.Text = "Signed out."; }
-        catch { Status.Text = "Local session cleared. Server logout could not be confirmed."; }
+        try { await client.SignOutAsync(); Status.Text = "Sessão terminada."; }
+        catch { Status.Text = "Sessão local eliminada. Não foi possível confirmar a saída no servidor."; }
         finally
         {
             client.Dispose();
@@ -307,13 +307,13 @@ public partial class MainWindow : Window
         if (busy || client is null || timer.IsEnabled) return;
         if (Destination.SelectedItem is not CalendarOption destination)
         {
-            Status.Text = "Select the destination calendar.";
+            Status.Text = "Selecione o calendário de destino.";
             return;
         }
         if (FromDate.SelectedDate is not { } from || ToDate.SelectedDate is not { } to
             || to.Date < from.Date || (to.Date - from.Date).TotalDays > 366)
         {
-            Status.Text = "Select an ordered date range of at most 367 days (inclusive).";
+            Status.Text = "Selecione um intervalo válido de até 367 dias (inclusive).";
             return;
         }
         var pick = SelectFolder.IsChecked == true;
@@ -322,22 +322,22 @@ public partial class MainWindow : Window
         byte[]? data = null;
         try
         {
-            Status.Text = "Exporting from Outlook…";
+            Status.Text = "A exportar do Outlook…";
             var exported = await OutlookExporter.ExportAsync(from, to, pick, details);
-            if (exported is null) { Status.Text = "Export cancelled."; return; }
+            if (exported is null) { Status.Text = "Exportação cancelada."; return; }
             data = exported.Data;
-            var message = $"Source: {exported.FolderName}\nRange: {from:d} – {to:d}\nDestination: {destination.Name}\nServer: {ServerAddress.Text}\nSize: {data.Length:N0} bytes\n\n"
-                + (details ? "Non-private appointment descriptions and locations may be included. " : "Subjects and availability will be included. ")
-                + "Private appointments may appear as busy slots. Send to your server for a preview (no database changes)?";
-            if (MessageBox.Show(this, message, "Confirm Outlook preview", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+            var message = $"Origem: {exported.FolderName}\nIntervalo: {from:d} – {to:d}\nDestino: {destination.Name}\nServidor: {ServerAddress.Text}\nTamanho: {data.Length:N0} bytes\n\n"
+                + (details ? "Podem ser incluídas descrições e locais de eventos não privados. " : "Serão incluídos os títulos e a disponibilidade. ")
+                + "Os eventos privados podem aparecer como períodos ocupados. Enviar para o servidor para pré-visualização (sem alterações à base de dados)?";
+            if (MessageBox.Show(this, message, "Confirmar pré-visualização Outlook", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
             {
-                Status.Text = "Sync cancelled; nothing sent.";
+                Status.Text = "Sincronização cancelada; nada foi enviado.";
                 return;
             }
             var preview = await client.SyncOutlookAsync(destination.Id, exported.FolderKey, data, preview: true);
-            if (MessageBox.Show(this, Summary(preview) + "\n\nApply these changes? Missing events are not deleted.", "Apply Outlook sync", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+            if (MessageBox.Show(this, Summary(preview) + "\n\nAplicar estas alterações? Os eventos ausentes não são eliminados.", "Aplicar sincronização Outlook", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
             {
-                Status.Text = "Preview only; nothing saved.";
+                Status.Text = "Apenas pré-visualização; nada foi guardado.";
                 return;
             }
             var result = await client.SyncOutlookAsync(destination.Id, exported.FolderKey, data, preview: false);
@@ -357,7 +357,7 @@ public partial class MainWindow : Window
     private async Task RefreshAfterSyncAsync()
     {
         try { await LoadAgendaAsync(); }
-        catch { ClearAgenda(); Status.Text += " Calendar refresh failed; refresh again."; }
+        catch { ClearAgenda(); Status.Text += " Não foi possível atualizar o calendário; tente novamente."; }
     }
 
     private void SetCalendarOptions(IReadOnlyList<CalendarOption> calendars)
@@ -413,7 +413,7 @@ public partial class MainWindow : Window
         if (DesktopReminders.IsChecked == true)
         {
             try { await CheckRemindersAsync(calendars, tasks); }
-            catch { DesktopNotice.Text = "Desktop reminder check failed. It will retry on the next refresh."; }
+            catch { DesktopNotice.Text = "Não foi possível verificar os lembretes. Será feita nova tentativa na próxima atualização."; }
         }
     }
 
@@ -445,7 +445,7 @@ public partial class MainWindow : Window
             Consider("event", e.Id, e.Start, e.Reminders);
         foreach (var t in tasks.Where(t => own.Contains(t.CalendarId) && !t.DueAllDay && t.Status is not ("Completed" or "Cancelled") && t.Due is not null))
             Consider("task", t.Id, t.Due!.Value, t.Reminders);
-        if (count > 0) tray.Notify(count == 1 ? "You have a calendar reminder." : $"You have {count} calendar reminders.");
+        if (count > 0) tray.Notify(count == 1 ? "Tem um lembrete de calendário." : $"Tem {count} lembretes de calendário.");
     }
 
     private void ClearAgenda()
@@ -462,12 +462,19 @@ public partial class MainWindow : Window
     {
         if (Appointments is null || Tasks is null) return;
         var id = (AgendaFilter.SelectedItem as CalendarOption)?.Id ?? Guid.Empty;
+        var selectedEvent = Appointments.SelectedItem as AgendaRow;
+        var selectedTask = Tasks.SelectedItem as TaskRow;
         var visible = agendaRows.Where(r => id == Guid.Empty || r.CalendarId == id).ToList();
         Appointments.ItemsSource = visible;
         EventCount.Text = $"{visible.Count} evento(s)";
         BuildCalendarBoard();
-        Tasks.ItemsSource = taskRows.Where(r => id == Guid.Empty || r.CalendarId == id).ToList();
+        var visibleTasks = taskRows.Where(r => id == Guid.Empty || r.CalendarId == id).ToList();
+        Tasks.ItemsSource = visibleTasks;
         AppointmentDetails.Text = "";
+        if (selectedEvent is not null)
+            Appointments.SelectedItem = visible.FirstOrDefault(r => r.Source.Id == selectedEvent.Source.Id && r.Source.Start == selectedEvent.Source.Start);
+        if (selectedTask is not null)
+            Tasks.SelectedItem = visibleTasks.FirstOrDefault(r => r.Source.Id == selectedTask.Source.Id);
         UpdateActionButtons();
     }
 
@@ -491,9 +498,9 @@ public partial class MainWindow : Window
         if (AppointmentDetails is null) return;
         AppointmentDetails.Text = Appointments.SelectedItem is AgendaRow row
             ? string.Join("\n", new[] { row.Location, row.Description,
-                row.Source.OutlookManaged ? "Managed by Outlook — edit at source." :
-                row.Source.Recurring ? "Recurring appointment — edit in the web calendar." :
-                row.Source.Attendees?.Count > 0 || row.Source.InvitationStatus != null || row.Source.OrganizerEmail != null ? "Appointment with guests — edit in the web calendar." : null
+                row.Source.OutlookManaged ? "Gerido pelo Outlook — edite na origem." :
+                row.Source.Recurring ? "Evento recorrente — edite no calendário Web." :
+                row.Source.Attendees?.Count > 0 || row.Source.InvitationStatus != null || row.Source.OrganizerEmail != null ? "Evento com convidados — edite no calendário Web." : null
             }.Where(x => !string.IsNullOrWhiteSpace(x))) : "";
         UpdateActionButtons();
     }
@@ -536,7 +543,7 @@ public partial class MainWindow : Window
         var fresh = await client!.AppointmentAsync(row.Source.Id);
         agendaCalendars = await client.CalendarsAsync();
         if (!CanEdit(fresh))
-            throw new InvalidOperationException("This appointment is no longer editable here. Refresh or use the web calendar.");
+            throw new InvalidOperationException("Este evento já não é editável aqui. Atualize ou use o calendário Web.");
         return fresh;
     }
 
@@ -552,9 +559,9 @@ public partial class MainWindow : Window
             if (latest != fresh && (latest.Title != fresh.Title || latest.Start != fresh.Start || latest.End != fresh.End ||
                 latest.Description != fresh.Description || latest.Location != fresh.Location || latest.CalendarId != fresh.CalendarId ||
                 latest.CategoryId != fresh.CategoryId || latest.AllDay != fresh.AllDay || latest.TimeZone != fresh.TimeZone))
-                throw new InvalidOperationException("The appointment changed. Refresh and reopen it.");
+                throw new InvalidOperationException("O evento foi alterado. Atualize e volte a abri-lo.");
             await client!.UpdateAppointmentAsync(latest, draft);
-            Status.Text = "Appointment updated.";
+            Status.Text = "Evento atualizado.";
             await RefreshAfterSyncAsync();
         });
     }
@@ -565,13 +572,13 @@ public partial class MainWindow : Window
         await RunMutationAsync(async () =>
         {
             var fresh = await FreshEditableAsync(row);
-            if (MessageBox.Show(this, $"Delete {fresh.Title} from 24seven?", "Delete appointment", MessageBoxButton.YesNo,
+            if (MessageBox.Show(this, $"Eliminar {fresh.Title} do 24seven?", "Eliminar evento", MessageBoxButton.YesNo,
                 MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
             var latest = await FreshEditableAsync(row);
             if (latest.Title != fresh.Title || latest.Start != fresh.Start || latest.End != fresh.End)
-                throw new InvalidOperationException("The appointment changed. Refresh and try again.");
+                throw new InvalidOperationException("O evento foi alterado. Atualize e tente novamente.");
             await client!.DeleteAppointmentAsync(latest.Id);
-            Status.Text = "Appointment deleted.";
+            Status.Text = "Evento eliminado.";
             await RefreshAfterSyncAsync();
         });
     }
@@ -581,7 +588,7 @@ public partial class MainWindow : Window
         var fresh = await client!.TaskAsync(row.Source.Id);
         agendaCalendars = await client.CalendarsAsync();
         if (!Writable(fresh.CalendarId))
-            throw new InvalidOperationException("This task is no longer writable.");
+            throw new InvalidOperationException("Esta tarefa já não pode ser editada.");
         return fresh;
     }
 
@@ -592,7 +599,7 @@ public partial class MainWindow : Window
             var dialog = new TaskWindow(agendaCalendars, (AgendaFilter.SelectedItem as CalendarOption)?.Id) { Owner = this };
             if (dialog.ShowDialog() != true || dialog.Draft is not { } draft) return;
             await client.CreateTaskAsync(draft);
-            Status.Text = "Task created.";
+            Status.Text = "Tarefa criada.";
             await RefreshAfterSyncAsync();
         });
 
@@ -606,9 +613,9 @@ public partial class MainWindow : Window
             if (dialog.ShowDialog() != true || dialog.Draft is not { } draft) return;
             var latest = await FreshTaskAsync(row);
             if (latest.UpdatedAt != original.UpdatedAt || latest.CalendarId != original.CalendarId)
-                throw new InvalidOperationException("The task changed. Refresh and reopen it.");
+                throw new InvalidOperationException("A tarefa foi alterada. Atualize e volte a abri-la.");
             await client!.UpdateTaskAsync(latest, draft);
-            Status.Text = "Task updated.";
+            Status.Text = "Tarefa atualizada.";
             await RefreshAfterSyncAsync();
         });
     }
@@ -620,10 +627,10 @@ public partial class MainWindow : Window
         {
             var task = await FreshTaskAsync(row);
             var done = task.Status != "Completed";
-            if (done && MessageBox.Show(this, $"Complete {task.Title} and its open subtasks?", "Complete task",
+            if (done && MessageBox.Show(this, $"Concluir {task.Title} e as subtarefas pendentes?", "Concluir tarefa",
                 MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
             await client!.SetTaskDoneAsync(task.Id, done);
-            Status.Text = done ? "Task completed." : "Task reopened.";
+            Status.Text = done ? "Tarefa concluída." : "Tarefa reaberta.";
             await RefreshAfterSyncAsync();
         });
     }
@@ -634,13 +641,13 @@ public partial class MainWindow : Window
         await RunMutationAsync(async () =>
         {
             var task = await FreshTaskAsync(row);
-            if (MessageBox.Show(this, $"Delete {task.Title} and its subtasks?", "Delete task",
+            if (MessageBox.Show(this, $"Eliminar {task.Title} e as respetivas subtarefas?", "Eliminar tarefa",
                 MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
             var latest = await FreshTaskAsync(row);
             if (latest.UpdatedAt != task.UpdatedAt || latest.CalendarId != task.CalendarId)
-                throw new InvalidOperationException("The task changed. Refresh and try again.");
+                throw new InvalidOperationException("A tarefa foi alterada. Atualize e tente novamente.");
             await client!.DeleteTaskAsync(task.Id);
-            Status.Text = "Task deleted.";
+            Status.Text = "Tarefa eliminada.";
             await RefreshAfterSyncAsync();
         });
     }
@@ -652,7 +659,7 @@ public partial class MainWindow : Window
         if (busy || client is null) return;
         SetBusy(true);
         try { await LoadAgendaAsync(); }
-        catch (Exception ex) { ClearAgenda(); Status.Text = "Calendar refresh failed: " + ex.Message; }
+        catch (Exception ex) { ClearAgenda(); Status.Text = "Falha ao atualizar o calendário: " + ex.Message; }
         finally { SetBusy(false); }
     }
 
@@ -666,7 +673,7 @@ public partial class MainWindow : Window
                 (AgendaFilter.SelectedItem as CalendarOption)?.Id) { Owner = this };
             if (dialog.ShowDialog() != true || dialog.Appointment is not { } appointment) return;
             await client.CreateAppointmentAsync(appointment);
-            Status.Text = "Appointment created.";
+            Status.Text = "Evento criado.";
             await RefreshAfterSyncAsync();
         }
         catch (Exception ex) { Status.Text = ex.Message; }
@@ -674,7 +681,7 @@ public partial class MainWindow : Window
     }
 
     private static string Summary(OutlookSyncResult result) =>
-        $"Created: {result.Created}; updated: {result.Updated}; unchanged: {result.Unchanged}; skipped: {result.Skipped}.";
+        $"Criados: {result.Created}; atualizados: {result.Updated}; sem alterações: {result.Unchanged}; ignorados: {result.Skipped}.";
 
     private void Log(string text)
     {
@@ -689,20 +696,20 @@ public partial class MainWindow : Window
         if (busy || client is null || confirmed is not { PickedFolder: false } profile) return;
         if (Interval.SelectedItem is not ComboBoxItem item || !int.TryParse(item.Tag?.ToString(), out var minutes)) return;
         var resume = ResumeSync.IsChecked == true && RememberSettings.IsChecked == true;
-        if (MessageBox.Show(this, $"Synchronize the confirmed Outlook default folder to {profile.CalendarName} every {minutes} minutes while this app is open? The same rolling date offsets and privacy settings will be used. No Outlook writes or automatic deletions."
-            + (resume ? "\n\nYou also authorize this same sync to resume automatically after restarting the application with the saved session." : ""),
-            "Enable automatic sync", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        if (MessageBox.Show(this, $"Sincronizar a pasta predefinida do Outlook com {profile.CalendarName} a cada {minutes} minutos enquanto a aplicação estiver aberta? Serão mantidos o intervalo relativo de datas e as definições de privacidade. Não serão efetuadas alterações no Outlook nem eliminações automáticas."
+            + (resume ? "\n\nAutoriza também a retoma automática desta sincronização após reiniciar a aplicação com a sessão memorizada." : ""),
+            "Ativar sincronização automática", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         resumeProfile = resume ? profile : null;
         timer.Interval = TimeSpan.FromMinutes(minutes);
         timer.Start();
         SetBusy(false);
-        Log($"Automatic sync enabled: {profile.CalendarName}, every {minutes} minutes.");
+        Log($"Sincronização automática ativada: {profile.CalendarName}, a cada {minutes} minutos.");
     }
 
     private void StopAuto_Click(object sender, RoutedEventArgs e)
     {
         StopAuto();
-        Log("Automatic sync stopped. An already-running request may finish.");
+        Log("Sincronização automática parada. Um pedido já iniciado poderá terminar.");
     }
 
     private void StopAuto()
@@ -723,23 +730,23 @@ public partial class MainWindow : Window
         {
             var calendars = await client.CalendarsAsync();
             if (!calendars.Any(c => c.Id == profile.CalendarId && c.Owned && c.Subscription is null))
-                throw new InvalidOperationException("The approved destination is no longer available.");
+                throw new InvalidOperationException("O destino autorizado já não está disponível.");
             var today = DateTime.Today;
             var exported = await OutlookExporter.ExportAsync(today.AddDays(profile.FromDays), today.AddDays(profile.ToDays), false, profile.Details);
-            if (exported is null) throw new InvalidOperationException("Outlook did not return a calendar.");
+            if (exported is null) throw new InvalidOperationException("O Outlook não devolveu um calendário.");
             data = exported.Data;
             if (!timer.IsEnabled) return;
             if (exported.FolderKey != profile.FolderKey)
-                throw new InvalidOperationException("The Outlook folder changed. Confirm a new manual sync.");
+                throw new InvalidOperationException("A pasta do Outlook mudou. Confirme uma nova sincronização manual.");
             var result = await client.SyncOutlookAsync(profile.CalendarId, profile.FolderKey, data, preview: false);
-            Log("Automatic sync: " + Summary(result));
+            Log("Sincronização automática: " + Summary(result));
             await RefreshAfterSyncAsync();
         }
         catch (Exception ex)
         {
             StopAuto();
-            Log("Automatic sync stopped because an operation failed.");
-            Status.Text = "Automatic sync stopped: " + ex.Message;
+            Log("Sincronização automática parada devido a uma falha.");
+            Status.Text = "Sincronização automática parada: " + ex.Message;
         }
         finally
         {

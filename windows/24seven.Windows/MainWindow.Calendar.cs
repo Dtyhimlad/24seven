@@ -67,7 +67,7 @@ public partial class MainWindow
         };
         bool show = RangeDays != 1;
         CalendarBoard.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        BoardRow.Height = !show ? new GridLength(0) : RangeDays == 7 ? new GridLength(140) : new GridLength(3, GridUnitType.Star);
+        BoardRow.Height = !show ? new GridLength(0) : RangeDays == 7 ? new GridLength(140) : new GridLength(4, GridUnitType.Star);
         PeriodGrid.Children.Clear();
         WeekdayGrid.Children.Clear();
         if (!show) return;
@@ -75,6 +75,7 @@ public partial class MainWindow
         var gridStart = WeekStart(first);
         var cells = RangeDays == 7 ? 7 : ((int)(first - gridStart).TotalDays + count + 6) / 7 * 7;
         PeriodGrid.Rows = cells / 7;
+        PeriodGrid.MinHeight = (cells / 7) * 94;
         var filter = (AgendaFilter.SelectedItem as CalendarOption)?.Id ?? Guid.Empty;
         var visible = agendaRows.Where(r => filter == Guid.Empty || r.CalendarId == filter).ToList();
         var selected = (AgendaDate.SelectedDate ?? DateTime.Today).Date;

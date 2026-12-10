@@ -16,12 +16,15 @@ internal sealed class TaskWindow : Window
     public TaskWindow(IReadOnlyList<CalendarOption> options, Guid? selected, AgendaTask? original = null)
     {
         existing = original;
-        Title = original is null ? "New task" : "Edit task";
-        Width = 430;
+        Title = original is null ? "Nova tarefa" : "Editar tarefa";
+        SetResourceReference(StyleProperty, typeof(Window));
+        Width = 500;
+        MaxHeight = SystemParameters.WorkArea.Height - 30;
+        MinWidth = 420;
         SizeToContent = SizeToContent.Height;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         var panel = new StackPanel { Margin = new Thickness(18) };
-        Content = panel;
+        Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         calendars.ItemsSource = options.Where(c => c.Writable).ToList();
         calendars.SelectedItem = options.FirstOrDefault(c => c.Writable && c.Id == (original?.CalendarId ?? selected));
         if (calendars.SelectedIndex < 0 && calendars.Items.Count == 1) calendars.SelectedIndex = 0;
@@ -30,15 +33,17 @@ internal sealed class TaskWindow : Window
         notes.Text = original?.Notes ?? "";
         due.SelectedDate = original?.Due is { } d ? AgendaDates.Display(d, original.DueAllDay).Date : null;
         due.IsEnabled = original?.Due is null || original.DueAllDay;
-        Add(panel, "Calendar", calendars);
-        Add(panel, "Title", title);
-        Add(panel, "Notes", notes);
-        Add(panel, due.IsEnabled ? "Due date (optional, all day)" : "Existing timed due date (preserved)", due);
+        Add(panel, "Calendário", calendars);
+        Add(panel, "Título", title);
+        Add(panel, "Notas", notes);
+        Add(panel, due.IsEnabled ? "Prazo (opcional, dia inteiro)" : "Prazo com hora existente (mantido)", due);
+        error.SetResourceReference(TextBlock.ForegroundProperty, "DangerInkBrush");
         panel.Children.Add(error);
-        var save = new Button { Content = "Save task", IsDefault = true, Padding = new Thickness(8), Margin = new Thickness(0, 10, 0, 0) };
+        var save = new Button { Content = "Guardar tarefa", IsDefault = true, Padding = new Thickness(8), Margin = new Thickness(0, 10, 0, 0) };
+        save.SetResourceReference(StyleProperty, "PrimaryButton");
         save.Click += (_, _) => Save();
         panel.Children.Add(save);
-        panel.Children.Add(new Button { Content = "Cancel", IsCancel = true, Margin = new Thickness(0, 5, 0, 0) });
+        panel.Children.Add(new Button { Content = "Cancelar", IsCancel = true, Margin = new Thickness(0, 5, 0, 0) });
     }
 
     private static void Add(StackPanel panel, string label, Control field)
@@ -51,7 +56,7 @@ internal sealed class TaskWindow : Window
     {
         if (calendars.SelectedItem is not CalendarOption calendar || !calendar.Writable || string.IsNullOrWhiteSpace(title.Text))
         {
-            error.Text = "Select a writable calendar and enter a title.";
+            error.Text = "Selecione um calendário editável e introduza um título.";
             return;
         }
         DateTimeOffset? deadline = due.IsEnabled

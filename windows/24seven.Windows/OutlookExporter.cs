@@ -30,23 +30,23 @@ internal static class OutlookExporter
     private static OutlookExport? Export(DateTime start, DateTime end, bool chooseFolder, bool fullDetails)
     {
         var type = Type.GetTypeFromProgID("Outlook.Application")
-            ?? throw new InvalidOperationException("Classic Outlook is not installed or registered. New Outlook is not supported by this importer.");
+            ?? throw new InvalidOperationException("O Outlook clássico não está instalado ou registado. O novo Outlook não é suportado por este importador.");
         object? app = null, session = null, folder = null, exporter = null;
         var path = Path.Combine(Path.GetTempPath(), $"24seven-{Guid.NewGuid():N}.ics");
         try
         {
-            app = Activator.CreateInstance(type) ?? throw new InvalidOperationException("Could not start Outlook.");
+            app = Activator.CreateInstance(type) ?? throw new InvalidOperationException("Não foi possível iniciar o Outlook.");
             session = ((dynamic)app).GetNamespace("MAPI");
             folder = chooseFolder ? ((dynamic)session).PickFolder() : ((dynamic)session).GetDefaultFolder(9); // olFolderCalendar
             if (folder is null) return null;
             if ((int)((dynamic)folder).DefaultItemType != 1) // olAppointmentItem
-                throw new InvalidOperationException("Select an Outlook calendar folder.");
+                throw new InvalidOperationException("Selecione uma pasta de calendário do Outlook.");
 
             string name = ((dynamic)folder).Name;
             string storeId = ((dynamic)folder).StoreID;
             string entryId = ((dynamic)folder).EntryID;
             if (string.IsNullOrWhiteSpace(storeId) || string.IsNullOrWhiteSpace(entryId))
-                throw new InvalidOperationException("Outlook did not provide a stable folder identity.");
+                throw new InvalidOperationException("O Outlook não forneceu um identificador estável da pasta.");
             var folderKey = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(storeId + ":" + entryId)));
             exporter = ((dynamic)folder).GetCalendarExporter();
             dynamic calendar = exporter;
@@ -60,12 +60,12 @@ internal static class OutlookExporter
             calendar.SaveAsICal(path);
 
             if (new FileInfo(path).Length > MaxBytes)
-                throw new InvalidOperationException("Export exceeds the 10 MB import limit. Select a shorter date range.");
+                throw new InvalidOperationException("A exportação excede o limite de 10 MB. Selecione um intervalo de datas menor.");
             return new OutlookExport(name, folderKey, File.ReadAllBytes(path));
         }
         catch (COMException ex)
         {
-            throw new InvalidOperationException($"Outlook export failed (0x{ex.HResult:X8}). Open classic Outlook with its local profile and try again.", ex);
+            throw new InvalidOperationException($"A exportação Outlook falhou (0x{ex.HResult:X8}). Abra o Outlook clássico com o perfil local e tente novamente.", ex);
         }
         finally
         {

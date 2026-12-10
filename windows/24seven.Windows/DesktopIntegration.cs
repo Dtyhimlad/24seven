@@ -14,11 +14,11 @@ internal sealed class TrayIntegration : IDisposable
     public TrayIntegration(Action show, Action stopSync, Action exit)
     {
         menu = new Forms.ContextMenuStrip();
-        menu.Items.Add("Open 24seven", null, (_, _) => show());
-        stop = new Forms.ToolStripMenuItem("Stop Outlook sync", null, (_, _) => stopSync());
+        menu.Items.Add("Abrir 24seven", null, (_, _) => show());
+        stop = new Forms.ToolStripMenuItem("Parar sincronização Outlook", null, (_, _) => stopSync());
         menu.Items.Add(stop);
         menu.Items.Add(new Forms.ToolStripSeparator());
-        menu.Items.Add("Exit", null, (_, _) => exit());
+        menu.Items.Add("Sair", null, (_, _) => exit());
         icon = new Forms.NotifyIcon
         {
             Icon = System.Drawing.SystemIcons.Application,
@@ -32,7 +32,7 @@ internal sealed class TrayIntegration : IDisposable
     public void SetState(bool enabled, bool syncing)
     {
         stop.Enabled = syncing;
-        icon.Text = syncing ? "24seven — Outlook sync enabled" : "24seven";
+        icon.Text = syncing ? "24seven — sincronização Outlook ativa" : "24seven";
         icon.Visible = enabled;
     }
 
@@ -76,10 +76,10 @@ internal static class WindowsStartup
         var executable = Environment.ProcessPath;
         if (executable is null || !File.Exists(executable) ||
             !string.Equals(Path.GetFileName(executable), "24seven.Windows.exe", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("Automatic startup requires the native 24seven.Windows.exe.");
+            throw new InvalidOperationException("O arranque automático requer o executável 24seven.Windows.exe.");
         // The value runs only this installed executable, without credentials or calendar arguments.
         using var key = Registry.CurrentUser.CreateSubKey(RunKey)
-            ?? throw new InvalidOperationException("Could not open Windows startup settings.");
+            ?? throw new InvalidOperationException("Não foi possível abrir as definições de arranque do Windows.");
         key.SetValue(ValueName, "\"" + executable + "\"", RegistryValueKind.String);
     }
 }

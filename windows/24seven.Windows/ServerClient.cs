@@ -31,7 +31,7 @@ internal sealed class ServerClient : IDisposable
         if (!Uri.TryCreate(address.Trim(), UriKind.Absolute, out var uri)
             || uri.Scheme != Uri.UriSchemeHttps || !string.IsNullOrEmpty(uri.UserInfo)
             || uri.AbsolutePath != "/" || uri.Query.Length != 0 || uri.Fragment.Length != 0)
-            throw new ArgumentException("Enter the HTTPS root address of your 24seven server.");
+            throw new ArgumentException("Introduza o endereço HTTPS base do servidor 24seven.");
 
         // Do not forward credentials or calendar content to a redirected host.
         http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
@@ -46,14 +46,14 @@ internal sealed class ServerClient : IDisposable
         using var response = await http.PostAsJsonAsync("api/auth/login", new { email, password });
         Check(response);
         tokens = await response.Content.ReadFromJsonAsync<Tokens>()
-            ?? throw new InvalidOperationException("The server returned no session.");
+            ?? throw new InvalidOperationException("O servidor não devolveu uma sessão.");
         SessionChanged?.Invoke();
     }
 
     public async Task ResumeAsync(Tokens saved)
     {
         if (saved.RefreshTokenExpiresAt <= DateTimeOffset.UtcNow)
-            throw new InvalidOperationException("The saved session expired. Connect again.");
+            throw new InvalidOperationException("A sessão memorizada expirou. Ligue novamente.");
         tokens = saved;
         await EnsureSessionAsync();
     }
@@ -109,7 +109,7 @@ internal sealed class ServerClient : IDisposable
         using var request = Authorized(HttpMethod.Get, path);
         using var response = await http.SendAsync(request);
         Check(response);
-        return await response.Content.ReadFromJsonAsync<T>() ?? throw new InvalidOperationException("The server returned no resource.");
+        return await response.Content.ReadFromJsonAsync<T>() ?? throw new InvalidOperationException("O servidor não devolveu o recurso.");
     }
 
     private async Task WriteAsync(HttpMethod method, string path, object? body = null)
@@ -152,7 +152,7 @@ internal sealed class ServerClient : IDisposable
         using var response = await http.SendAsync(request);
         Check(response);
         return await response.Content.ReadFromJsonAsync<OutlookSyncResult>()
-            ?? throw new InvalidOperationException("The server returned no sync result.");
+            ?? throw new InvalidOperationException("O servidor não devolveu o resultado da sincronização.");
     }
 
     public async Task SignOutAsync()
@@ -166,12 +166,12 @@ internal sealed class ServerClient : IDisposable
 
     private async Task EnsureSessionAsync()
     {
-        if (tokens is null) throw new InvalidOperationException("Connect to your server first.");
+        if (tokens is null) throw new InvalidOperationException("Ligue primeiro ao servidor.");
         if (tokens.AccessTokenExpiresAt > DateTimeOffset.UtcNow.AddMinutes(1)) return;
         using var response = await http.PostAsJsonAsync("api/auth/refresh", new { refreshToken = tokens.RefreshToken });
         Check(response);
         tokens = await response.Content.ReadFromJsonAsync<Tokens>()
-            ?? throw new InvalidOperationException("The server returned no session.");
+            ?? throw new InvalidOperationException("O servidor não devolveu uma sessão.");
         SessionChanged?.Invoke();
     }
 
@@ -186,8 +186,8 @@ internal sealed class ServerClient : IDisposable
     {
         if (response.IsSuccessStatusCode) return;
         if (response.StatusCode == HttpStatusCode.Unauthorized)
-            throw new InvalidOperationException("Authentication failed or the session expired. Connect again.");
-        throw new HttpRequestException($"Server returned HTTP {(int)response.StatusCode}.");
+            throw new InvalidOperationException("A autenticação falhou ou a sessão expirou. Ligue novamente.");
+        throw new HttpRequestException($"O servidor devolveu HTTP {(int)response.StatusCode}.");
     }
 
     public void Dispose()
