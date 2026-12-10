@@ -1683,6 +1683,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/calendars/{id}/shares": {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never };
+        get: {
+            parameters: { query?: never; header?: never; path: { id: string;  }; cookie?: never; };
+            responses: { 200: { headers: { [name: string]: unknown }; content: { "application/json": components["schemas"]["CalendarShareDto"][] } }; 404: { headers: { [name: string]: unknown }; content: { "application/json": components["schemas"]["ProblemDetails"] } } };
+        };
+        put: {
+            parameters: { query?: never; header?: never; path: { id: string;  }; cookie?: never; };
+            requestBody: { content: { "application/json": components["schemas"]["GrantCalendarAccessRequest"] } };
+            responses: { 200: { headers: { [name: string]: unknown }; content: { "application/json": components["schemas"]["CalendarShareDto"] } }; 400: { headers: { [name: string]: unknown }; content: { "application/json": components["schemas"]["ProblemDetails"] } }; 404: { headers: { [name: string]: unknown }; content: { "application/json": components["schemas"]["ProblemDetails"] } } };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendars/{id}/shares/{recipientId}": {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: { query?: never; header?: never; path: { id: string; recipientId: string; }; cookie?: never; };
+            responses: { 204: { headers: { [name: string]: unknown }; content?: never }; 404: { headers: { [name: string]: unknown }; content: { "application/json": components["schemas"]["ProblemDetails"] } } };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/calendars/{id}/default-category": {
         parameters: {
             query?: never;
@@ -3938,6 +3970,17 @@ export interface components {
             defaultCategoryId?: null | string;
             defaultReminders?: null | components["schemas"]["ReminderDto"][];
             subscription?: null | components["schemas"]["CalendarSubscriptionDto"];
+            accessRole?: string;
+        };
+        CalendarShareDto: {
+            userId: string;
+            email: string;
+            canEdit: boolean;
+            active: boolean;
+        };
+        GrantCalendarAccessRequest: {
+            email: string;
+            canEdit?: boolean;
         };
         CalendarSubscriptionDto: {
             url: string;

@@ -89,6 +89,7 @@ export default function EventModal({
   calendars?: {
     id: string
     name: string
+    accessRole?: string
     defaultCategoryId?: string | null
     defaultReminders?: { minutesBefore: number | string; channel: string }[] | null
   }[]
@@ -197,12 +198,17 @@ export default function EventModal({
   const [attendees, setAttendees] = useState(draft.attendees)
   const [guestInput, setGuestInput] = useState('')
   const isEdit = Boolean(draft.id)
+  const sharedEditor = calendars.find((c) => c.id === calendarId)?.accessRole === 'editor'
 
   // A new event follows its calendar's default reminders until they're changed by hand.
   const chooseCalendar = (id: string) => {
     if (!isEdit) {
       const before = defaultRemindersFor(calendars.find((c) => c.id === calendarId), allDay)
       if (sameReminders(reminders, before)) setReminders(defaultRemindersFor(calendars.find((c) => c.id === id), allDay))
+    }
+    if (calendars.find((c) => c.id === id)?.accessRole === 'editor') {
+      setAttendees([])
+      setGuestInput('')
     }
     setCalendarId(id)
   }
@@ -297,7 +303,7 @@ export default function EventModal({
       <form ref={formRef} className="modal event-form" onMouseDown={(e) => e.stopPropagation()} onSubmit={submit}>
         <div className="modal-head">
           <span className="eyebrow">
-            {readOnly ? 'Subscribed calendar' : onRespond ? 'Invitation' : occurrenceOnly ? 'Edit occurrence' : isEdit ? 'Edit appointment' : 'New appointment'}
+            {readOnly ? 'Read-only appointment' : onRespond ? 'Invitation' : occurrenceOnly ? 'Edit occurrence' : isEdit ? 'Edit appointment' : 'New appointment'}
           </span>
           <button type="button" className="modal-close" onClick={onClose} aria-label="Close">
             ✕
@@ -306,7 +312,7 @@ export default function EventModal({
 
         {readOnly && (
           <p className="field-hint readonly-note">
-            This appointment comes from a subscription and changes only at its source.
+            You can view this appointment, but you do not have permission to change it.
           </p>
         )}
         <fieldset className="form-fieldset" disabled={readOnly}>
@@ -489,7 +495,8 @@ export default function EventModal({
           </div>
         </div>
 
-        {!occurrenceOnly && (
+        {sharedEditor && <p className="field-hint">Shared calendar: only its owner can invite guests. Reminders belong to the calendar owner.</p>}
+        {!occurrenceOnly && !sharedEditor && (
           <div className="form-row form-row-top">
             <FormIcon name="users" />
             <div className="form-row-body form-stack">

@@ -38,6 +38,7 @@ import { markBackedUp } from './lib/backupReminder'
 import { nextCategoryColor } from './lib/categoryColors'
 import SessionsCard from './SessionsCard'
 import OutboxCard from './OutboxCard'
+import CalendarSharing from './components/CalendarSharing'
 
 export type Section = 'general' | 'calendars' | 'categories' | 'sync' | 'security' | 'email' | 'users' | 'about'
 
@@ -354,7 +355,7 @@ function GeneralSection() {
     setDataNotice(null)
     if (calendars.length > 1) {
       setPendingImport(null)
-      setExportSel(calendars.map((c) => c.id)) // open the picker with everything ticked
+      setExportSel(calendars.filter((c) => !c.accessRole || c.accessRole === 'owner').map((c) => c.id)) // open the picker with everything ticked
       return
     }
     try {
@@ -523,7 +524,7 @@ function GeneralSection() {
         <div className="io-panel">
           <span className="io-panel-label">Which calendars go into the file?</span>
           <div className="io-cals">
-            {calendars.map((c) => {
+            {calendars.filter((c) => !c.accessRole || c.accessRole === 'owner').map((c) => {
               const on = exportSel.includes(c.id)
               return (
                 <button
@@ -558,7 +559,7 @@ function GeneralSection() {
             <div className="field">
               <label htmlFor="io-target">Calendar</label>
               <select id="io-target" value={importTarget} onChange={(e) => setImportTarget(e.target.value)}>
-                {calendars.map((c) => (
+                {calendars.filter((c) => !c.subscription && (!c.accessRole || c.accessRole === 'owner')).map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
                   </option>
@@ -676,7 +677,7 @@ function CalendarsSection() {
     onSuccess: () => { setNotice(null); queryClient.invalidateQueries({ queryKey: ['calendars'] }) },
     onError: (e) => setNotice((e as Error).message),
   })
-  const ownCalendars = calendars.filter((c) => !c.subscription).length
+  const ownCalendars = calendars.filter((c) => !c.subscription && (!c.accessRole || c.accessRole === 'owner')).length
 
   const [confirmDelete, setConfirmDelete] = useState<CalendarDto | null>(null)
   const confirmMessage = (c: CalendarDto) => {
@@ -704,7 +705,7 @@ function CalendarsSection() {
             onCategory={(categoryId) => categoryMut.mutate({ id: c.id, categoryId })}
             onReminders={(reminders) => remindersMut.mutate({ id: c.id, reminders })}
             onDelete={() => setConfirmDelete(c)}
-            canDelete={!!c.subscription || ownCalendars > 1}
+            canDelete={(!c.accessRole || c.accessRole === 'owner') && (!!c.subscription || ownCalendars > 1)}
             onRefresh={() => refreshMut.mutate(c.id)}
             refreshing={refreshMut.isPending && refreshMut.variables === c.id}
             onInterval={(minutes) => intervalMut.mutate({ id: c.id, minutes })}
@@ -878,6 +879,7 @@ function CalendarRow({
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(calendar.name)
   const sub = calendar.subscription
+  const shared = calendar.accessRole === 'reader' || calendar.accessRole === 'editor'
 
   const commit = () => {
     setEditing(false)
@@ -892,11 +894,21 @@ function CalendarRow({
   const initial = (calendar.name.trim()[0] ?? '?').toUpperCase()
   const count = calendar.eventCount === 1 ? '1 appointment' : `${calendar.eventCount} appointments`
 
+  if (shared) return (
+    <li className="cal-item">
+      <span className="cal-tile" aria-hidden="true">{initial}</span>
+      <span className="cal-item-body">
+        <span className="cal-item-name">{calendar.name}</span>
+        <span className="cal-item-meta">{count} · Shared with you · {calendar.accessRole === 'editor' ? 'Can edit' : 'Read only'}</span>
+      </span>
+    </li>
+  )
+
   return (
     <li className="cal-item">
       <span className="cal-tile" aria-hidden="true">{initial}</span>
 
-      <span className="cal-item-body">
+      <div className="cal-item-body">
         {editing ? (
           // eslint-disable-next-line jsx-a11y/no-autofocus
           <input
@@ -957,9 +969,12 @@ function CalendarRow({
             </span>
           </span>
         ) : (
-          <DefaultRemindersEditor calendar={calendar} onChange={onReminders} />
+          <>
+            <DefaultRemindersEditor calendar={calendar} onChange={onReminders} />
+            <CalendarSharing calendarId={calendar.id} />
+          </>
         )}
-      </span>
+      </div>
 
       <span className="cal-item-actions">
         {!editing && (

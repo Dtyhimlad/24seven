@@ -89,3 +89,24 @@ export const REFRESH_CHOICES: { minutes: number; label: string }[] = [
   { minutes: 720, label: 'Every 12 hours' },
   { minutes: 1440, label: 'Once a day' },
 ]
+
+export type CalendarShareDto = components['schemas']['CalendarShareDto']
+
+export async function listCalendarShares(id: string): Promise<CalendarShareDto[]> {
+  const { data, error } = await api.GET('/api/calendars/{id}/shares', { params: { path: { id } } })
+  if (error || !data) throw new Error(problemMessage(error, 'Could not load sharing permissions'))
+  return data
+}
+
+export async function grantCalendarShare(id: string, email: string, canEdit: boolean): Promise<CalendarShareDto> {
+  const { data, error } = await api.PUT('/api/calendars/{id}/shares', {
+    params: { path: { id } }, body: { email, canEdit },
+  })
+  if (error || !data) throw new Error(problemMessage(error, 'Could not share calendar'))
+  return data
+}
+
+export async function revokeCalendarShare(id: string, recipientId: string): Promise<void> {
+  const { error } = await api.DELETE('/api/calendars/{id}/shares/{recipientId}', { params: { path: { id, recipientId } } })
+  if (error) throw new Error(problemMessage(error, 'Could not remove access'))
+}

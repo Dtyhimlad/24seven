@@ -11,12 +11,14 @@ import { GROUP_LABELS, dueLabel, groupOf, groupTasks, isDone } from '../lib/task
 export default function TaskPanel({
   defaultCalendarId,
   visibleCalendarIds,
+  readOnlyCalendarIds,
   onOpen,
   onClose,
 }: {
   defaultCalendarId?: string
   /** Only tasks in these calendars (null = all). */
   visibleCalendarIds: string[] | null
+  readOnlyCalendarIds?: ReadonlySet<string>
   onOpen: (task: TaskDto) => void
   onClose: () => void
 }) {
@@ -51,6 +53,7 @@ export default function TaskPanel({
           type="button"
           className={'task-check' + (isDone(t) ? ' is-done' : '')}
           aria-label={isDone(t) ? `Open “${t.title}” again` : `Tick off “${t.title}”`}
+          disabled={readOnlyCalendarIds?.has(t.calendarId)}
           onClick={() => tick.mutate(t)}
         />
         <button type="button" className="task-row-main" onClick={() => onOpen(t)}>

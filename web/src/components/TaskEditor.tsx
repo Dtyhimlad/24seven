@@ -40,6 +40,7 @@ const taskReminderLabel = (r: ReminderValue) =>
  */
 export default function TaskEditor({
   task,
+  readOnly,
   calendars,
   defaultCalendarId,
   onSave,
@@ -47,6 +48,7 @@ export default function TaskEditor({
   onClose,
 }: {
   task: TaskDto | null
+  readOnly?: boolean
   /** The calendars a task can live in (the user's own, not subscriptions). */
   calendars: CalendarDto[]
   defaultCalendarId?: string
@@ -84,7 +86,7 @@ export default function TaskEditor({
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!title.trim()) return
+    if (readOnly || !title.trim()) return
     onSave({
       title: title.trim(),
       notes: notes.trim() || null,
@@ -115,6 +117,8 @@ export default function TaskEditor({
           </button>
         </div>
 
+        {readOnly && <p className="field-hint">This shared task is read only.</p>}
+        <fieldset className="form-fieldset" disabled={readOnly}>
         {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
         <input
           className="form-title"
@@ -271,8 +275,9 @@ export default function TaskEditor({
           </div>
         )}
 
+        </fieldset>
         <div className="modal-actions">
-          {task && onDelete && (
+          {task && onDelete && !readOnly && (
             <button type="button" className="btn-danger" onClick={onDelete}>
               Delete
             </button>
@@ -281,9 +286,9 @@ export default function TaskEditor({
           <button type="button" className="btn-ghost" onClick={onClose}>
             Cancel
           </button>
-          <button type="submit" className="btn-primary" disabled={!title.trim()}>
+          {!readOnly && <button type="submit" className="btn-primary" disabled={!title.trim()}>
             Save
-          </button>
+          </button>}
         </div>
       </form>
     </div>

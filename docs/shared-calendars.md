@@ -19,6 +19,10 @@ REST editor grants allow ordinary appointments, recurring series/occurrences and
 
 Added service tests for editor actions, invitations, moves and revocation. A grant change racing a write still needs explicit concurrency review; CalDAV and mobile sync remain separate tasks. No production release.
 
+## Batch 3b: web sharing UI (draft)
+
+Settings > Calendars exposes owner-only sharing by account email, role selection and revocation. Shared rows are labelled reader/editor and omit owner settings. Web event/task editors and checkboxes respect reader grants; editing existing shared resources stays in the same calendar. Invitation-bearing shared events are read-only for editors. The import/export picker remains owner-only while its endpoints are owner-scoped. The OpenAPI TypeScript schema was updated by hand; regenerate it and validate all web flows in CI. Review additional keyboard/quick-form paths and multi-tab permission changes before release.
+
 ## Remaining work
 
 - Owner-only sharing endpoints, exact email lookup, list/update/revoke grants; prevent enumeration and manage concurrent updates.

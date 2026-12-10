@@ -241,8 +241,10 @@ export default function CalendarView({
   const { data: calendars = [] } = useQuery({ queryKey: ['calendars'], queryFn: listCalendars })
   const { data: openTasks = [] } = useQuery({ queryKey: ['tasks', false], queryFn: () => listTasks(false) })
   // Subscribed calendars are read-only copies of a feed: shown, never written to.
-  const subscribedIds = useMemo(() => new Set(calendars.filter((c) => c.subscription).map((c) => c.id)), [calendars])
-  const writableCalendars = useMemo(() => calendars.filter((c) => !c.subscription), [calendars])
+  const subscribedIds = useMemo(() => new Set(calendars.filter((c) => c.subscription || c.accessRole === 'reader').map((c) => c.id)), [calendars])
+  const editorIds = useMemo(() => new Set(calendars.filter((c) => c.accessRole === 'editor').map((c) => c.id)), [calendars])
+  const writableCalendars = useMemo(() => calendars.filter((c) => !c.subscription && c.accessRole !== 'reader'), [calendars])
+  const eventReadOnly = (d: EventDto) => subscribedIds.has(d.calendarId) || (editorIds.has(d.calendarId) && (!!d.invitationStatus || !!d.organizerEmail || !!d.attendees?.length))
   const { data: categories = [], isSuccess: categoriesLoaded } = useQuery({ queryKey: ['categories'], queryFn: listCategories })
 
   // The persisted category filter may reference categories deleted since (their events
@@ -275,11 +277,11 @@ export default function CalendarView({
         .filter((d) => !effectiveCategoryIds || effectiveCategoryIds.includes(d.effectiveCategoryId ?? d.categoryId ?? UNCATEGORIZED))
         .map((d) => {
           const input = dtoToInput(d)
-          return subscribedIds.has(d.calendarId)
+          return (subscribedIds.has(d.calendarId) || (editorIds.has(d.calendarId) && (!!d.invitationStatus || !!d.organizerEmail || !!d.attendees?.length)))
             ? { ...input, editable: false, extendedProps: { ...input.extendedProps, readOnly: true } }
             : input
         }),
-    [dtos, visibleCalendarIds, effectiveCategoryIds, subscribedIds],
+    [dtos, visibleCalendarIds, effectiveCategoryIds, subscribedIds, editorIds],
   )
 
   // Open week/day scrolled to roughly the current time (with ~1.5h of lead-in above it), so the
@@ -860,7 +862,7 @@ export default function CalendarView({
       const task = findTask(info.event.extendedProps.taskId as string)
       // Its box ticks it off; anywhere else opens it.
       if ((info.jsEvent.target as HTMLElement).closest('.fc-task-check')) {
-        if (task) taskDoneMut.mutate(task)
+        if (task && !subscribedIds.has(task.calendarId)) taskDoneMut.mutate(task)
       } else if (task) {
         setTaskEdit(task)
       }
@@ -1562,7 +1564,7 @@ export default function CalendarView({
           onEdit={(dto) => void openForEdit(dto.id, occurrenceOf(dto))}
           onEventContext={(x, y, dto) => {
             const occurrence = occurrenceOf(dto)
-            setMenu({ kind: 'event', x, y, seriesId: occurrence?.seriesId ?? dto.id, occurrence, readOnly: subscribedIds.has(dto.calendarId) })
+            setMenu({ kind: 'event', x, y, seriesId: occurrence?.seriesId ?? dto.id, occurrence, readOnly: eventReadOnly(dto) })
           }}
         />
       )}
@@ -1572,6 +1574,7 @@ export default function CalendarView({
         <TaskPanel
           defaultCalendarId={defaultCalendarId()}
           visibleCalendarIds={visibleCalendarIds ?? null}
+          readOnlyCalendarIds={subscribedIds}
           onOpen={(t) => setTaskEdit(t)}
           onClose={toggleTasks}
         />
@@ -1584,7 +1587,8 @@ export default function CalendarView({
         <TaskEditor
           key={taskEdit?.id ?? 'new'}
           task={taskEdit}
-          calendars={writableCalendars}
+          readOnly={!!taskEdit && subscribedIds.has(taskEdit.calendarId)}
+          calendars={taskEdit && (editorIds.has(taskEdit.calendarId) || subscribedIds.has(taskEdit.calendarId)) ? calendars.filter((c) => c.id === taskEdit.calendarId) : taskEdit ? writableCalendars.filter((c) => !editorIds.has(c.id)) : writableCalendars}
           defaultCalendarId={defaultCalendarId()}
           onSave={(body) => {
             taskSaveMut.mutate({ id: taskEdit?.id, body })
@@ -1830,8 +1834,8 @@ export default function CalendarView({
           // A scope switch loads a different draft; remount so the fields start from it.
           key={`${draft.id ?? 'new'}:${draft.scope ?? ''}`}
           draft={draft}
-          calendars={subscribedIds.has(draft.calendarId ?? '') ? calendars : writableCalendars}
-          readOnly={subscribedIds.has(draft.calendarId ?? '')}
+          calendars={draft.id && (editorIds.has(draft.calendarId ?? '') || subscribedIds.has(draft.calendarId ?? '')) ? calendars.filter((c) => c.id === draft.calendarId) : draft.id ? writableCalendars.filter((c) => !editorIds.has(c.id)) : writableCalendars}
+          readOnly={subscribedIds.has(draft.calendarId ?? '') || (editorIds.has(draft.calendarId ?? '') && (!!draft.invitationStatus || !!draft.organizerEmail || draft.attendees.length > 0))}
           onSave={save}
           onDelete={
             !draft.id
@@ -1843,7 +1847,7 @@ export default function CalendarView({
                   : () => void remove(draft.seriesId ?? draft.id!)
           }
           onCopy={draft.id ? () => copyEvent(draft.seriesId ?? draft.id!) : undefined}
-          onRespond={draft.id && draft.invitationStatus ? (status) => respond(draft.seriesId ?? draft.id!, status) : undefined}
+          onRespond={draft.id && draft.invitationStatus && !editorIds.has(draft.calendarId ?? '') && !subscribedIds.has(draft.calendarId ?? '') ? (status) => respond(draft.seriesId ?? draft.id!, status) : undefined}
           onScopeChange={draftOccurrence ? (scope) => void openForEdit(draftOccurrence.seriesId, draftOccurrence, scope) : undefined}
           onClose={closeDraft}
         />
