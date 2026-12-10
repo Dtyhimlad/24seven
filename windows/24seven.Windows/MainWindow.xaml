@@ -1,124 +1,168 @@
 <Window x:Class="TwentyFourSeven.Windows.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Title="24seven — Calendar" Width="1050" Height="820" MinWidth="720" MinHeight="580"
-    WindowStartupLocation="CenterScreen">
-    <DockPanel Margin="20">
+    Title="24seven — Calendário" Width="1320" Height="900" MinWidth="940" MinHeight="650"
+    Style="{StaticResource {x:Type Window}}" WindowStartupLocation="CenterScreen">
+    <DockPanel Margin="18">
         <StackPanel DockPanel.Dock="Top">
-            <TextBlock Text="24seven" FontSize="30" FontWeight="SemiBold"/>
-            <TextBlock Text="Calendar, tasks and Outlook · development preview" Margin="0,4,0,22"/>
-            <Expander x:Name="ConnectionPanel" Header="Server connection and desktop settings" IsExpanded="True" Padding="8">
+            <Border Style="{StaticResource Card}" Padding="15,10" Margin="0,0,0,10">
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <Border Background="{DynamicResource BrandGradientBrush}" Width="42" Height="42" CornerRadius="12" Margin="0,0,12,0">
+                        <Viewbox Width="25" Height="25"><Canvas Width="24" Height="24"><Path Stroke="#171210" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 4,6 L 20,6 L 20,21 L 4,21 Z M 8,3 L 8,9 M 16,3 L 16,9 M 4,11 L 20,11 M 8,15 L 11,18 L 16,14"/></Canvas></Viewbox>
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock FontSize="25" FontWeight="SemiBold"><Run Text="24"/><Run Text="seven" Foreground="{DynamicResource AccentBrush}"/></TextBlock>
+                        <TextBlock Text="O seu tempo, organizado." Style="{StaticResource MutedText}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                        <TextBlock x:Name="ThemeLabel" Text="Corner Store" HorizontalAlignment="Right" FontWeight="SemiBold"/>
+                        <TextBlock Text="Tema sincronizado com a Web" Style="{StaticResource MutedText}" HorizontalAlignment="Right"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+            <Expander x:Name="ConnectionPanel" Header="Ligação ao servidor e preferências" IsExpanded="True" Padding="8">
                 <StackPanel>
-                    <TextBlock Text="Server HTTPS address"/>
+                    <TextBlock Text="Endereço HTTPS do servidor"/>
                     <TextBox x:Name="ServerAddress" Margin="0,4,0,10"/>
                     <TextBlock Text="Email"/>
                     <TextBox x:Name="Email" Margin="0,4,0,10"/>
-                    <TextBlock Text="Password"/>
-                    <PasswordBox x:Name="Password" Margin="0,4,0,10"/>
+                    <TextBlock Text="Palavra-passe"/>
+                    <PasswordBox x:Name="Palavra-passe" Margin="0,4,0,10"/>
                     <WrapPanel>
-                        <Button x:Name="ConnectButton" Content="Connect" Click="Connect_Click" Padding="16,6"/>
-                        <Button x:Name="DisconnectButton" Content="Sign out" Click="Disconnect_Click" IsEnabled="False" Padding="16,6" Margin="8,0,0,0"/>
-                        <CheckBox x:Name="RememberSettings" Content="Remember session and preferences on this PC" Checked="RememberSettings_Checked" Unchecked="RememberSettings_Unchecked" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                        <Button x:Name="ConnectButton" Style="{StaticResource PrimaryButton}" Content="Ligar" Click="Connect_Click" Padding="16,6"/>
+                        <Button x:Name="DisconnectButton" Content="Terminar sessão" Click="Disconnect_Click" IsEnabled="False" Padding="16,6" Margin="8,0,0,0"/>
+                        <CheckBox x:Name="RememberSettings" Content="Memorizar sessão e preferências neste PC" Checked="RememberSettings_Checked" Unchecked="RememberSettings_Unchecked" VerticalAlignment="Center" Margin="12,0,0,0"/>
                     </WrapPanel>
                     <WrapPanel Margin="0,8,0,0">
-                        <CheckBox x:Name="MinimizeToTray" Content="Minimize to notification area" Checked="TrayPreference_Changed" Unchecked="TrayPreference_Changed" Margin="0,0,18,0"/>
-                        <CheckBox x:Name="StartWithWindows" Content="Start with Windows" Checked="StartupPreference_Changed" Unchecked="StartupPreference_Changed"/>
-                        <CheckBox x:Name="DesktopReminders" Content="Desktop reminders (own calendars)" Checked="ReminderPreference_Changed" Unchecked="ReminderPreference_Changed" Margin="18,0,0,0"/>
+                        <CheckBox x:Name="MinimizeToTray" Content="Minimizar para a área de notificação" Checked="TrayPreference_Changed" Unchecked="TrayPreference_Changed" Margin="0,0,18,0"/>
+                        <CheckBox x:Name="StartWithWindows" Content="Iniciar com o Windows" Checked="StartupPreference_Changed" Unchecked="StartupPreference_Changed"/>
+                        <CheckBox x:Name="DesktopReminders" Content="Lembretes no computador (calendários próprios)" Checked="ReminderPreference_Changed" Unchecked="ReminderPreference_Changed" Margin="18,0,0,0"/>
                     </WrapPanel>
                     <TextBlock x:Name="StorageNotice" TextWrapping="Wrap" Margin="0,6,0,0"/>
                     <TextBlock x:Name="DesktopNotice" TextWrapping="Wrap" Margin="0,4,0,0"/>
                 </StackPanel>
             </Expander>
         </StackPanel>
-        <TextBlock DockPanel.Dock="Bottom" x:Name="Status" TextWrapping="Wrap" Margin="0,10,0,0" AutomationProperties.LiveSetting="Polite"/>
+        <Border DockPanel.Dock="Bottom" Style="{StaticResource Card}" Padding="10,7" Margin="0,8,0,0">
+            <TextBlock x:Name="Status" Text="Inicie sessão para consultar os calendários." TextWrapping="Wrap" Style="{StaticResource MutedText}" AutomationProperties.LiveSetting="Polite"/>
+        </Border>
         <TabControl x:Name="MainTabs" Margin="0,14,0,0">
-            <TabItem Header="Calendar">
-                <Grid Margin="12">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,0,12,0">
-                    <StackPanel>
-                        <Calendar x:Name="AgendaDate" SelectionMode="SingleDate" HorizontalAlignment="Left" SelectedDatesChanged="AgendaDate_Changed"/>
-                        <TextBlock Text="Calendar filter" Margin="0,14,0,4"/>
-                        <ComboBox x:Name="AgendaFilter" DisplayMemberPath="Label" MinWidth="195" MaxWidth="225" SelectionChanged="AgendaFilter_Changed"/>
-                        <TextBlock Text="Range from selected date" Margin="0,12,0,4"/>
-                        <ComboBox x:Name="AgendaRange" SelectedIndex="1" SelectionChanged="AgendaRange_Changed">
-                            <ComboBoxItem Content="Day" Tag="1"/>
-                            <ComboBoxItem Content="7 days" Tag="7"/>
-                            <ComboBoxItem Content="31 days" Tag="31"/>
-                        </ComboBox>
-                        <Button x:Name="RefreshAgenda" Content="Refresh calendar and tasks" Click="RefreshAgenda_Click" IsEnabled="False" Padding="8,6" Margin="0,10,0,0"/>
-                        <Button x:Name="NewEventButton" Content="New appointment" Click="NewEvent_Click" IsEnabled="False" Padding="8,6" Margin="0,8,0,0"/>
-                        <WrapPanel Margin="0,6,0,0">
-                            <Button x:Name="EditEventButton" Content="Edit" Click="EditEvent_Click" IsEnabled="False" Padding="8,5"/>
-                            <Button x:Name="DeleteEventButton" Content="Delete" Click="DeleteEvent_Click" IsEnabled="False" Padding="8,5" Margin="6,0,0,0"/>
-                        </WrapPanel>
-                        <Button x:Name="NewTaskButton" Content="New task" Click="NewTask_Click" IsEnabled="False" Padding="8,6" Margin="0,14,0,0"/>
-                        <WrapPanel Margin="0,6,0,0">
-                            <Button x:Name="EditTaskButton" Content="Edit" Click="EditTask_Click" IsEnabled="False" Padding="8,5"/>
-                            <Button x:Name="DoneTaskButton" Content="Done / reopen" Click="DoneTask_Click" IsEnabled="False" Padding="8,5" Margin="6,0,0,0"/>
-                        </WrapPanel>
-                        <Button x:Name="DeleteTaskButton" Content="Delete task" Click="DeleteTask_Click" IsEnabled="False" Padding="8,5" Margin="0,6,0,0"/>
-                        <CheckBox x:Name="IncludeDoneTasks" Content="Include completed tasks" Checked="TaskFilter_Changed" Unchecked="TaskFilter_Changed" Margin="0,8,0,0"/>
-                        <TextBlock Text="Appointments update while connected. Shared calendars respect server permissions." TextWrapping="Wrap" Width="195" Margin="0,12,0,0"/>
-                    </StackPanel>
-                    </ScrollViewer>
-                    <Grid Grid.Column="1">
-                        <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                        <DataGrid x:Name="Appointments" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" SelectionMode="Single" SelectionChanged="Appointment_Changed">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="When" Binding="{Binding When}" Width="1.5*"/>
-                                <DataGridTextColumn Header="Appointment" Binding="{Binding Title}" Width="2*"/>
-                                <DataGridTextColumn Header="Calendar" Binding="{Binding Calendar}" Width="*"/>
-                            </DataGrid.Columns>
-                        </DataGrid>
-                        <TextBlock x:Name="AppointmentDetails" Grid.Row="1" TextWrapping="Wrap" Margin="4,8" MaxHeight="90"/>
-                        <DataGrid Grid.Row="2" x:Name="Tasks" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" SelectionMode="Single" SelectionChanged="Task_Changed">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="Task" Binding="{Binding Title}" Width="2*"/>
-                                <DataGridTextColumn Header="Due" Binding="{Binding When}" Width="*"/>
-                                <DataGridTextColumn Header="Calendar" Binding="{Binding Calendar}" Width="*"/>
-                                <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="*"/>
-                            </DataGrid.Columns>
-                        </DataGrid>
-                    </Grid>
+            <TabItem Header="Calendário">
+                <Grid Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="205"/><ColumnDefinition Width="*"/><ColumnDefinition Width="250"/></Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource Card}" Margin="0,0,10,0" Padding="12">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel>
+                                <Button x:Name="NewEventButton" Content="+ Novo evento" Style="{StaticResource PrimaryButton}" Click="NewEvent_Click" IsEnabled="False"/>
+                                <TextBlock Text="Calendários" Style="{StaticResource SectionTitle}" Margin="0,18,0,8"/>
+                                <ComboBox x:Name="AgendaFilter" DisplayMemberPath="Label" SelectionChanged="AgendaFilter_Changed"/>
+                                <TextBlock Text="Ir para data" Style="{StaticResource MutedText}" Margin="0,14,0,6"/>
+                                <DatePicker x:Name="AgendaDate" SelectedDateChanged="AgendaDate_Changed"/>
+                                <TextBlock Text="Vista" Style="{StaticResource MutedText}" Margin="0,14,0,6"/>
+                                <ComboBox x:Name="AgendaRange" SelectedIndex="2" SelectionChanged="AgendaRange_Changed">
+                                    <ComboBoxItem Content="Dia" Tag="1"/>
+                                    <ComboBoxItem Content="Semana" Tag="7"/>
+                                    <ComboBoxItem Content="Mês" Tag="31"/>
+                                </ComboBox>
+                                <Button x:Name="RefreshAgenda" Content="Atualizar" Click="RefreshAgenda_Click" IsEnabled="False" Margin="0,10,0,0"/>
+                                <TextBlock Text="Evento selecionado" Style="{StaticResource SectionTitle}" Margin="0,20,0,8"/>
+                                <Button x:Name="EditEventButton" Content="Editar evento" Click="EditEvent_Click" IsEnabled="False"/>
+                                <Button x:Name="DeleteEventButton" Content="Eliminar evento" Style="{StaticResource DangerButton}" Click="DeleteEvent_Click" IsEnabled="False" Margin="0,6,0,0"/>
+                                <TextBlock Text="As permissões dos calendários partilhados são respeitadas." Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,14,0,0"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+                    <Border Grid.Column="1" Style="{StaticResource Card}" Padding="10" Margin="0,0,10,0">
+                        <Grid>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition x:Name="BoardRow" Height="3*"/><RowDefinition Height="2*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <DockPanel Margin="0,0,0,10">
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                    <Button x:Name="PreviousPeriod" Content="‹" Click="PreviousPeriod_Click" Width="34" Padding="0" Margin="0,0,5,0"/>
+                                    <Button x:Name="TodayPeriod" Content="Hoje" Click="TodayPeriod_Click" Margin="0,0,5,0"/>
+                                    <Button x:Name="NextPeriod" Content="›" Click="NextPeriod_Click" Width="34" Padding="0"/>
+                                </StackPanel>
+                                <TextBlock x:Name="PeriodTitle" Text="Calendário" FontSize="20" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
+                            </DockPanel>
+                            <Grid Grid.Row="1" x:Name="CalendarBoard" Margin="0,0,0,10">
+                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                                <UniformGrid x:Name="WeekdayGrid" Columns="7" Margin="0,0,0,4"/>
+                                <UniformGrid Grid.Row="1" x:Name="PeriodGrid" Columns="7"/>
+                            </Grid>
+                            <Grid Grid.Row="2">
+                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                                <DockPanel Margin="2,0,2,7"><TextBlock DockPanel.Dock="Right" x:Name="EventCount" Style="{StaticResource MutedText}"/><TextBlock Text="Agenda" Style="{StaticResource SectionTitle}"/></DockPanel>
+                                <DataGrid Grid.Row="1" x:Name="Appointments" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" SelectionMode="Single" SelectionChanged="Appointment_Changed">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Quando" Binding="{Binding When}" Width="1.4*"/>
+                                        <DataGridTextColumn Header="Evento" Binding="{Binding Title}" Width="2*"/>
+                                        <DataGridTextColumn Header="Calendário" Binding="{Binding Calendar}" Width="*"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </Grid>
+                            <TextBlock x:Name="AppointmentDetails" Grid.Row="3" TextWrapping="Wrap" Margin="4,8,4,0" MaxHeight="68" Style="{StaticResource MutedText}"/>
+                        </Grid>
+                    </Border>
+                    <Border Grid.Column="2" Style="{StaticResource Card}" Padding="12">
+                        <Grid>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <TextBlock Text="Tarefas" Style="{StaticResource SectionTitle}" Margin="0,0,0,10"/>
+                            <StackPanel Grid.Row="1">
+                                <Button x:Name="NewTaskButton" Content="+ Nova tarefa" Style="{StaticResource PrimaryButton}" Click="NewTask_Click" IsEnabled="False"/>
+                                <CheckBox x:Name="IncludeDoneTasks" Content="Incluir concluídas" Checked="TaskFilter_Changed" Unchecked="TaskFilter_Changed" Margin="0,10,0,8"/>
+                            </StackPanel>
+                            <DataGrid Grid.Row="2" x:Name="Tasks" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" SelectionMode="Single" SelectionChanged="Task_Changed" RowHeight="64">
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn Header="Tarefa" Width="*"><DataGridTemplateColumn.CellTemplate><DataTemplate>
+                                        <StackPanel Margin="2,1"><TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding When}" Style="{StaticResource MutedText}" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding Status}" Style="{StaticResource MutedText}"/></StackPanel>
+                                    </DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                            <StackPanel Grid.Row="3" Margin="0,10,0,0">
+                                <Button x:Name="DoneTaskButton" Content="Concluir / reabrir" Click="DoneTask_Click" IsEnabled="False"/>
+                                <Button x:Name="EditTaskButton" Content="Editar tarefa" Click="EditTask_Click" IsEnabled="False" Margin="0,6,0,0"/>
+                                <Button x:Name="DeleteTaskButton" Content="Eliminar tarefa" Style="{StaticResource DangerButton}" Click="DeleteTask_Click" IsEnabled="False" Margin="0,6,0,0"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
                 </Grid>
             </TabItem>
-            <TabItem Header="Outlook sync">
+            <TabItem Header="Sincronização Outlook">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <StackPanel Margin="12">
-            <GroupBox Header="Import from classic Outlook" Padding="12" Margin="0,0,0,0">
+            <GroupBox Header="Importar do Outlook clássico" Padding="12" Margin="0,0,0,0">
                 <StackPanel>
-                    <TextBlock Text="Destination calendar (owned, writable)" />
+                    <TextBlock Text="Calendário de destino (próprio, editável)" />
                     <ComboBox x:Name="Destination" DisplayMemberPath="Name" Margin="0,4,0,10"/>
-                    <TextBlock Text="Date range (inclusive)" />
+                    <TextBlock Text="Intervalo de datas (inclusive)" />
                     <WrapPanel Margin="0,4,0,10">
                         <DatePicker x:Name="FromDate" Width="145"/>
-                        <TextBlock Text="to" VerticalAlignment="Center" Margin="10,0"/>
+                        <TextBlock Text="até" VerticalAlignment="Center" Margin="10,0"/>
                         <DatePicker x:Name="ToDate" Width="145"/>
                     </WrapPanel>
-                    <CheckBox x:Name="SelectFolder" Content="Choose a calendar folder instead of the default" Margin="0,0,0,10"/>
-                    <CheckBox x:Name="FullDetails" Content="Include descriptions and locations of non-private appointments" Margin="0,0,0,10"/>
-                    <TextBlock TextWrapping="Wrap" Text="Private details and attachments are excluded. Private appointments may still appear as busy slots. Review the destination before sending. Outlook is never changed." Margin="0,0,0,10"/>
-                    <Button x:Name="ImportButton" Content="Export and preview sync" Click="Import_Click" IsEnabled="False" Padding="12,8" HorizontalAlignment="Left"/>
-                    <TextBlock TextWrapping="Wrap" Text="Creates and updates mapped Outlook events. Missing events are never deleted automatically. Existing manual events are not overwritten." Margin="0,10,0,0"/>
+                    <CheckBox x:Name="SelectFolder" Content="Escolher outra pasta de calendário" Margin="0,0,0,10"/>
+                    <CheckBox x:Name="FullDetails" Content="Incluir descrições e locais dos eventos não privados" Margin="0,0,0,10"/>
+                    <TextBlock TextWrapping="Wrap" Text="Os detalhes privados e anexos são excluídos. Eventos privados podem surgir como períodos ocupados. Confirme o destino. O Outlook nunca é alterado." Margin="0,0,0,10"/>
+                    <Button x:Name="ImportButton" Style="{StaticResource PrimaryButton}" Content="Exportar e pré-visualizar" Click="Import_Click" IsEnabled="False" Padding="12,8" HorizontalAlignment="Left"/>
+                    <TextBlock TextWrapping="Wrap" Text="Cria e atualiza os eventos associados ao Outlook. Eventos ausentes não são eliminados automaticamente. Eventos manuais existentes não são substituídos." Margin="0,10,0,0"/>
                     <Separator Margin="0,14"/>
-                    <TextBlock Text="Automatic sync (default Outlook calendar only)"/>
+                    <TextBlock Text="Sincronização automática (apenas calendário predefinido do Outlook)"/>
                     <WrapPanel Margin="0,6,0,8">
                         <ComboBox x:Name="Interval" SelectedIndex="1" Width="140">
-                            <ComboBoxItem Content="5 minutes" Tag="5"/>
-                            <ComboBoxItem Content="15 minutes" Tag="15"/>
-                            <ComboBoxItem Content="30 minutes" Tag="30"/>
-                            <ComboBoxItem Content="60 minutes" Tag="60"/>
+                            <ComboBoxItem Content="5 minutos" Tag="5"/>
+                            <ComboBoxItem Content="15 minutos" Tag="15"/>
+                            <ComboBoxItem Content="30 minutos" Tag="30"/>
+                            <ComboBoxItem Content="60 minutos" Tag="60"/>
                         </ComboBox>
-                        <Button x:Name="StartAutoButton" Content="Enable automatic sync" Click="StartAuto_Click" IsEnabled="False" Padding="12,6" Margin="8,0"/>
-                        <Button x:Name="StopAutoButton" Content="Stop" Click="StopAuto_Click" IsEnabled="False" Padding="12,6"/>
+                        <Button x:Name="StartAutoButton" Content="Ativar sincronização automática" Click="StartAuto_Click" IsEnabled="False" Padding="12,6" Margin="8,0"/>
+                        <Button x:Name="StopAutoButton" Content="Parar" Click="StopAuto_Click" IsEnabled="False" Padding="12,6"/>
                     </WrapPanel>
-                    <CheckBox x:Name="ResumeSync" Content="Resume approved sync after restarting this application" Unchecked="ResumeSync_Unchecked" IsEnabled="False" Margin="0,6,0,6"/>
-                    <TextBlock TextWrapping="Wrap" Text="First complete a manual sync. Remembering the session is required to resume after restart. Sync uses the confirmed folder, destination, date offsets and privacy settings, and stops on error."/>
+                    <CheckBox x:Name="ResumeSync" Content="Retomar a sincronização autorizada após reiniciar" Unchecked="ResumeSync_Unchecked" IsEnabled="False" Margin="0,6,0,6"/>
+                    <TextBlock TextWrapping="Wrap" Text="Conclua primeiro uma sincronização manual. Para retomar após reiniciar, memorize a sessão. A sincronização usa a pasta, destino, intervalo e privacidade confirmados e para em caso de erro."/>
                 </StackPanel>
             </GroupBox>
-            <GroupBox Header="Sync history" Padding="8" Margin="0,16,0,0">
-                <ListBox x:Name="History" Height="140" AutomationProperties.Name="Sync history"/>
+            <GroupBox Header="Histórico de sincronização" Padding="8" Margin="0,16,0,0">
+                <ListBox x:Name="History" Height="140" AutomationProperties.Name="Histórico de sincronização"/>
             </GroupBox>
                 </StackPanel>
                 </ScrollViewer>

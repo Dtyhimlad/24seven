@@ -24,7 +24,7 @@ internal static class AgendaDates
         allDay ? value.UtcDateTime.Date : value.LocalDateTime;
 
     public static string Label(DateTimeOffset value, bool allDay) =>
-        Display(value, allDay).ToString(allDay ? "d" : "g");
+        Display(value, allDay).ToString(allDay ? "dd/MM/yyyy" : BrandTheme.Use24HourClock ? "dd/MM/yyyy HH:mm" : "dd/MM/yyyy h:mm tt", System.Globalization.CultureInfo.GetCultureInfo("pt-PT"));
 
     public static DateTimeOffset AtLocal(DateTime date, TimeSpan time)
     {

@@ -29,6 +29,7 @@ public partial class MainWindow : Window
         ToDate.SelectedDate = DateTime.Today.AddMonths(6);
         timer.Tick += AutoTick;
         AgendaDate.SelectedDate = DateTime.Today;
+        BuildCalendarBoard();
         agendaTimer.Tick += async (_, _) => { if (!busy && client is not null) await RefreshAgendaAsync(); };
         tray = new TrayIntegration(
             () => Dispatcher.BeginInvoke(new Action(RestoreWindow)),
@@ -62,6 +63,8 @@ public partial class MainWindow : Window
         NewEventButton.IsEnabled = !value && client is not null && agendaCalendars.Any(c => c.Writable);
         UpdateActionButtons();
         AgendaDate.IsEnabled = !value;
+        PreviousPeriod.IsEnabled = TodayPeriod.IsEnabled = NextPeriod.IsEnabled = !value;
+        PeriodGrid.IsEnabled = !value;
         AgendaRange.IsEnabled = !value;
         AgendaFilter.IsEnabled = !value;
         ServerAddress.IsEnabled = !value && client is null;
@@ -367,7 +370,7 @@ public partial class MainWindow : Window
         updatingFilters = true;
         try
         {
-            AgendaFilter.ItemsSource = new[] { new CalendarOption(Guid.Empty, "All calendars", null, null) }.Concat(calendars).ToList();
+            AgendaFilter.ItemsSource = new[] { new CalendarOption(Guid.Empty, "Todos os calendários", null, null) }.Concat(calendars).ToList();
             AgendaFilter.SelectedItem = AgendaFilter.Items.Cast<CalendarOption>().FirstOrDefault(c => c.Id == selectedFilter);
             if (AgendaFilter.SelectedIndex < 0) AgendaFilter.SelectedIndex = 0;
         }
@@ -377,8 +380,13 @@ public partial class MainWindow : Window
     private async Task LoadAgendaAsync()
     {
         if (client is null) return;
-        var date = (AgendaDate.SelectedDate ?? DateTime.Today).Date;
-        var days = AgendaRange.SelectedItem is ComboBoxItem item && int.TryParse(item.Tag?.ToString(), out var n) ? n : 7;
+        // Profile appearance is independent of calendar availability. A transient failure keeps
+        // the current theme and never prevents the calendar from loading.
+        try { BrandTheme.Apply(await client.AppearanceAsync()); ThemeLabel.Text = BrandTheme.CurrentName; }
+        catch { }
+        try { desktopCategories = (await client.CategoriesAsync()).ToDictionary(c => c.Id); }
+        catch { desktopCategories.Clear(); }
+        var (date, days) = VisiblePeriod();
         // The extra UTC day on each side covers all-day rows stored at UTC midnight.
         // Filter using displayed dates afterwards, including appointments spanning the window.
         var from = new DateTimeOffset(DateTime.SpecifyKind(date.AddDays(-1), DateTimeKind.Utc));
@@ -394,12 +402,12 @@ public partial class MainWindow : Window
                 (e.End is { } end ? (e.AllDay ? AgendaDates.Display(end, true) >= date : AgendaDates.Display(end, false) > date || AgendaDates.Display(e.Start, false) >= date)
                     : AgendaDates.Display(e.Start, e.AllDay) >= date))
             .Select(e => new AgendaRow(byId[e.CalendarId].Name, e.Title,
-                AgendaDates.Label(e.Start, e.AllDay) + (e.AllDay ? " · all day" : e.End is { } end ? " – " + AgendaDates.Label(end, false) : ""),
+                AgendaDates.Label(e.Start, e.AllDay) + (e.AllDay ? " · dia inteiro" : e.End is { } end ? " – " + AgendaDates.Label(end, false) : ""),
                 e.Location, e.Description, e.CalendarId, AgendaDates.Display(e.Start, e.AllDay), e))
             .OrderBy(e => e.SortDate).ThenBy(e => e.Title).ToList();
         taskRows = tasks.Where(t => byId.ContainsKey(t.CalendarId))
-            .Select(t => new TaskRow(byId[t.CalendarId].Name, t.Title, t.Due is { } due ? AgendaDates.Label(due, t.DueAllDay) : "No due date",
-                t.Status, t.Notes, t.CalendarId, t)).ToList();
+            .Select(t => new TaskRow(byId[t.CalendarId].Name, t.Title, t.Due is { } due ? AgendaDates.Label(due, t.DueAllDay) : "Sem prazo",
+                t.Status switch { "Completed" => "Concluída", "Cancelled" => "Cancelada", "InProgress" => "Em curso", _ => "Pendente" }, t.Notes, t.CalendarId, t)).ToList();
         SetCalendarOptions(calendars);
         ApplyAgendaFilter();
         if (DesktopReminders.IsChecked == true)
@@ -444,6 +452,8 @@ public partial class MainWindow : Window
     {
         agendaRows = [];
         taskRows = [];
+        desktopCategories.Clear();
+        if (client is null) { BrandTheme.Apply(null); ThemeLabel.Text = BrandTheme.CurrentName; }
         SetCalendarOptions([]);
         ApplyAgendaFilter();
     }
@@ -452,7 +462,10 @@ public partial class MainWindow : Window
     {
         if (Appointments is null || Tasks is null) return;
         var id = (AgendaFilter.SelectedItem as CalendarOption)?.Id ?? Guid.Empty;
-        Appointments.ItemsSource = agendaRows.Where(r => id == Guid.Empty || r.CalendarId == id).ToList();
+        var visible = agendaRows.Where(r => id == Guid.Empty || r.CalendarId == id).ToList();
+        Appointments.ItemsSource = visible;
+        EventCount.Text = $"{visible.Count} evento(s)";
+        BuildCalendarBoard();
         Tasks.ItemsSource = taskRows.Where(r => id == Guid.Empty || r.CalendarId == id).ToList();
         AppointmentDetails.Text = "";
         UpdateActionButtons();
@@ -460,12 +473,12 @@ public partial class MainWindow : Window
 
     private async void AgendaDate_Changed(object sender, SelectionChangedEventArgs e)
     {
-        if (initialized) await RefreshAgendaAsync();
+        if (initialized && !updatingPeriod) { BuildCalendarBoard(); await RefreshAgendaAsync(); }
     }
 
     private async void AgendaRange_Changed(object sender, SelectionChangedEventArgs e)
     {
-        if (initialized) await RefreshAgendaAsync();
+        if (initialized && !updatingPeriod) { BuildCalendarBoard(); await RefreshAgendaAsync(); }
     }
 
     private void AgendaFilter_Changed(object sender, SelectionChangedEventArgs e)
