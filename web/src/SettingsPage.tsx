@@ -166,13 +166,12 @@ function SecuritySection({ onLogout }: { onLogout: () => void }) {
     >
       <h2>Palavra-passe</h2>
       <p className="settings-sub">
-        Changing your password signs out every device, including this one, and any calendar app
-        syncing over CalDAV will need the new password too.
+        Alterar a palavra-passe termina a sessão em todos os dispositivos, incluindo este. As aplicações ligadas por CalDAV também precisarão da nova palavra-passe.
       </p>
 
       {mutation.isSuccess ? (
         <div className="field-stack">
-          <p className="settings-note">Password changed. Sign in again to continue.</p>
+          <p className="settings-note">Palavra-passe alterada. Inicie novamente sessão para continuar.</p>
           <button type="button" className="btn-primary" onClick={onLogout}>
             Iniciar sessão
           </button>
@@ -237,8 +236,8 @@ function SecuritySection({ onLogout }: { onLogout: () => void }) {
 /** The three states of the week-start setting; null follows the browser locale. */
 const WEEK_START_OPTIONS: readonly { label: string; value: WeekStartPref }[] = [
   { label: 'Automatic', value: null },
-  { label: 'Sunday', value: 'sunday' },
-  { label: 'Monday', value: 'monday' },
+  { label: 'Domingo', value: 'sunday' },
+  { label: 'Segunda-feira', value: 'monday' },
 ]
 
 /**
@@ -268,7 +267,7 @@ function NotificationsCard() {
           setNotice('Blocked. Allow notifications for this site in your browser settings.')
           setMode(null)
         } else if (result === 'unsupported') {
-          setNotice("This browser can't show notifications.")
+          setNotice("Este navegador não consegue apresentar notificações.")
           setMode(null)
         } else {
           setMode(result)
@@ -288,8 +287,7 @@ function NotificationsCard() {
     <div className="settings-card">
       <h2>Notificações do navegador</h2>
       <p className="settings-sub">
-        Get reminders as notifications in this browser. Choose “Notification” on an appointment’s
-        reminder to use it — the 24seven app on your phone rings those too, whatever you set here.
+        Receba lembretes como notificações neste navegador. Escolha «Notificação» nos lembretes de um evento. A aplicação móvel também apresenta estes lembretes.
       </p>
       {supported ? (
         <>
@@ -299,20 +297,19 @@ function NotificationsCard() {
           </label>
           {enabled && mode === 'local' && (
             <p className="settings-hint">
-              This browser doesn’t support background push (or it’s turned off), so notifications
-              work while 24seven is open in a tab or installed as an app.
+              Este navegador não suporta notificações em segundo plano (ou estão desativadas). Os lembretes funcionam enquanto o 24seven estiver aberto ou instalado como aplicação.
             </p>
           )}
           {enabled && mode === 'push' && (
-            <p className="settings-hint">Notifications work even when 24seven isn’t open.</p>
+            <p className="settings-hint">As notificações funcionam mesmo quando o 24seven está fechado.</p>
           )}
           {notice && <p className="settings-hint">{notice}</p>}
           {pushPermission() === 'denied' && !notice && (
-            <p className="settings-hint">Notifications are blocked in your browser settings for this site.</p>
+            <p className="settings-hint">As notificações deste site estão bloqueadas nas definições do navegador.</p>
           )}
         </>
       ) : (
-        <p className="settings-hint">This browser doesn’t support notifications (or the site isn’t on a secure origin).</p>
+        <p className="settings-hint">Este navegador não suporta notificações ou o site não utiliza uma ligação segura.</p>
       )}
     </div>
   )
@@ -367,7 +364,7 @@ function GeneralSection() {
     try {
       download(await exportIcs())
     } catch {
-      setDataNotice('Export failed.')
+      setDataNotice('Falha na exportação.')
     }
   }
 
@@ -378,7 +375,7 @@ function GeneralSection() {
       download(await exportIcs(exportSel.length === calendars.length ? undefined : exportSel))
       setExportSel(null)
     } catch {
-      setDataNotice('Export failed.')
+      setDataNotice('Falha na exportação.')
     }
   }
 
@@ -411,9 +408,9 @@ function GeneralSection() {
       await queryClient.invalidateQueries({ queryKey: ['calendars'] })
       await queryClient.invalidateQueries({ queryKey: ['categories'] })
       setPendingImport(null)
-      setDataNotice(`Imported ${result.imported}, skipped ${result.skipped}.`)
+      setDataNotice(`Importados: ${result.imported}; ignorados: ${result.skipped}.`)
     } catch (e) {
-      setDataNotice((e as Error).message || 'Import failed — is it a valid .ics file?')
+      setDataNotice((e as Error).message || 'Falha na importação. Verifique se o ficheiro .ics é válido.')
     }
   }
 
@@ -432,7 +429,7 @@ function GeneralSection() {
     <>
     <div className="settings-card">
       <h2>Fotografia de perfil</h2>
-      <p className="settings-sub">Add a user icon shown next to your account.</p>
+      <p className="settings-sub">Adicione uma fotografia apresentada junto à sua conta.</p>
 
       <div className="avatar-edit">
         <div className="avatar-with-badge">
@@ -465,7 +462,7 @@ function GeneralSection() {
               </button>
             )}
           </div>
-          <p className="field-hint">PNG, JPEG, WEBP, or GIF — up to 3 MB.</p>
+          <p className="field-hint">PNG, JPEG, WEBP ou GIF — até 3 MB.</p>
           {error && <p className="error">{error}</p>}
         </div>
       </div>
@@ -484,7 +481,7 @@ function GeneralSection() {
 
     <div className="settings-card">
       <h2>Apresentação</h2>
-      <p className="settings-sub">How dates and times are shown across the app — the calendar, agenda, search, and header clock.</p>
+      <p className="settings-sub">Formato das datas e horas no calendário, agenda, pesquisa e relógio do cabeçalho.</p>
       <label className="toggle">
         <input type="checkbox" checked={!hour12} onChange={(e) => setHour12(!e.target.checked)} />
         <span>24-hour time (13:00 instead of 1:00 PM)</span>
@@ -507,8 +504,8 @@ function GeneralSection() {
       </div>
       <p className="settings-hint">
         {weekStart === null
-          ? `Following your browser — currently ${firstDay === 0 ? 'Sunday' : 'Monday'}.`
-          : 'Applies to the calendar grid and the date picker.'}
+          ? `Segue o navegador — atualmente ${firstDay === 0 ? 'Domingo' : 'Segunda-feira'}.`
+          : 'Aplica-se à grelha do calendário e ao seletor de datas.'}
       </p>
     </div>
 
@@ -516,19 +513,19 @@ function GeneralSection() {
 
     <div className="settings-card">
       <h2>Importar e exportar</h2>
-      <p className="settings-sub">Move your appointments and tasks in and out as standard iCalendar (.ics).</p>
+      <p className="settings-sub">Importe e exporte eventos e tarefas no formato iCalendar (.ics).</p>
       <div className="data-actions">
         <button type="button" className="btn-ghost" onClick={handleExport}>
-          Export .ics
+          Exportar .ics
         </button>
         <button type="button" className="btn-ghost" onClick={handleImport}>
-          Import .ics
+          Importar .ics
         </button>
       </div>
 
       {exportSel && (
         <div className="io-panel">
-          <span className="io-panel-label">Which calendars go into the file?</span>
+          <span className="io-panel-label">Que calendários pretende incluir no ficheiro?</span>
           <div className="io-cals">
             {calendars.filter((c) => !c.accessRole || c.accessRole === 'owner').map((c) => {
               const on = exportSel.includes(c.id)
@@ -549,7 +546,7 @@ function GeneralSection() {
           </div>
           <div className="io-actions">
             <button type="button" className="btn-primary" onClick={doExport} disabled={exportSel.length === 0}>
-              Download .ics
+              Descarregar .ics
             </button>
             <button type="button" className="btn-ghost" onClick={() => setExportSel(null)}>
               Cancelar
@@ -560,7 +557,7 @@ function GeneralSection() {
 
       {pendingImport && (
         <div className="io-panel">
-          <span className="io-panel-label">Import “{pendingImport.name}” into</span>
+          <span className="io-panel-label">Importar «{pendingImport.name}» para</span>
           <div className="io-import-grid">
             <div className="field">
               <label htmlFor="io-target">Calendário</label>
@@ -598,13 +595,13 @@ function GeneralSection() {
             )}
           </div>
           {importTarget === 'new' ? (
-            <p className="field-hint">Imported appointments without a category of their own take this one.</p>
+            <p className="field-hint">Os eventos importados sem categoria recebem esta categoria.</p>
           ) : (
             (() => {
               const target = calendars.find((c) => c.id === importTarget)
               const inherited = categories.find((c) => c.id === target?.defaultCategoryId)
               return inherited ? (
-                <p className="field-hint">Appointments without a category of their own will show as “{inherited.name}”.</p>
+                <p className="field-hint">Os eventos sem categoria serão apresentados como «{inherited.name}».</p>
               ) : null
             })()
           )}
@@ -695,9 +692,7 @@ function CalendarsSection() {
     <div className="settings-card">
       <h2>Calendários</h2>
       <p className="settings-sub">
-        Split your schedule into separate calendars — say, Personal and Work — and toggle them from the
-        heading above the calendar. Each one syncs as its own calendar over CalDAV. Give a calendar a
-        category and every appointment in it without one of its own takes that color; give it default
+        Organize a agenda em calendários separados, por exemplo, Pessoal e Trabalho. Cada calendário é sincronizado separadamente por CalDAV. A categoria predefinida atribui a sua cor aos eventos sem categoria; os
         reminders and every new timed appointment in it starts with them. Subscribe to a calendar
         someone publishes — holidays, a team's schedule — and it stays up to date, read-only.
       </p>
@@ -827,7 +822,7 @@ function SubscribeForm({ onDone }: { onDone: () => void }) {
         value={url}
         autoFocus
         inputMode="url"
-        placeholder="https://… or webcal://… (.ics)"
+        placeholder="https://… ou webcal://… (.ics)"
         aria-label="Endereço do calendário"
         maxLength={2000}
         onChange={(e) => setUrl(e.target.value)}
@@ -851,8 +846,7 @@ function SubscribeForm({ onDone }: { onDone: () => void }) {
       </span>
       {error && <p className="error">{error}</p>}
       <p className="field-hint">
-        The address of a published calendar (.ics), e.g. a holiday calendar or the “secret address” Google
-        Calendar shows. It stays read-only here and refreshes on its own.
+        Endereço de um calendário publicado (.ics), por exemplo, feriados ou o endereço privado do Google Calendar. É apenas de leitura e atualiza-se automaticamente.
       </p>
     </form>
   )
@@ -922,7 +916,7 @@ function CalendarRow({
             value={name}
             autoFocus
             maxLength={200}
-            aria-label={`Rename ${calendar.name}`}
+            aria-label={`Alterar nome de ${calendar.name}`}
             onChange={(e) => setName(e.target.value)}
             onBlur={commit}
             onKeyDown={(e) => {
@@ -942,7 +936,7 @@ function CalendarRow({
           onChange={onCategory}
           suggestedName={calendar.name}
           emptyLabel="Sem categoria predefinida"
-          ariaLabel={`Default category for ${calendar.name}`}
+          ariaLabel={`Categoria predefinida de ${calendar.name}`}
         />
         {sub ? (
           <span className="cal-sub">
@@ -953,13 +947,13 @@ function CalendarRow({
               {sub.lastError
                 ? sub.lastError
                 : sub.lastFetched
-                  ? `Updated ${formatRelative(new Date(sub.lastFetched))}`
+                  ? `Atualizado ${formatRelative(new Date(sub.lastFetched))}`
                   : 'Ainda não sincronizado'}
             </span>
             <span className="cal-sub-actions">
               <select
                 className="form-select"
-                aria-label={`How often ${calendar.name} refreshes`}
+                aria-label={`Intervalo de atualização de ${calendar.name}`}
                 value={Number(sub.refreshMinutes)}
                 onChange={(e) => onInterval(Number(e.target.value))}
               >
@@ -984,7 +978,7 @@ function CalendarRow({
 
       <span className="cal-item-actions">
         {!editing && (
-          <button type="button" className="cal-item-action" onClick={() => setEditing(true)} aria-label={`Rename ${calendar.name}`} title="Alterar nome">
+          <button type="button" className="cal-item-action" onClick={() => setEditing(true)} aria-label={`Alterar nome de ${calendar.name}`} title="Alterar nome">
             ✎
           </button>
         )}
@@ -993,8 +987,8 @@ function CalendarRow({
           className="cal-item-action danger"
           onClick={onDelete}
           disabled={!canDelete}
-          aria-label={`Delete ${calendar.name}`}
-          title={canDelete ? (sub ? 'Unsubscribe' : 'Delete') : "You can't delete your last calendar."}
+          aria-label={`Eliminar ${calendar.name}`}
+          title={canDelete ? (sub ? 'Cancelar subscrição' : 'Eliminar') : "Não pode eliminar o último calendário."}
         >
           ✕
         </button>
@@ -1014,7 +1008,7 @@ function AppearanceCard() {
   return (
     <div className="settings-card">
       <h2>Aspeto</h2>
-      <p className="settings-sub">Pick a theme, then make it yours with your own main colors. Changes apply right away and follow you to your other devices.</p>
+      <p className="settings-sub">Escolha um tema e personalize as cores. As alterações são aplicadas de imediato e sincronizadas com os restantes dispositivos.</p>
 
       <div className="theme-grid" role="radiogroup" aria-label="Tema">
         {THEMES.map((t) => {
@@ -1049,15 +1043,15 @@ function AppearanceCard() {
       </div>
 
       <ColorChoice
-        label="Accent"
+        label="Cor principal"
         hint="Buttons, links, focus and today."
         value={appearance.accent}
         themeColor={theme.accent}
         onChange={(accent) => setAppearance({ ...appearance, accent })}
       />
       <ColorChoice
-        label="Highlight"
-        hint="The current-time line, selections and the far end of the gradient."
+        label="Cor de destaque"
+        hint="Linha da hora atual, seleções e cor final do gradiente."
         value={appearance.highlight}
         themeColor={theme.highlight}
         onChange={(highlight) => setAppearance({ ...appearance, highlight })}
@@ -1102,10 +1096,10 @@ function ColorChoice({
           aria-checked={value === null}
           className={'swatch swatch-theme' + (value === null ? ' active' : '')}
           style={{ ['--sw']: themeColor } as React.CSSProperties}
-          title="The theme's own"
+          title="Cor original do tema"
           onClick={() => onChange(null)}
         >
-          <span className="sr-only">The theme&rsquo;s own</span>
+          <span className="sr-only">Cor original do tema</span>
         </button>
         <span className="swatch-sep" aria-hidden="true" />
         {COLOR_PRESETS.map((c) => (
@@ -1123,7 +1117,7 @@ function ColorChoice({
           </button>
         ))}
         <label className={'swatch swatch-custom' + (custom ? ' active' : '')} style={{ ['--sw']: current } as React.CSSProperties} title="Qualquer cor">
-          <span className="sr-only">Any {label.toLowerCase()} color</span>
+          <span className="sr-only">Qualquer cor de {label.toLowerCase()}</span>
           <input type="color" value={current} onChange={(e) => onChange(e.target.value.toLowerCase())} />
         </label>
       </div>
@@ -1140,10 +1134,10 @@ function DefaultRemindersEditor({ calendar, onChange }: { calendar: CalendarDto;
   const update = (i: number, patch: Partial<ReminderDefault>) =>
     onChange(reminders.map((r, idx) => (idx === i ? { ...r, ...patch } : r)))
   return (
-    <span className="form-chips cal-reminders" role="group" aria-label={`Default reminders for ${calendar.name}`}>
+    <span className="form-chips cal-reminders" role="group" aria-label={`Lembretes predefinidos de ${calendar.name}`}>
       {reminders.map((r, i) => (
         <span className="reminder-chip" key={`${r.minutesBefore}:${r.channel}`}>
-          <select value={r.minutesBefore} aria-label="When" onChange={(e) => update(i, { minutesBefore: Number(e.target.value) })}>
+          <select value={r.minutesBefore} aria-label="Quando" onChange={(e) => update(i, { minutesBefore: Number(e.target.value) })}>
             {!REMINDER_OFFSETS.some((p) => p.value === r.minutesBefore) && (
               <option value={r.minutesBefore}>{r.minutesBefore} min before</option>
             )}
@@ -1152,9 +1146,9 @@ function DefaultRemindersEditor({ calendar, onChange }: { calendar: CalendarDto;
             ))}
           </select>
           <span aria-hidden="true">·</span>
-          <select value={r.channel} aria-label="Delivery" title="Notification: rings in this browser and in the 24seven app on your phone. Email: sent by the server." onChange={(e) => update(i, { channel: e.target.value })}>
+          <select value={r.channel} aria-label="Envio" title="Notificação: neste navegador e na aplicação móvel. Email: enviado pelo servidor." onChange={(e) => update(i, { channel: e.target.value })}>
             <option value="Email">Email</option>
-            <option value="WebPush">Notification</option>
+            <option value="WebPush">Notificação</option>
           </select>
           <button type="button" className="reminder-chip-remove" aria-label="Remover lembrete predefinido" onClick={() => onChange(reminders.filter((_, idx) => idx !== i))}>
             ✕
@@ -1211,17 +1205,16 @@ function CategoriesSection() {
   const [confirmDelete, setConfirmDelete] = useState<CategoryDto | null>(null)
   const confirmMessage = (c: CategoryDto) => {
     const count = Number(c.eventCount)
-    if (count === 0) return `Delete the category "${c.name}"?`
-    const events = count === 1 ? 'Its 1 appointment' : `Its ${count} appointments`
-    return `Delete the category "${c.name}"? ${events} will be kept — they just lose the category and show the default color.`
+    if (count === 0) return `Eliminar a categoria «${c.name}»?`
+    const events = count === 1 ? 'O seu evento' : `Os seus ${count} eventos`
+    return `Eliminar a categoria «${c.name}»? ${events} serão mantidos, sem categoria e com a cor predefinida.`
   }
 
   return (
     <div className="settings-card">
       <h2>Categorias</h2>
       <p className="settings-sub">
-        Categories are named colors for your appointments — Work, Family, Sports… Recolor one here and
-        every appointment in it follows. They sync to your phone via the iCalendar CATEGORIES property.
+        As categorias identificam os eventos por cor, por exemplo, Trabalho, Família ou Desporto. Alterar a cor afeta todos os eventos da categoria. As categorias são sincronizadas através da propriedade CATEGORIES do iCalendar.
       </p>
 
       <ul className="cal-list">
@@ -1322,7 +1315,7 @@ function CategoryRow({
       <label
         className="category-dot-pick"
         style={{ ['--sw']: category.color } as React.CSSProperties}
-        title={`Recolor ${category.name}`}
+        title={`Alterar cor de ${category.name}`}
       >
         <input
           type="color"
@@ -1339,7 +1332,7 @@ function CategoryRow({
             value={name}
             autoFocus
             maxLength={100}
-            aria-label={`Rename ${category.name}`}
+            aria-label={`Alterar nome de ${category.name}`}
             onChange={(e) => setName(e.target.value)}
             onBlur={commit}
             onKeyDown={(e) => {
@@ -1358,7 +1351,7 @@ function CategoryRow({
 
       <span className="cal-item-actions">
         {!editing && (
-          <button type="button" className="cal-item-action" onClick={() => setEditing(true)} aria-label={`Rename ${category.name}`} title="Alterar nome">
+          <button type="button" className="cal-item-action" onClick={() => setEditing(true)} aria-label={`Alterar nome de ${category.name}`} title="Alterar nome">
             ✎
           </button>
         )}
@@ -1366,7 +1359,7 @@ function CategoryRow({
           type="button"
           className="cal-item-action danger"
           onClick={onDelete}
-          aria-label={`Delete ${category.name}`}
+          aria-label={`Eliminar ${category.name}`}
           title="Eliminar"
         >
           ✕
@@ -1423,7 +1416,7 @@ function EmailSection() {
   })
   const testMut = useMutation({
     mutationFn: testMailAccount,
-    onSuccess: (r) => setNotice(r.ok ? { ok: true, text: 'Connection works.' } : { ok: false, text: r.error ?? 'Connection failed.' }),
+    onSuccess: (r) => setNotice(r.ok ? { ok: true, text: 'Ligação estabelecida.' } : { ok: false, text: r.error ?? 'Falha na ligação.' }),
     onError: (e) => setNotice({ ok: false, text: (e as Error).message }),
   })
   const deleteMut = useMutation({
@@ -1457,8 +1450,7 @@ function EmailSection() {
     <form className="settings-card" onSubmit={submit}>
       <h2>Conta de email</h2>
       <p className="settings-sub">
-        Connect your own email address to send appointment invitations to guests — replies go straight to
-        your inbox. Your password is stored encrypted on your server and never shown again.
+        Ligue a sua conta de email para enviar convites. As respostas chegam à sua caixa de entrada. A palavra-passe é guardada de forma cifrada no servidor e não volta a ser apresentada.
       </p>
 
       <div className="mail-group">
@@ -1470,7 +1462,7 @@ function EmailSection() {
         <div className="field-row">
           <div className="field">
             <label htmlFor="ma-username">Nome de utilizador</label>
-            <input id="ma-username" value={username} placeholder="usually the address itself" onChange={(e) => setUsername(e.target.value)} />
+            <input id="ma-username" value={username} placeholder="normalmente o próprio endereço" onChange={(e) => setUsername(e.target.value)} />
           </div>
           <div className="field">
             <label htmlFor="ma-password">Palavra-passe</label>
@@ -1478,17 +1470,17 @@ function EmailSection() {
               id="ma-password"
               type="password"
               value={password}
-              placeholder={account?.hasPassword ? '•••••••• (unchanged)' : 'Mailbox or app password'}
+              placeholder={account?.hasPassword ? '•••••••• (inalterada)' : 'Palavra-passe da conta ou da aplicação'}
               autoComplete="new-password"
               onChange={(e) => setPassword(e.target.value)}
             />
           </div>
         </div>
         <p className="field-hint">
-          For Gmail and most big providers you'll need an app password (requires two-factor auth).
+          No Gmail e em muitos fornecedores é necessária uma palavra-passe de aplicação (requer autenticação de dois fatores).
         </p>
         <div className="field">
-          <label htmlFor="ma-from">Reminder “From” address <span className="field-optional">opcional</span></label>
+          <label htmlFor="ma-from">Endereço de envio dos lembretes <span className="field-optional">opcional</span></label>
           <input
             id="ma-from"
             type="text"
@@ -1497,15 +1489,13 @@ function EmailSection() {
             onChange={(e) => setFromAddress(e.target.value)}
           />
           <p className="field-hint">
-            Shown as the sender on reminder (and, later, password-reset) emails — handy for a
-            no-reply address. Leave blank to use your email address. Invitations always send from
-            your real address. Note: some providers reject a “From” that isn’t your account.
+            Remetente dos lembretes por email e, futuramente, da recuperação de palavra-passe. Deixe vazio para usar o seu endereço. Os convites usam sempre o seu endereço real. Alguns fornecedores não aceitam remetentes diferentes da conta.
           </p>
         </div>
       </div>
 
       <div className="mail-group">
-        <span className="eyebrow">Outgoing · SMTP</span>
+        <span className="eyebrow">Envio · SMTP</span>
         <div className="mail-server-row">
           <div className="field">
             <label htmlFor="ma-smtp-host">Servidor</label>
@@ -1518,16 +1508,16 @@ function EmailSection() {
         </div>
         <label className="toggle">
           <input type="checkbox" checked={smtpUseSsl} onChange={(e) => setSmtpUseSsl(e.target.checked)} />
-          <span>Implicit TLS (port 465) — off means STARTTLS (port 587)</span>
+          <span>TLS implícito (porta 465) — desativado utiliza STARTTLS (porta 587)</span>
         </label>
       </div>
 
       <div className="mail-group">
-        <span className="eyebrow">Incoming · IMAP</span>
+        <span className="eyebrow">Receção · IMAP</span>
         <div className="mail-server-row">
           <div className="field">
             <label htmlFor="ma-imap-host">Servidor</label>
-            <input id="ma-imap-host" value={imapHost} placeholder="imap.example.com — optional" onChange={(e) => setImapHost(e.target.value)} />
+            <input id="ma-imap-host" value={imapHost} placeholder="imap.example.com — opcional" onChange={(e) => setImapHost(e.target.value)} />
           </div>
           <div className="field">
             <label htmlFor="ma-imap-port">Porta</label>
@@ -1536,10 +1526,10 @@ function EmailSection() {
         </div>
         <label className="toggle">
           <input type="checkbox" checked={imapUseSsl} onChange={(e) => setImapUseSsl(e.target.checked)} />
-          <span>IMAP over TLS (port 993)</span>
+          <span>IMAP sobre TLS (porta 993)</span>
         </label>
         <div className="field mail-scan-field">
-          <label htmlFor="ma-scan">Check for replies every</label>
+          <label htmlFor="ma-scan">Verificar respostas a cada</label>
           <div className="mail-scan-input">
             <input
               id="ma-scan"
@@ -1553,8 +1543,7 @@ function EmailSection() {
           </div>
         </div>
         <p className="field-hint">
-          When IMAP is set, your inbox is scanned on this interval for guests' Accept/Decline replies, and
-          their status updates on the event automatically. Messages are only read, never changed or deleted.
+          Quando o IMAP está configurado, a caixa de entrada é consultada neste intervalo para detetar respostas dos convidados e atualizar o evento. As mensagens são apenas lidas, nunca alteradas ou eliminadas.
         </p>
       </div>
 
@@ -1601,7 +1590,7 @@ function SyncSection() {
       <span className="settings-row-label">{label}</span>
       <span className="settings-row-value sync-value">{value}</span>
       <button type="button" className="link-btn" onClick={() => copy(label, value)}>
-        {copied === label ? 'Copied ✓' : 'Copy'}
+        {copied === label ? 'Copiado ✓' : 'Copiar'}
       </button>
     </div>
   )
@@ -1611,12 +1600,11 @@ function SyncSection() {
       <div className="settings-card">
         <h2>Sincronizar o calendário</h2>
         <p className="settings-sub">
-          24seven speaks <strong>CalDAV</strong>, an open standard — any app or device that supports CalDAV
-          can sync your calendar two-way. Events created or edited on either side show up on the other.
+          O 24seven utiliza <strong>CalDAV</strong>, um protocolo aberto para sincronizar calendários. As alterações em calendários próprios são sincronizadas nos dois sentidos; os calendários partilhados podem ter acesso limitado.
         </p>
 
         <div className="settings-rows">
-          {row('Server URL', davUrl)}
+          {row('Endereço do servidor', davUrl)}
           {profile?.email && row('Username', profile.email)}
           <div className="settings-row">
             <span className="settings-row-label">Palavra-passe</span>
@@ -1628,18 +1616,16 @@ function SyncSection() {
       <div className="settings-card">
         <h2>Ligar um cliente CalDAV</h2>
         <ol className="sync-steps">
-          <li>In your calendar app (or a dedicated sync app), add a new <strong>CalDAV account</strong>.</li>
+          <li>Na sua aplicação de calendário (ou de sincronização), adicione uma <strong>conta CalDAV</strong>.</li>
           <li>
-            Enter the server URL and username from above — many clients can also auto-discover the server
-            from just the hostname.
+            Introduza o endereço do servidor e o nome de utilizador acima. Alguns clientes detetam o servidor automaticamente pelo nome do domínio.
           </li>
-          <li>Enter your 24seven password.</li>
-          <li>Enable the <strong>Personal</strong> calendar and grant calendar permissions if asked.</li>
-          <li>Done — your events appear in the client, and edits sync back here.</li>
+          <li>Introduza a palavra-passe do 24seven.</li>
+          <li>Ative o calendário pretendido e conceda as permissões solicitadas.</li>
+          <li>Os eventos aparecem no cliente. As alterações autorizadas são sincronizadas com o servidor.</li>
         </ol>
         <p className="field-hint">
-          Note: if this page is served over plain HTTP, clients will warn that the password travels
-          unencrypted — put the server behind HTTPS for anything beyond your own LAN.
+          Nota: em HTTP, a palavra-passe pode circular sem cifragem. Configure HTTPS para o acesso fora da rede local.
         </p>
       </div>
     </>

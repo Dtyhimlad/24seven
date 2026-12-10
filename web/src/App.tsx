@@ -331,7 +331,7 @@ function AuthGate({ onAuthenticated }: { onAuthenticated: (t: AuthTokens) => voi
         const { data, error } = await api.POST('/api/auth/login', { body })
         if (error || !data) {
           throw new SignInError(
-            extractError(error) ?? 'Something went wrong. Try again.',
+            extractError(error) ?? 'Ocorreu um erro. Tente novamente.',
             !!(error as { activationRequired?: unknown } | undefined)?.activationRequired,
           )
         }
@@ -339,7 +339,7 @@ function AuthGate({ onAuthenticated }: { onAuthenticated: (t: AuthTokens) => voi
       }
       const { data, error, response } = await api.POST('/api/auth/register', { body })
       if (error || !data) {
-        throw new SignInError(extractError(error) ?? 'Something went wrong. Try again.')
+        throw new SignInError(extractError(error) ?? 'Ocorreu um erro. Tente novamente.')
       }
       // 202: the account exists but waits for activation; only the server's first account signs in at once.
       if (response.status === 202) return { activation: (data as { activation?: string }).activation ?? 'admin' }
@@ -535,11 +535,11 @@ function ActivationPending({ email, byEmail, onBack }: { email: string; byEmail:
         <div className="form">
           {byEmail ? (
             <p>
-              We sent an activation link to <b>{email}</b>. Open it to activate your account, then sign in.
+              Enviámos uma ligação de ativação para <b>{email}</b>. Abra-a para ativar a conta e inicie sessão.
             </p>
           ) : (
             <p>
-              Your account <b>{email}</b> is created. The server's admin needs to activate it before you can sign in.
+              A conta <b>{email}</b> foi criada. O administrador do servidor precisa de a ativar antes de poder iniciar sessão.
             </p>
           )}
           {byEmail && <ResendActivationButton email={email} />}
@@ -609,12 +609,10 @@ function ForgotPasswordForm({ onBack }: { onBack: () => void }) {
         {mutation.isSuccess ? (
           <div className="form">
             <p className="auth-note">
-              If an account exists for <strong>{email}</strong>, a reset link is on its way. The link
-              works once and expires in two hours.
+              Se existir uma conta para <strong>{email}</strong>, será enviada uma ligação de recuperação válida uma vez durante duas horas.
             </p>
             <p className="field-hint">
-              No email arriving? Reset mail is sent through the mail account connected in Settings →
-              Email. Without one, the server writes the link to its log instead — check
+              Não recebeu email? A recuperação usa a conta ligada em Definições → Email. Sem uma conta configurada, o servidor escreve a ligação no registo. Consulte
               <code> docker logs</code>.
             </p>
             <button type="button" className="btn-primary" onClick={onBack}>
@@ -693,8 +691,7 @@ function ResetPasswordForm({
         {mutation.isSuccess ? (
           <div className="form">
             <p className="auth-note">
-              Your password has been changed, and every existing session was signed out. Sign in with
-              the new one.
+              A palavra-passe foi alterada e todas as sessões foram terminadas. Inicie sessão com a nova palavra-passe.
             </p>
             <button type="button" className="btn-primary" onClick={onDone}>
               Iniciar sessão

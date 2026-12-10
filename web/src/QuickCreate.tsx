@@ -288,7 +288,7 @@ export default function QuickCreate({
                 ))}
                 <div className="form-menu-sep" />
                 <button type="button" className="form-menu-item" onClick={() => onMore({ ...draft, customRepeat: true })}>
-                  Custom…
+                  Personalizado…
                 </button>
               </div>
             )}
@@ -308,7 +308,7 @@ export default function QuickCreate({
             <CategoryPicker
               value={draft.categoryId}
               onChange={(categoryId) => set({ categoryId })}
-              emptyLabel={inheritedCategory ? `From calendar · ${inheritedCategory.name}` : 'Sem categoria'}
+              emptyLabel={inheritedCategory ? `Do calendário · ${inheritedCategory.name}` : 'Sem categoria'}
               emptyColor={inheritedCategory?.color}
               ariaLabel="Category"
             />
@@ -325,7 +325,7 @@ export default function QuickCreate({
                   type="button"
                   className="guest-chip-remove"
                   onClick={() => set({ attendees: draft.attendees.filter((x) => x.email !== a.email) })}
-                  aria-label={`Remove ${a.email}`}
+                  aria-label={`Remover ${a.email}`}
                 >
                   ✕
                 </button>
@@ -373,7 +373,7 @@ export default function QuickCreate({
           <FormIcon name="bell" />
           <span className="form-row-body form-note">
             {draft.reminders.length === 0
-              ? 'No reminders'
+              ? 'Sem lembretes'
               : `${draft.reminders.map(describeReminder).join(', ')}${calendar ? ` · from the ${calendar.name} calendar` : ''}`}
           </span>
         </div>

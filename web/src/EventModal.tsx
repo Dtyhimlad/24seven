@@ -64,10 +64,10 @@ const isPreset = (rule: string) => repeatPresets(new Date()).some((r) => r.rule 
 
 /** Friendly labels for RSVP / invitation statuses. */
 const RSVP_LABEL: Record<string, string> = {
-  Accepted: 'Accept',
-  Tentative: 'Maybe',
-  Declined: 'Decline',
-  NeedsAction: 'Pending',
+  Accepted: 'Aceitar',
+  Tentative: 'Talvez',
+  Declined: 'Recusar',
+  NeedsAction: 'Pendente',
 }
 
 /** Uncategorized events render in this neutral default. */
@@ -179,14 +179,14 @@ export default function EventModal({
       if (result === 'denied' || result === 'unsupported') {
         setPushHint(
           result === 'denied'
-            ? 'Notifications are blocked in this browser (enable them in its settings to get them here). The 24seven app on your phone still rings.'
-            : "This browser can't show notifications. The 24seven app on your phone still rings.",
+            ? 'As notificações estão bloqueadas neste navegador. Ative-as nas definições. A aplicação móvel continua a receber lembretes.'
+            : "Este navegador não suporta notificações. A aplicação móvel continua a receber lembretes.",
         )
       } else if (result === 'local') {
         // In local mode this browser only shows notifications while 24seven is open, so start
         // the poller now and say so.
         startLocalReminderPoller()
-        setPushHint('This browser will show reminders while 24seven is open in a tab or installed as an app.')
+        setPushHint('Este navegador apresenta lembretes enquanto o 24seven estiver aberto ou instalado como aplicação.')
       } else {
         setPushHint(null)
       }
@@ -312,7 +312,7 @@ export default function EventModal({
 
         {readOnly && (
           <p className="field-hint readonly-note">
-            You can view this appointment, but you do not have permission to change it.
+            Pode consultar este evento, mas não tem permissão para o alterar.
           </p>
         )}
         <fieldset className="form-fieldset" disabled={readOnly}>
@@ -320,12 +320,12 @@ export default function EventModal({
           <div className="invite-banner">
             <div className="invite-banner-text">
               <span className="invite-from">
-                Invitation{draft.organizerEmail ? <> de <strong>{draft.organizerEmail}</strong></> : null}
+                Convite{draft.organizerEmail ? <> de <strong>{draft.organizerEmail}</strong></> : null}
               </span>
               <span className="invite-current">
                 {draft.invitationStatus === 'NeedsAction'
                   ? 'A aguardar a sua resposta'
-                  : `You responded: ${draft.invitationStatus}`}
+                  : `Resposta: ${({ Accepted: 'Aceite', Tentative: 'Talvez', Declined: 'Recusado', NeedsAction: 'Pendente' } as Record<string, string>)[draft.invitationStatus ?? ''] ?? draft.invitationStatus}`}
               </span>
             </div>
             <div className="invite-actions">
@@ -386,8 +386,8 @@ export default function EventModal({
         {occurrenceOnly ? (
           <p className="field-hint form-indent">
             {draft.isOverride
-              ? 'This occurrence has its own changes. Saving updates only this one.'
-              : 'Saving changes only this occurrence; the rest of the series stays as it is.'}
+              ? 'Esta ocorrência tem alterações próprias. Ao guardar, apenas esta é atualizada.'
+              : 'Ao guardar, apenas esta ocorrência é alterada; a restante série mantém-se.'}
           </p>
         ) : (
           <div className="form-row form-row-top">
@@ -419,15 +419,13 @@ export default function EventModal({
               )}
               {draft.scope === 'following' ? (
                 <p className="field-hint">
-                  Saving changes this occurrence and every later one — they become a series of their
-                  own. Earlier occurrences stay as they are.
+                  Ao guardar, esta ocorrência e as seguintes tornam-se uma série separada. As anteriores mantêm-se.
                 </p>
               ) : (
                 isEdit &&
                 recurrence !== '' && (
                   <p className="field-hint">
-                    Saving updates the whole series. Occurrences edited on their own keep their changes,
-                    unless the repeat rule or the start changes.
+                    Ao guardar, toda a série é atualizada. As ocorrências editadas individualmente mantêm as alterações, exceto se alterar a regra de repetição ou o início.
                   </p>
                 )
               )}
@@ -450,7 +448,7 @@ export default function EventModal({
             <CategoryPicker
               value={categoryId}
               onChange={setCategoryId}
-              emptyLabel={inherited ? `From calendar · ${inherited.name}` : 'Sem categoria'}
+              emptyLabel={inherited ? `Do calendário · ${inherited.name}` : 'Sem categoria'}
               emptyColor={inherited?.color}
               ariaLabel="Category"
             />
@@ -478,7 +476,7 @@ export default function EventModal({
                     ))}
                   </select>
                   <span aria-hidden="true">·</span>
-                  <select value={r.channel} onChange={(e) => setReminderChannel(i, e.target.value)} aria-label="Envio" title="Notification: rings in this browser and in the 24seven app on your phone. Email: sent by the server.">
+                  <select value={r.channel} onChange={(e) => setReminderChannel(i, e.target.value)} aria-label="Envio" title="Notificação: neste navegador e na aplicação móvel. Email: enviado pelo servidor.">
                     <option value="Email">Email</option>
                     <option value="WebPush">Notificação</option>
                   </select>
@@ -507,7 +505,7 @@ export default function EventModal({
                     <span className="guest-chip" key={a.email} title={a.status && a.status !== 'NeedsAction' ? a.status : 'A aguardar resposta'}>
                       {s && <span className={'guest-chip-status' + s.cls}>{s.mark}</span>}
                       {a.email}
-                      <button type="button" className="guest-chip-remove" onClick={() => removeGuest(a.email)} aria-label={`Remove ${a.email}`}>
+                      <button type="button" className="guest-chip-remove" onClick={() => removeGuest(a.email)} aria-label={`Remover ${a.email}`}>
                         ✕
                       </button>
                     </span>
@@ -525,8 +523,7 @@ export default function EventModal({
               </div>
               {attendees.length > 0 && mailAccount === null && (
                 <p className="field-hint">
-                  Guests are saved, but invitations aren't sent yet — connect an email account in
-                  Settings → Email first.
+                  Os convidados são guardados, mas os convites ainda não são enviados. Ligue uma conta em Definições → Email.
                 </p>
               )}
             </div>

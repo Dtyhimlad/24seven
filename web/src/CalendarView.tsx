@@ -204,13 +204,13 @@ export default function CalendarView({
   visibleCalendarIds?: string[] | null
   /** Called when the user toggles calendar visibility in the toolbar picker. */
   onChangeVisible?: (ids: string[] | null) => void
-  /** Opens Settings → Calendars ("Manage calendars…"). */
+  /** Opens Settings → Calendars ("Gerir calendários…"). */
   onManage?: () => void
   /** Categories to show; null/undefined = all (incl. uncategorized, see UNCATEGORIZED). */
   visibleCategoryIds?: string[] | null
   /** Called when the user toggles category visibility in the toolbar picker. */
   onChangeVisibleCategories?: (ids: string[] | null) => void
-  /** Opens Settings → Categories ("Manage categories…"). */
+  /** Opens Settings → Categories ("Gerir categorias…"). */
   onManageCategories?: () => void
 }) {
   const queryClient = useQueryClient()
@@ -308,7 +308,7 @@ export default function CalendarView({
     calendars.length <= 1
       ? (calendars[0]?.name ?? 'Calendars')
       : shownCount === calendars.length
-        ? 'All calendars ▾'
+        ? 'Todos os calendários ▾'
         : shownCount === 1
           ? `${calendars.find((c) => isCalVisible(c.id))?.name} ▾`
           : `${shownCount} of ${calendars.length} ▾`
@@ -330,9 +330,9 @@ export default function CalendarView({
   const shownCatCount = allCatIds.filter(isCatVisible).length
   const catPickerLabel =
     categories.length === 0
-      ? 'Categories ▾'
+      ? 'Categorias ▾'
       : shownCatCount === allCatIds.length
-        ? 'All categories ▾'
+        ? 'Todas as categorias ▾'
         : shownCatCount === 1
           ? `${categories.find((c) => isCatVisible(c.id))?.name ?? 'Uncategorized'} ▾`
           : `${shownCatCount} of ${allCatIds.length} ▾`
@@ -663,7 +663,7 @@ export default function CalendarView({
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['events'] })
   // A failed save used to vanish without a word; the server's reason (an unparseable repeat
   // rule, an end before the start) now reaches the user.
-  const failed = (e: Error) => showToast(e.message || 'That didn’t work')
+  const failed = (e: Error) => showToast(e.message || 'Não foi possível concluir a operação')
   const createMut = useMutation({ mutationFn: createEvent, onSuccess: invalidate, onError: failed })
   const updateMut = useMutation({
     mutationFn: (v: { id: string; body: SaveEventRequest }) => updateEvent(v.id, v.body),
@@ -956,7 +956,7 @@ export default function CalendarView({
       // phones and guests), and putting the halves together again isn't something to guess at.
       followingMut.mutate(
         { seriesId: d.seriesId, occurrence: d.occurrence, body },
-        { onSuccess: () => showToast(`Changed “${label}” from this occurrence on`) },
+        { onSuccess: () => showToast(`«${label}» alterado a partir desta ocorrência`) },
       )
     } else if (d.seriesId && d.scope === 'occurrence' && d.occurrence) {
       const seriesId = d.seriesId
@@ -1036,7 +1036,7 @@ export default function CalendarView({
       { id: c.id },
       {
         onSuccess: () => {
-          showToast(`Deleted the series “${c.title}”`)
+          showToast(`Série «${c.title}» eliminada`)
           c.then?.()
         },
       },
@@ -1104,7 +1104,7 @@ export default function CalendarView({
     const dto = await getEvent(masterId).catch(() => null)
     if (!dto) { showToast('Couldn’t copy that'); return }
     writeEventClipboard(snapshotFromDto(dto))
-    showToast(`Copied “${dto.title || 'event'}”`)
+    showToast(`«${dto.title || 'evento'}» copiado`)
     void writeIcsToSystemClipboard(() => exportEventIcs(masterId))
   }
 
@@ -1117,7 +1117,7 @@ export default function CalendarView({
     writeEventClipboard(snapshotFromDto(dto))
     void writeIcsToSystemClipboard(() => exportEventIcs(masterId))
     clearEventSelection()
-    await remove(masterId, () => showToast(`Cut “${dto.title || 'event'}”`))
+    await remove(masterId, () => showToast(`«${dto.title || 'evento'}» cortado`))
   }
 
   // Paste the clipboard event onto a day, preserving its time-of-day and duration. Creates a
@@ -1140,7 +1140,7 @@ export default function CalendarView({
         })
       },
     })
-    showToast(`Pasted “${label}”`)
+    showToast(`«${label}» colado`)
   }
 
   // Ctrl/Cmd-V pastes onto the selected day. The ref keeps the listener stable while always
@@ -1303,7 +1303,7 @@ export default function CalendarView({
       )
       const organizer = arg.event.extendedProps.organizerEmail as string | null
       if (organizer) {
-        arg.el.title = `Invitation from ${organizer}`
+        arg.el.title = `Convite de ${organizer}`
       }
     }
     // Re-apply the selection highlight when a segment (re)mounts (paging, data refresh, etc.).
@@ -1533,7 +1533,7 @@ export default function CalendarView({
         eventContent={(arg) =>
           arg.event.extendedProps.kind === 'task' ? (
             <span className="fc-task-body">
-              <span className="fc-task-check" role="checkbox" aria-checked={false} aria-label={`Tick off “${arg.event.title}”`} />
+              <span className="fc-task-check" role="checkbox" aria-checked={false} aria-label={`Concluir «${arg.event.title}»`} />
               <span className="fc-task-title">
                 {/* A task is due at a moment, not over a span: just that time. */}
                 {!arg.event.allDay && arg.event.start && <span className="fc-task-time">{formatTime(arg.event.start, hour12)} </span>}
@@ -1628,7 +1628,7 @@ export default function CalendarView({
                   Novo evento
                 </button>
                 <button className="ctx-item" onClick={() => { openNewOn(menu.date, true); setMenu(null) }}>
-                  New all-day event
+                  Novo evento de dia inteiro
                 </button>
                 {canPaste && (
                   <button className="ctx-item" onClick={() => { doPaste(dayKey(menu.date)); setMenu(null) }}>
@@ -1730,7 +1730,7 @@ export default function CalendarView({
                 onManage?.()
               }}
             >
-              Manage calendars…
+              Gerir calendários…
             </button>
         </Popover>
       )}
@@ -1779,7 +1779,7 @@ export default function CalendarView({
                 onManageCategories?.()
               }}
             >
-              Manage categories…
+              Gerir categorias…
             </button>
         </Popover>
       )}
@@ -1887,7 +1887,7 @@ export default function CalendarView({
       {confirmFollowing && (
         <ConfirmDialog
           title="Eliminar esta e as seguintes"
-          message="Delete this occurrence and every later one? Earlier occurrences stay. This can't be undone."
+          message="Eliminar esta ocorrência e todas as seguintes? As anteriores mantêm-se. Esta ação é irreversível."
           onConfirm={() => doRemoveFollowing(confirmFollowing)}
           onClose={() => setConfirmFollowing(null)}
         />
@@ -1896,7 +1896,7 @@ export default function CalendarView({
       {confirmSeries && (
         <ConfirmDialog
           title="Eliminar série"
-          message={`Delete “${confirmSeries.title}” with all its occurrences? This can't be undone.`}
+          message={`Eliminar «${confirmSeries.title}» e todas as suas ocorrências? Esta ação é irreversível.`}
           onConfirm={() => doRemoveSeries(confirmSeries)}
           onClose={() => setConfirmSeries(null)}
         />
