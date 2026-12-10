@@ -23,6 +23,10 @@ Added service tests for editor actions, invitations, moves and revocation. A gra
 
 Settings > Calendars exposes owner-only sharing by account email, role selection and revocation. Shared rows are labelled reader/editor and omit owner settings. Web event/task editors and checkboxes respect reader grants; editing existing shared resources stays in the same calendar. Invitation-bearing shared events are read-only for editors. The import/export picker remains owner-only while its endpoints are owner-scoped. The OpenAPI TypeScript schema was updated by hand; regenerate it and validate all web flows in CI. Review additional keyboard/quick-form paths and multi-tab permission changes before release.
 
+## Batch 4a: CalDAV shared discovery and reads
+
+Both reader and editor grants are exposed as read-only collections through CalDAV: discovery, PROPFIND, REPORT, sync-collection and resource GET. PUT and DELETE refuse writes to shared collections (403); unshared/revoked collections return 404. This deliberately does not delegate CalDAV writes through the lower-level iCalendar handler, which would bypass the REST invitation restrictions. Existing own-calendar writes remain unchanged. Added handler tests for discovery, privileges, GET, PUT, DELETE and revocation. A real DAVx5/iOS client test remains required; previously downloaded offline copies cannot be remotely erased.
+
 ## Remaining work
 
 - Owner-only sharing endpoints, exact email lookup, list/update/revoke grants; prevent enumeration and manage concurrent updates.

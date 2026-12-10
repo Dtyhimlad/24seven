@@ -46,12 +46,12 @@ public sealed class CalDavHandlerTests : IDisposable
         _connection.Dispose();
     }
 
-    private DefaultHttpContext Context(string? body = null, string depth = "1")
+    private DefaultHttpContext Context(string? body = null, string depth = "1", Guid? userId = null)
     {
         var ctx = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(
-                [new Claim(ClaimTypes.NameIdentifier, _userId.ToString()), new Claim(ClaimTypes.Name, "dav@test")], "Test")),
+                [new Claim(ClaimTypes.NameIdentifier, (userId ?? _userId).ToString()), new Claim(ClaimTypes.Name, "dav@test")], "Test")),
             RequestServices = _services,
         };
         ctx.Request.Headers["Depth"] = depth;
@@ -86,6 +86,52 @@ public sealed class CalDavHandlerTests : IDisposable
         "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//DAVx5//Test//EN\r\nBEGIN:VEVENT\r\n" +
         "UID:phone-1@test\r\nSUMMARY:From the phone\r\nDTSTART:20260901T100000Z\r\nDTEND:20260901T110000Z\r\n" +
         "END:VEVENT\r\nEND:VCALENDAR\r\n";
+
+    [Fact]
+    public async Task SharedDavCalendars_AreReadOnlyForBothRoles_AndRevocable()
+    {
+        var calId = await DiscoverCalendarIdAsync();
+        var recipient = Guid.NewGuid();
+        _db.Users.Add(new ApplicationUser { Id = recipient, UserName = "reader@test", EmailConfirmed = true });
+        await _db.SaveChangesAsync();
+
+        var put = Context(PutIcs);
+        await ExecuteAsync(await _handler.PutEvent(calId, "phone-1@test.ics", put), put);
+        Assert.Equal(201, put.Response.StatusCode);
+
+        var denied = Context(userId: recipient);
+        await ExecuteAsync(await _handler.GetEvent(calId, "phone-1@test.ics", denied), denied);
+        Assert.Equal(404, denied.Response.StatusCode);
+
+        var access = new CalendarIT.Infrastructure.Calendars.CalendarAccess(_db);
+        foreach (var editor in new[] { false, true })
+        {
+            Assert.True(await access.GrantAsync(_userId, calId, recipient, editor));
+            var home = Context(userId: recipient);
+            var xml = await ExecuteAsync(await _handler.PropfindHome(home), home);
+            Assert.Contains(calId.ToString("N"), xml);
+
+            var get = Context(userId: recipient);
+            Assert.Contains("SUMMARY:From the phone", await ExecuteAsync(await _handler.GetEvent(calId, "phone-1@test.ics", get), get));
+
+            var props = Context("<d:propfind xmlns:d='DAV:'><d:prop><d:current-user-privilege-set/></d:prop></d:propfind>", userId: recipient);
+            var doc = XDocument.Parse(await ExecuteAsync(await _handler.PropfindCalendar(calId, props), props));
+            Assert.NotEmpty(doc.Descendants(D + "read"));
+            Assert.Empty(doc.Descendants(D + "write"));
+
+            var update = Context(PutIcs, userId: recipient);
+            await ExecuteAsync(await _handler.PutEvent(calId, "phone-1@test.ics", update), update);
+            Assert.Equal(403, update.Response.StatusCode);
+            var delete = Context(userId: recipient);
+            await ExecuteAsync(await _handler.DeleteEvent(calId, "phone-1@test.ics", delete), delete);
+            Assert.Equal(403, delete.Response.StatusCode);
+        }
+        Assert.True(await access.RevokeAsync(_userId, calId, recipient));
+        var after = Context(userId: recipient);
+        await ExecuteAsync(await _handler.GetEvent(calId, "phone-1@test.ics", after), after);
+        Assert.Equal(404, after.Response.StatusCode);
+        Assert.Single(await _db.Events.ToListAsync());
+    }
 
     [Fact]
     public async Task Discovery_RootToPrincipalToHome_LinksUp()

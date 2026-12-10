@@ -99,7 +99,7 @@ public sealed class CalDavHandler(AppDbContext db, TimeProvider timeProvider, Qu
             var calendars = await GetOrCreateCalendarsAsync(userId);
             foreach (var cal in calendars)
             {
-                responses.Add(BuildResponse(CalendarHref(cal.Id), requested, await CalendarPropsAsync(cal)));
+                responses.Add(BuildResponse(CalendarHref(cal.Id), requested, await CalendarPropsAsync(cal, userId)));
             }
         }
 
@@ -108,14 +108,14 @@ public sealed class CalDavHandler(AppDbContext db, TimeProvider timeProvider, Qu
 
     public async Task<IResult> PropfindCalendar(Guid calendarId, HttpContext ctx)
     {
-        var cal = await GetOwnedCalendarAsync(ctx.User, calendarId, ctx.RequestAborted);
+        var cal = await GetReadableCalendarAsync(ctx.User, calendarId, ctx.RequestAborted);
         if (cal is null)
         {
             return Results.NotFound();
         }
 
         var requested = await ReadRequestedPropsAsync(ctx);
-        var responses = new List<XElement> { BuildResponse(CalendarHref(cal.Id), requested, await CalendarPropsAsync(cal)) };
+        var responses = new List<XElement> { BuildResponse(CalendarHref(cal.Id), requested, await CalendarPropsAsync(cal, GetUserId(ctx.User))) };
 
         if (Depth(ctx) >= 1)
         {
@@ -162,7 +162,7 @@ public sealed class CalDavHandler(AppDbContext db, TimeProvider timeProvider, Qu
 
     public async Task<IResult> Report(Guid calendarId, HttpContext ctx)
     {
-        var cal = await GetOwnedCalendarAsync(ctx.User, calendarId, ctx.RequestAborted);
+        var cal = await GetReadableCalendarAsync(ctx.User, calendarId, ctx.RequestAborted);
         if (cal is null)
         {
             return Results.NotFound();
@@ -333,14 +333,14 @@ public sealed class CalDavHandler(AppDbContext db, TimeProvider timeProvider, Qu
 
     public async Task<IResult> PutEvent(Guid calendarId, string resource, HttpContext ctx)
     {
-        var cal = await GetOwnedCalendarAsync(ctx.User, calendarId, ctx.RequestAborted);
+        var cal = await GetReadableCalendarAsync(ctx.User, calendarId, ctx.RequestAborted);
         if (cal is null || !resource.EndsWith(".ics", StringComparison.OrdinalIgnoreCase))
         {
             return Results.NotFound();
         }
-        if (cal.SourceUrl is not null)
+        if (cal.SourceUrl is not null || cal.OwnerUserId != GetUserId(ctx.User))
         {
-            return Results.StatusCode(StatusCodes.Status403Forbidden); // a subscription: read-only
+            return Results.StatusCode(StatusCodes.Status403Forbidden); // shared DAV collections are read-only
         }
 
         var ics = await ReadBodyAsync(ctx, MaxResourceBytes);
@@ -452,6 +452,11 @@ public sealed class CalDavHandler(AppDbContext db, TimeProvider timeProvider, Qu
 
     public async Task<IResult> DeleteEvent(Guid calendarId, string resource, HttpContext ctx)
     {
+        var cal = await GetReadableCalendarAsync(ctx.User, calendarId, ctx.RequestAborted);
+        if (cal is null) return Results.NotFound();
+        if (cal.SourceUrl is not null || cal.OwnerUserId != GetUserId(ctx.User))
+            return Results.StatusCode(StatusCodes.Status403Forbidden);
+
         var e = await FindEventAsync(ctx.User, calendarId, resource, track: true, ctx.RequestAborted);
         if (e is null)
         {
@@ -560,6 +565,10 @@ public sealed class CalDavHandler(AppDbContext db, TimeProvider timeProvider, Qu
             .FirstOrDefaultAsync(c => c.Id == calendarId && c.OwnerUserId == userId, ct);
     }
 
+    private Task<Calendar?> GetReadableCalendarAsync(ClaimsPrincipal user, Guid calendarId, CancellationToken ct = default) =>
+        new CalendarAccess(db).Readable(GetUserId(user)).AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Id == calendarId, ct);
+
     /// <summary>A query for whole resources: the master with what serializing it needs, its
     /// overrides included.</summary>
     private static IQueryable<DomainEvent> WithSeries(IQueryable<DomainEvent> events) =>
@@ -598,20 +607,11 @@ public sealed class CalDavHandler(AppDbContext db, TimeProvider timeProvider, Qu
 
     private async Task<List<Calendar>> GetOrCreateCalendarsAsync(Guid userId)
     {
-        var calendars = await db.Calendars.AsNoTracking()
-            .Where(c => c.OwnerUserId == userId)
-            .OrderBy(c => c.CreatedAt)
-            .ToListAsync();
-        if (calendars.Count > 0)
-        {
-            return calendars;
-        }
+        if (!await db.Calendars.AnyAsync(c => c.OwnerUserId == userId))
+            await DefaultCalendar.GetOrCreateAsync(db, timeProvider, userId);
 
-        var now = timeProvider.GetUtcNow().UtcDateTime;
-        var cal = new Calendar { Id = Guid.NewGuid(), OwnerUserId = userId, Name = "Personal", CreatedAt = now, UpdatedAt = now };
-        db.Calendars.Add(cal);
-        await db.SaveChangesAsync();
-        return [cal];
+        return await new CalendarAccess(db).Readable(userId).AsNoTracking()
+            .OrderBy(c => c.OwnerUserId != userId).ThenBy(c => c.CreatedAt).ToListAsync();
     }
 
     /// <summary>The task a resource name stands for, in a calendar of the user's, or null.</summary>
@@ -622,7 +622,7 @@ public sealed class CalDavHandler(AppDbContext db, TimeProvider timeProvider, Qu
         {
             return null;
         }
-        var cal = await GetOwnedCalendarAsync(user, calendarId, ct);
+        var cal = track ? await GetOwnedCalendarAsync(user, calendarId, ct) : await GetReadableCalendarAsync(user, calendarId, ct);
         if (cal is null)
         {
             return null;
@@ -639,7 +639,7 @@ public sealed class CalDavHandler(AppDbContext db, TimeProvider timeProvider, Qu
         {
             return null;
         }
-        var cal = await GetOwnedCalendarAsync(user, calendarId, ct);
+        var cal = track ? await GetOwnedCalendarAsync(user, calendarId, ct) : await GetReadableCalendarAsync(user, calendarId, ct);
         if (cal is null)
         {
             return null;
@@ -650,7 +650,7 @@ public sealed class CalDavHandler(AppDbContext db, TimeProvider timeProvider, Qu
             .FirstOrDefaultAsync(e => e.CalendarId == cal.Id && e.Uid == uid && e.SeriesMasterId == null, ct);
     }
 
-    private async Task<Dictionary<XName, object?>> CalendarPropsAsync(Calendar cal)
+    private async Task<Dictionary<XName, object?>> CalendarPropsAsync(Calendar cal, Guid userId)
     {
         // CTag changes whenever anything in the collection changes — clients poll it to
         // decide whether a full listing is worth doing.
@@ -672,7 +672,7 @@ public sealed class CalDavHandler(AppDbContext db, TimeProvider timeProvider, Qu
             [D + "resourcetype"] = new object[] { new XElement(D + "collection"), new XElement(C + "calendar") },
             [D + "displayname"] = cal.Name,
             [D + "current-user-principal"] = new XElement(D + "href", PrincipalHref),
-            [D + "owner"] = new XElement(D + "href", PrincipalHref),
+            [D + "owner"] = cal.OwnerUserId == userId ? new XElement(D + "href", PrincipalHref) : null,
             [C + "supported-calendar-component-set"] = new object[]
             {
                 new XElement(C + "comp", new XAttribute("name", "VEVENT")),
@@ -688,7 +688,7 @@ public sealed class CalDavHandler(AppDbContext db, TimeProvider timeProvider, Qu
             },
             // A subscription is read-only; clients that read this (iOS, DAVx5) show it so and
             // don't offer to edit. Writes are refused regardless.
-            [D + "current-user-privilege-set"] = cal.SourceUrl is null
+            [D + "current-user-privilege-set"] = cal.SourceUrl is null && cal.OwnerUserId == userId
                 ? new object[] { Privilege("read"), Privilege("write"), Privilege("write-content"), Privilege("bind"), Privilege("unbind") }
                 : new object[] { Privilege("read") },
         };
