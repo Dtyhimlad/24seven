@@ -9,6 +9,7 @@ export default function ProfileMenu({
   avatarUrl,
   pendingAccounts = 0,
   onOpenSettings,
+  onOpenDownloads,
   onLogout,
 }: {
   email?: string | null
@@ -16,6 +17,7 @@ export default function ProfileMenu({
   /** For the admin: accounts waiting for activation (a badge, and a hint on Settings). */
   pendingAccounts?: number
   onOpenSettings: () => void
+  onOpenDownloads?: () => void
   onLogout: () => void
 }) {
   const [open, setOpen] = useState(false)
@@ -58,6 +60,7 @@ export default function ProfileMenu({
                 </span>
               )}
             </button>
+            {onOpenDownloads && <button className="ctx-item" role="menuitem" onClick={() => { setOpen(false); onOpenDownloads() }}>Download apps</button>}
             <button className="ctx-item" role="menuitem" onClick={() => { setOpen(false); onLogout() }}>
               Log out
             </button>

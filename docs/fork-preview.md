@@ -24,3 +24,9 @@ Stopping/removing the preview container does not touch production. Retain the se
 
 ## Remaining
 Real Windows/Outlook runtime testing, Android validation, recurring edit UI, signed Windows installer/updater, validation of automatic restart sync and desktop reminders, server-side conflict handling and end-to-end migration/permission testing.
+
+## Apps included in the Docker image
+
+The fork's preview workflow waits for the same-run Windows artifact; the optional Android APK is included only if Android CI passes and the separate preview signing key exists. Files and a generated version/size/SHA256 manifest are copied into public/downloads before the Docker build, not into /data. The Docker smoke test downloads every packaged app and verifies its SHA256 and size. The account menu and Settings → Download apps show only available packages, directly from the instance; missing packages are explicitly unavailable. Downloads are public static binaries, not account data. The `preview` GHCR tag advances only after the server smoke tests (Android may be absent). The exact `preview-<build SHA>` tags remain for rollback. Never use `preview` for production yet. Updating the container refreshes the available packages without changing appdata; installed desktop/phone clients require a user-initiated installation/update.
+
+Android preview uses a separate application ID (.preview), increasing versionCode, and four repository Actions secrets: PREVIEW_ANDROID_KEYSTORE_BASE64, PREVIEW_ANDROID_KEYSTORE_PASSWORD, PREVIEW_ANDROID_KEY_ALIAS, PREVIEW_ANDROID_KEY_PASSWORD. Keep the same signing key across releases. Do not copy upstream keys or commit the keystore. Until the Android dependency resolution and signing are validated, the download card shows unavailable. No upstream or unsigned APK is substituted.

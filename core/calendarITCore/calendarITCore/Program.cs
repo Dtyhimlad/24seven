@@ -160,7 +160,17 @@ var servesSpa = Directory.Exists(app.Environment.WebRootPath);
 if (servesSpa)
 {
     app.UseDefaultFiles();
-    app.UseStaticFiles();
+    var contentTypes = new Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider();
+    contentTypes.Mappings[".apk"] = "application/vnd.android.package-archive";
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        ContentTypeProvider = contentTypes,
+        OnPrepareResponse = ctx =>
+        {
+            if (ctx.Context.Request.Path.StartsWithSegments("/downloads"))
+                ctx.Context.Response.Headers.CacheControl = "no-store";
+        }
+    });
 }
 
 if (app.Environment.IsDevelopment())

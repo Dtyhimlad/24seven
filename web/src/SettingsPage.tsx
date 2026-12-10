@@ -39,8 +39,9 @@ import { nextCategoryColor } from './lib/categoryColors'
 import SessionsCard from './SessionsCard'
 import OutboxCard from './OutboxCard'
 import CalendarSharing from './components/CalendarSharing'
+import AppDownloads from './components/AppDownloads'
 
-export type Section = 'general' | 'calendars' | 'categories' | 'sync' | 'security' | 'email' | 'users' | 'about'
+export type Section = 'general' | 'calendars' | 'categories' | 'sync' | 'security' | 'email' | 'users' | 'about' | 'downloads'
 
 /** Dedicated, full-page settings screen: sidebar nav + a content card per section. */
 export default function SettingsPage({
@@ -80,6 +81,9 @@ export default function SettingsPage({
           <button className={navClass(section === 'sync')} onClick={() => setSection('sync')}>
             <PhoneIcon /> Sync
           </button>
+          <button className={navClass(section === 'downloads')} onClick={() => setSection('downloads')}>
+            <PhoneIcon /> Download apps
+          </button>
           <button className={navClass(section === 'security')} onClick={() => setSection('security')}>
             <ShieldIcon /> Security
           </button>
@@ -110,6 +114,8 @@ export default function SettingsPage({
             <CategoriesSection />
           ) : section === 'sync' ? (
             <SyncSection />
+          ) : section === 'downloads' ? (
+            <AppDownloads />
           ) : section === 'email' ? (
             <EmailSection />
           ) : section === 'users' && profile?.isAdmin ? (

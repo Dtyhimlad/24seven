@@ -22,6 +22,7 @@ val keystoreProperties = Properties().apply {
 fun signingValue(env: String, key: String): String? =
     System.getenv(env)?.takeIf { it.isNotBlank() } ?: keystoreProperties.getProperty(key)?.takeIf { it.isNotBlank() }
 
+val forkPreview = System.getenv("FORK_PREVIEW_VERSION_CODE")?.toIntOrNull()
 val releaseStoreFile = signingValue("RELEASE_KEYSTORE_FILE", "storeFile")?.let { secretsDir.resolve(it) }
 
 android {
@@ -36,8 +37,8 @@ android {
         applicationId = "org.hyperstarit.twentyfourseven"
         minSdk = 34
         targetSdk = 37
-        versionCode = 22
-        versionName = "0.5.7-beta.1"
+        versionCode = forkPreview ?: 22
+        versionName = if (forkPreview != null) "0.5.7-preview.$forkPreview" else "0.5.7-beta.1"
         // Android account type for the system calendar: the app id, so debug and release builds
         // installed side by side keep their accounts apart.
         resValue("string", "account_type", "org.hyperstarit.twentyfourseven")
@@ -69,6 +70,10 @@ android {
             versionNameSuffix = "-debug"
         }
         release {
+            if (forkPreview != null) {
+                applicationIdSuffix = ".preview"
+                resValue("string", "account_type", "org.hyperstarit.twentyfourseven.preview")
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
