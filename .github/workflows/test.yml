@@ -104,3 +104,104 @@ jobs:
       - name: Build Windows client
         run: dotnet build windows/24seven.Windows/24seven.Windows.csproj -c Release
       # Real Outlook COM export requires an interactive Windows installation with a profile.
+
+  fork-windows-preview:
+    name: Fork preview — Windows portable
+    if: github.repository == 'Dtyhimlad/24seven' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feature/shared-calendars'
+    needs: [backend, web, windows]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          dotnet-version: 10.0.x
+      - name: Publish self-contained Windows x64 preview
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          dotnet publish windows/24seven.Windows/24seven.Windows.csproj -c Release -r win-x64 --self-contained true -o publish-windows /p:Version=0.1.0-preview /p:InformationalVersion="0.1.0-preview+$env:GITHUB_SHA"
+          if ($LASTEXITCODE -ne 0) { throw 'Publish failed' }
+          if (-not (Test-Path publish-windows/24seven.Windows.exe)) { throw 'Executable missing' }
+          Copy-Item windows/README.md publish-windows/README.md
+          Copy-Item windows/Install-Preview.ps1 publish-windows/Install-Preview.ps1
+          Copy-Item windows/Uninstall-Preview.ps1 publish-windows/Uninstall-Preview.ps1
+          New-Item -ItemType Directory -Force dist | Out-Null
+          $zip = "24seven-windows-x64-$($env:GITHUB_SHA.Substring(0,12)).zip"
+          Compress-Archive -Path publish-windows/* -DestinationPath "dist/$zip"
+          $hash = (Get-FileHash "dist/$zip" -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $zip" | Set-Content "dist/$zip.sha256" -Encoding ascii
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: 24seven-windows-preview-${{ github.run_number }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+
+  fork-server-preview:
+    name: Fork preview — Unraid Docker
+    if: github.repository == 'Dtyhimlad/24seven' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feature/shared-calendars'
+    needs: [backend, web, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+      - name: Build preview image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
+        with:
+          context: .
+          file: Dockerfile
+          target: bundle
+          platforms: linux/amd64
+          load: true
+          tags: 24seven:preview-ci
+          build-args: |
+            VERSION=0.1.0-preview
+            COMMIT=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Start isolated SQLite preview
+        run: |
+          docker run -d --name calendar-preview -p 127.0.0.1:18080:80 24seven:preview-ci
+          for i in $(seq 1 90); do
+            if curl -sf http://127.0.0.1:18080/health >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          docker logs calendar-preview
+          exit 1
+      - name: Smoke test API and Outlook upsert
+        run: python3 deploy/fork-preview-smoke.py
+      - name: Save tested image and checksum
+        run: |
+          mkdir -p dist
+          tag="preview-${GITHUB_SHA:0:12}"
+          image="ghcr.io/dtyhimlad/24seven:$tag"
+          docker tag 24seven:preview-ci "$image"
+          docker save "$image" | gzip > "dist/24seven-unraid-$tag.tar.gz"
+          (cd dist && sha256sum ./*.tar.gz > SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: 24seven-unraid-preview-${{ github.run_number }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Log in to fork container registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish tested commit-specific image (never latest)
+        run: docker push "ghcr.io/dtyhimlad/24seven:preview-${GITHUB_SHA:0:12}"
+      - name: Container log on failure
+        if: failure()
+        run: docker logs calendar-preview || true
+      - name: Remove temporary container
+        if: always()
+        run: docker rm -f -v calendar-preview || true
