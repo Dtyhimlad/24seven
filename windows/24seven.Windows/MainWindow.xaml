@@ -18,8 +18,9 @@
                     <WrapPanel>
                         <Button x:Name="ConnectButton" Content="Connect" Click="Connect_Click" Padding="16,6"/>
                         <Button x:Name="DisconnectButton" Content="Sign out" Click="Disconnect_Click" IsEnabled="False" Padding="16,6" Margin="8,0,0,0"/>
-                        <CheckBox x:Name="RememberSettings" Content="Remember server and preferences on this PC" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                        <CheckBox x:Name="RememberSettings" Content="Remember session and preferences on this PC" Unchecked="RememberSettings_Unchecked" VerticalAlignment="Center" Margin="12,0,0,0"/>
                     </WrapPanel>
+                    <TextBlock x:Name="StorageNotice" TextWrapping="Wrap" Margin="0,6,0,0"/>
                 </StackPanel>
             </GroupBox>
         </StackPanel>
@@ -29,11 +30,11 @@
                 <Grid Margin="12">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                     <StackPanel Margin="0,0,12,0">
-                        <Calendar x:Name="AgendaDate" SelectionMode="SingleDate" HorizontalAlignment="Left"/>
+                        <Calendar x:Name="AgendaDate" SelectionMode="SingleDate" HorizontalAlignment="Left" SelectedDatesChanged="AgendaDate_Changed"/>
                         <TextBlock Text="Calendar filter" Margin="0,14,0,4"/>
                         <ComboBox x:Name="AgendaFilter" DisplayMemberPath="Label" MinWidth="195" MaxWidth="225" SelectionChanged="AgendaFilter_Changed"/>
                         <TextBlock Text="Range from selected date" Margin="0,12,0,4"/>
-                        <ComboBox x:Name="AgendaRange" SelectedIndex="1">
+                        <ComboBox x:Name="AgendaRange" SelectedIndex="1" SelectionChanged="AgendaRange_Changed">
                             <ComboBoxItem Content="Day" Tag="1"/>
                             <ComboBoxItem Content="7 days" Tag="7"/>
                             <ComboBoxItem Content="31 days" Tag="31"/>

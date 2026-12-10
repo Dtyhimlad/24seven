@@ -23,6 +23,8 @@ internal sealed class ServerClient : IDisposable
 {
     private readonly HttpClient http;
     private Tokens? tokens;
+    public Tokens? Session => tokens;
+    public event Action? SessionChanged;
 
     public ServerClient(string address)
     {
@@ -45,6 +47,15 @@ internal sealed class ServerClient : IDisposable
         Check(response);
         tokens = await response.Content.ReadFromJsonAsync<Tokens>()
             ?? throw new InvalidOperationException("The server returned no session.");
+        SessionChanged?.Invoke();
+    }
+
+    public async Task ResumeAsync(Tokens saved)
+    {
+        if (saved.RefreshTokenExpiresAt <= DateTimeOffset.UtcNow)
+            throw new InvalidOperationException("The saved session expired. Connect again.");
+        tokens = saved;
+        await EnsureSessionAsync();
     }
 
     public async Task<IReadOnlyList<CalendarOption>> CalendarsAsync()
@@ -114,6 +125,7 @@ internal sealed class ServerClient : IDisposable
         Check(response);
         tokens = await response.Content.ReadFromJsonAsync<Tokens>()
             ?? throw new InvalidOperationException("The server returned no session.");
+        SessionChanged?.Invoke();
     }
 
     private HttpRequestMessage Authorized(HttpMethod method, string path)

@@ -14,6 +14,8 @@ public partial class MainWindow : Window
     private IReadOnlyList<AgendaRow> agendaRows = [];
     private IReadOnlyList<TaskRow> taskRows = [];
     private bool updatingFilters;
+    private DesktopState? savedState;
+    private bool initialized;
     private SyncProfile? confirmed;
     private sealed record SyncProfile(Guid CalendarId, string CalendarName, string FolderKey, int FromDays, int ToDays, bool Details, bool PickedFolder);
 
@@ -25,6 +27,8 @@ public partial class MainWindow : Window
         timer.Tick += AutoTick;
         AgendaDate.SelectedDate = DateTime.Today;
         agendaTimer.Tick += async (_, _) => { if (!busy && client is not null) await RefreshAgendaAsync(); };
+        initialized = true;
+        Loaded += RestoreStateAsync;
     }
 
     private void SetBusy(bool value)
@@ -66,10 +70,13 @@ public partial class MainWindow : Window
             var calendars = await pending.CalendarsAsync();
             client = pending;
             pending = null;
+            client.SessionChanged += SaveState;
+            RestoreHistoryForCurrentAccount();
             SetCalendarOptions(calendars);
             await LoadAgendaAsync();
             agendaTimer.Start();
             Status.Text = "Connected. Calendar and tasks loaded.";
+            SaveState();
         }
         catch (Exception ex)
         {
@@ -79,6 +86,7 @@ public partial class MainWindow : Window
                 try { await client.SignOutAsync(); } catch { }
                 client.Dispose();
                 client = null;
+                SaveState();
                 ClearAgenda();
             }
             if (pending is not null)
@@ -88,6 +96,76 @@ public partial class MainWindow : Window
             }
         }
         finally { Password.Clear(); SetBusy(false); }
+    }
+
+    private async void RestoreStateAsync(object sender, RoutedEventArgs e)
+    {
+        Loaded -= RestoreStateAsync;
+        try
+        {
+            savedState = DesktopStateStore.Load();
+            if (savedState is not { } state) return;
+            ServerAddress.Text = state.Server;
+            Email.Text = state.Email;
+            RememberSettings.IsChecked = true;
+            Interval.SelectedIndex = Math.Clamp(state.IntervalIndex, 0, 3);
+            FullDetails.IsChecked = state.IncludeDetails;
+            SelectFolder.IsChecked = state.ChooseFolder;
+            if (state.Session is null) return;
+            SetBusy(true);
+            client = new ServerClient(state.Server);
+            client.SessionChanged += SaveState;
+            RestoreHistoryForCurrentAccount();
+            await client.ResumeAsync(state.Session);
+            await LoadAgendaAsync();
+            agendaTimer.Start();
+            Status.Text = "Saved session restored. Automatic Outlook sync remains off.";
+            SaveState();
+        }
+        catch
+        {
+            client?.Dispose();
+            client = null;
+            ClearAgenda();
+            History.Items.Clear();
+            if (savedState is not null)
+            {
+                savedState = savedState with { Session = null };
+                try { DesktopStateStore.Save(savedState); } catch { }
+            }
+            Status.Text = "Could not restore the saved session. Sign in manually.";
+        }
+        finally { SetBusy(false); }
+    }
+
+    private void RestoreHistoryForCurrentAccount()
+    {
+        History.Items.Clear();
+        if (savedState is not { } state || !string.Equals(state.Server.Trim().TrimEnd('/'), ServerAddress.Text.Trim().TrimEnd('/'), StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(state.Email.Trim(), Email.Text.Trim(), StringComparison.OrdinalIgnoreCase)) return;
+        foreach (var row in state.History.Take(100)) History.Items.Add(row);
+    }
+
+    private void SaveState()
+    {
+        if (!initialized || RememberSettings.IsChecked != true) return;
+        try
+        {
+            savedState = new DesktopState(ServerAddress.Text.Trim(), Email.Text.Trim(), client?.Session,
+                Interval.SelectedIndex, FullDetails.IsChecked == true, SelectFolder.IsChecked == true,
+                History.Items.Cast<string>().Take(100).ToList());
+            DesktopStateStore.Save(savedState);
+            StorageNotice.Text = "Session and preferences protected by this Windows account.";
+        }
+        catch { StorageNotice.Text = "Could not save local state. Changes may not survive restart."; }
+    }
+
+    private void RememberSettings_Unchecked(object sender, RoutedEventArgs e)
+    {
+        if (!initialized) return;
+        savedState = null;
+        try { DesktopStateStore.Clear(); StorageNotice.Text = "Saved local session and preferences removed."; }
+        catch { StorageNotice.Text = "Could not remove local state. Check local file permissions."; }
     }
 
     private async void Disconnect_Click(object sender, RoutedEventArgs e)
@@ -103,6 +181,8 @@ public partial class MainWindow : Window
         {
             client.Dispose();
             client = null;
+            SaveState(); // retain preferences/history if opted in, never the signed-out token
+            History.Items.Clear();
             ClearAgenda();
             SetBusy(false);
         }
@@ -190,8 +270,8 @@ public partial class MainWindow : Window
         var days = AgendaRange.SelectedItem is ComboBoxItem item && int.TryParse(item.Tag?.ToString(), out var n) ? n : 7;
         // The extra UTC day on each side covers all-day rows stored at UTC midnight.
         // Filter using displayed dates afterwards, including appointments spanning the window.
-        var from = new DateTimeOffset(date.AddDays(-1), TimeSpan.Zero);
-        var to = new DateTimeOffset(date.AddDays(days + 1), TimeSpan.Zero);
+        var from = new DateTimeOffset(DateTime.SpecifyKind(date.AddDays(-1), DateTimeKind.Utc));
+        var to = new DateTimeOffset(DateTime.SpecifyKind(date.AddDays(days + 1), DateTimeKind.Utc));
         var events = await client.EventsAsync(from, to);
         var tasks = await client.TasksAsync();
         // Re-read permissions after fetching data; never display rows for an absent calendar.
@@ -228,6 +308,16 @@ public partial class MainWindow : Window
         Appointments.ItemsSource = agendaRows.Where(r => id == Guid.Empty || r.CalendarId == id).ToList();
         Tasks.ItemsSource = taskRows.Where(r => id == Guid.Empty || r.CalendarId == id).ToList();
         AppointmentDetails.Text = "";
+    }
+
+    private async void AgendaDate_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (initialized) await RefreshAgendaAsync();
+    }
+
+    private async void AgendaRange_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (initialized) await RefreshAgendaAsync();
     }
 
     private void AgendaFilter_Changed(object sender, SelectionChangedEventArgs e)
@@ -278,6 +368,7 @@ public partial class MainWindow : Window
         Status.Text = text;
         History.Items.Insert(0, $"{DateTime.Now:g} — {text}");
         while (History.Items.Count > 100) History.Items.RemoveAt(History.Items.Count - 1);
+        SaveState();
     }
 
     private void StartAuto_Click(object sender, RoutedEventArgs e)
@@ -325,7 +416,8 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             StopAuto();
-            Log("Automatic sync stopped: " + ex.Message);
+            Log("Automatic sync stopped because an operation failed.");
+            Status.Text = "Automatic sync stopped: " + ex.Message;
         }
         finally
         {
@@ -344,6 +436,7 @@ public partial class MainWindow : Window
         }
         timer.Stop();
         agendaTimer.Stop();
+        if (client is not null) SaveState();
         client?.Dispose();
         base.OnClosing(e);
     }

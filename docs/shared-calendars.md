@@ -39,6 +39,10 @@ The protocol-1 pull now includes readable shared calendars (both roles marked re
 
 Owner-authorized `POST /api/calendars/{calendarId}/outlook?folderKey=...&preview=true` previews a bounded ICS snapshot; `preview=false` applies it atomically. Additive migrations introduce a nullable unique hash key on event masters. It maps owner/original destination/folder/UID, never adopts unmanaged events or rewrites invitations. Private/confidential series are masked, alarms and guests are not imported, missing/cancelled events are not deleted. Existing mapped source fields may be overwritten by Outlook; moved events and invited events are skipped. Actual Outlook UID stability, private export behavior, recurrence exceptions, provider migrations and conflict behavior still require verification. Windows client supports preview, apply and session-only opt-in automatic sync with an in-memory history. No production deployment.
 
+## Batch 6: Windows online agenda and protected state
+
+Native WPF date selector and day/7-day/31-day agenda, open tasks, calendar role filter, appointment details and basic creation in writable calendars. Existing events and tasks remain read-only in this preview; server authorization remains authoritative. Poll every minute while connected and clear the displayed rows on refresh failure or missing permissions. Optional Windows DPAPI state stores the most recent account/session, preferences and bounded sync history. No passwords or calendar payloads stored in that state; no automatic Outlook synchronization resumes after restart. Tray/installer/offline functionality and Windows runtime validation remain outstanding.
+
 ## Remaining work
 
 - Owner-only sharing endpoints, exact email lookup, list/update/revoke grants; prevent enumeration and manage concurrent updates.

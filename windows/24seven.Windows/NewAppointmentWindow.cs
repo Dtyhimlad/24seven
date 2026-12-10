@@ -65,7 +65,7 @@ internal sealed class NewAppointmentWindow : Window
             DateTimeOffset begins, finishes;
             if (wholeDay)
             {
-                begins = finishes = new DateTimeOffset(day.Date, TimeSpan.Zero);
+                begins = finishes = new DateTimeOffset(DateTime.SpecifyKind(day.Date, DateTimeKind.Utc));
             }
             else
             {
