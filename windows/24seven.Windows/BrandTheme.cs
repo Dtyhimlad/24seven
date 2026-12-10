@@ -40,6 +40,17 @@ internal static class BrandTheme
         var gradient = new LinearGradientBrush(Parse(values["Accent"]), Parse(values["Highlight"]), 25);
         gradient.Freeze();
         resources["BrandGradientBrush"] = gradient;
+        resources[SystemColors.WindowBrushKey] = resources["SurfaceBrush"];
+        resources[SystemColors.WindowTextBrushKey] = resources["InkBrush"];
+        resources[SystemColors.ControlBrushKey] = resources["Surface2Brush"];
+        resources[SystemColors.ControlTextBrushKey] = resources["InkBrush"];
+        resources[SystemColors.ControlLightBrushKey] = resources["Surface3Brush"];
+        resources[SystemColors.ControlDarkBrushKey] = resources["HairlineStrongBrush"];
+        resources[SystemColors.GrayTextBrushKey] = resources["MutedBrush"];
+        resources[SystemColors.HighlightBrushKey] = resources["AccentBrush"];
+        resources[SystemColors.HighlightTextBrushKey] = resources["OnAccentBrush"];
+        resources[SystemColors.InactiveSelectionHighlightBrushKey] = resources["AccentSoftBrush"];
+        resources[SystemColors.InactiveSelectionHighlightTextBrushKey] = resources["InkBrush"];
         CurrentName = id switch { "midnight" => "Midnight", "daylight" => "Daylight", "graphite" => "Graphite", _ => "Corner Store" };
         SundayFirst = profile?.WeekStart == "sunday";
         Use24HourClock = profile?.Use24HourClock ?? true;

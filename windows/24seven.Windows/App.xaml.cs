@@ -12,6 +12,7 @@ public partial class App : Application
         CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.GetCultureInfo("pt-PT");
         FrameworkElement.LanguageProperty.OverrideMetadata(typeof(FrameworkElement),
             new FrameworkPropertyMetadata(XmlLanguage.GetLanguage("pt-PT")));
+        BrandTheme.Apply(null);
         base.OnStartup(e);
     }
 }
