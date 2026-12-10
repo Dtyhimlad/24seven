@@ -9,6 +9,11 @@ public partial class MainWindow : Window
     private ServerClient? client;
     private bool busy;
     private readonly DispatcherTimer timer = new();
+    private readonly DispatcherTimer agendaTimer = new() { Interval = TimeSpan.FromMinutes(1) };
+    private IReadOnlyList<CalendarOption> agendaCalendars = [];
+    private IReadOnlyList<AgendaRow> agendaRows = [];
+    private IReadOnlyList<TaskRow> taskRows = [];
+    private bool updatingFilters;
     private SyncProfile? confirmed;
     private sealed record SyncProfile(Guid CalendarId, string CalendarName, string FolderKey, int FromDays, int ToDays, bool Details, bool PickedFolder);
 
@@ -18,6 +23,8 @@ public partial class MainWindow : Window
         FromDate.SelectedDate = DateTime.Today.AddDays(-30);
         ToDate.SelectedDate = DateTime.Today.AddMonths(6);
         timer.Tick += AutoTick;
+        AgendaDate.SelectedDate = DateTime.Today;
+        agendaTimer.Tick += async (_, _) => { if (!busy && client is not null) await RefreshAgendaAsync(); };
     }
 
     private void SetBusy(bool value)
@@ -29,6 +36,11 @@ public partial class MainWindow : Window
         StartAutoButton.IsEnabled = !value && !timer.IsEnabled && client is not null && confirmed is { PickedFolder: false };
         StopAutoButton.IsEnabled = timer.IsEnabled;
         Interval.IsEnabled = !value && !timer.IsEnabled;
+        RefreshAgenda.IsEnabled = !value && client is not null;
+        NewEventButton.IsEnabled = !value && client is not null && agendaCalendars.Any(c => c.Writable);
+        AgendaDate.IsEnabled = !value;
+        AgendaRange.IsEnabled = !value;
+        AgendaFilter.IsEnabled = !value;
         ServerAddress.IsEnabled = !value && client is null;
         Email.IsEnabled = !value && client is null;
         Password.IsEnabled = !value && client is null;
@@ -54,14 +66,21 @@ public partial class MainWindow : Window
             var calendars = await pending.CalendarsAsync();
             client = pending;
             pending = null;
-            Destination.ItemsSource = calendars;
-            // Do not auto-select a destination; prevent accidental imports to Personal.
-            Destination.SelectedIndex = -1;
-            Status.Text = calendars.Count == 0 ? "No owned writable calendars found. Create one on the web first." : "Connected. Select a destination calendar.";
+            SetCalendarOptions(calendars);
+            await LoadAgendaAsync();
+            agendaTimer.Start();
+            Status.Text = "Connected. Calendar and tasks loaded.";
         }
         catch (Exception ex)
         {
             Status.Text = ex.Message;
+            if (client is not null)
+            {
+                try { await client.SignOutAsync(); } catch { }
+                client.Dispose();
+                client = null;
+                ClearAgenda();
+            }
             if (pending is not null)
             {
                 try { await pending.SignOutAsync(); } catch { /* local session will be discarded */ }
@@ -75,6 +94,7 @@ public partial class MainWindow : Window
     {
         if (busy || client is null) return;
         StopAuto();
+        agendaTimer.Stop();
         confirmed = null;
         SetBusy(true);
         try { await client.SignOutAsync(); Status.Text = "Signed out."; }
@@ -83,7 +103,7 @@ public partial class MainWindow : Window
         {
             client.Dispose();
             client = null;
-            Destination.ItemsSource = null;
+            ClearAgenda();
             SetBusy(false);
         }
     }
@@ -130,6 +150,7 @@ public partial class MainWindow : Window
             confirmed = new SyncProfile(destination.Id, destination.Name, exported.FolderKey,
                 (from.Date - DateTime.Today).Days, (to.Date - DateTime.Today).Days, details, pick);
             Log(Summary(result));
+            await RefreshAfterSyncAsync();
         }
         catch (Exception ex) { Status.Text = ex.Message; }
         finally
@@ -137,6 +158,116 @@ public partial class MainWindow : Window
             if (data is not null) Array.Clear(data);
             SetBusy(false);
         }
+    }
+
+    private async Task RefreshAfterSyncAsync()
+    {
+        try { await LoadAgendaAsync(); }
+        catch { ClearAgenda(); Status.Text += " Calendar refresh failed; refresh again."; }
+    }
+
+    private void SetCalendarOptions(IReadOnlyList<CalendarOption> calendars)
+    {
+        var selected = (Destination.SelectedItem as CalendarOption)?.Id;
+        var selectedFilter = (AgendaFilter.SelectedItem as CalendarOption)?.Id;
+        agendaCalendars = calendars;
+        Destination.ItemsSource = calendars.Where(c => c.Owned && c.Subscription is null).ToList();
+        Destination.SelectedItem = Destination.Items.Cast<CalendarOption>().FirstOrDefault(c => c.Id == selected);
+        updatingFilters = true;
+        try
+        {
+            AgendaFilter.ItemsSource = new[] { new CalendarOption(Guid.Empty, "All calendars", null, null) }.Concat(calendars).ToList();
+            AgendaFilter.SelectedItem = AgendaFilter.Items.Cast<CalendarOption>().FirstOrDefault(c => c.Id == selectedFilter);
+            if (AgendaFilter.SelectedIndex < 0) AgendaFilter.SelectedIndex = 0;
+        }
+        finally { updatingFilters = false; }
+    }
+
+    private async Task LoadAgendaAsync()
+    {
+        if (client is null) return;
+        var date = (AgendaDate.SelectedDate ?? DateTime.Today).Date;
+        var days = AgendaRange.SelectedItem is ComboBoxItem item && int.TryParse(item.Tag?.ToString(), out var n) ? n : 7;
+        // The extra UTC day on each side covers all-day rows stored at UTC midnight.
+        // Filter using displayed dates afterwards, including appointments spanning the window.
+        var from = new DateTimeOffset(date.AddDays(-1), TimeSpan.Zero);
+        var to = new DateTimeOffset(date.AddDays(days + 1), TimeSpan.Zero);
+        var events = await client.EventsAsync(from, to);
+        var tasks = await client.TasksAsync();
+        // Re-read permissions after fetching data; never display rows for an absent calendar.
+        var calendars = await client.CalendarsAsync();
+        var byId = calendars.ToDictionary(c => c.Id);
+        var next = date.AddDays(days);
+        agendaRows = events.Where(e => byId.ContainsKey(e.CalendarId) && e.InvitationStatus != "Declined")
+            .Where(e => AgendaDates.Display(e.Start, e.AllDay) < next &&
+                (e.End is { } end ? (e.AllDay ? AgendaDates.Display(end, true) >= date : AgendaDates.Display(end, false) > date || AgendaDates.Display(e.Start, false) >= date)
+                    : AgendaDates.Display(e.Start, e.AllDay) >= date))
+            .Select(e => new AgendaRow(byId[e.CalendarId].Name, e.Title,
+                AgendaDates.Label(e.Start, e.AllDay) + (e.AllDay ? " · all day" : e.End is { } end ? " – " + AgendaDates.Label(end, false) : ""),
+                e.Location, e.Description, e.CalendarId, AgendaDates.Display(e.Start, e.AllDay)))
+            .OrderBy(e => e.SortDate).ThenBy(e => e.Title).ToList();
+        taskRows = tasks.Where(t => byId.ContainsKey(t.CalendarId))
+            .Select(t => new TaskRow(byId[t.CalendarId].Name, t.Title, t.Due is { } due ? AgendaDates.Label(due, t.DueAllDay) : "No due date",
+                t.Status, t.Notes, t.CalendarId)).ToList();
+        SetCalendarOptions(calendars);
+        ApplyAgendaFilter();
+    }
+
+    private void ClearAgenda()
+    {
+        agendaRows = [];
+        taskRows = [];
+        SetCalendarOptions([]);
+        ApplyAgendaFilter();
+    }
+
+    private void ApplyAgendaFilter()
+    {
+        if (Appointments is null || Tasks is null) return;
+        var id = (AgendaFilter.SelectedItem as CalendarOption)?.Id ?? Guid.Empty;
+        Appointments.ItemsSource = agendaRows.Where(r => id == Guid.Empty || r.CalendarId == id).ToList();
+        Tasks.ItemsSource = taskRows.Where(r => id == Guid.Empty || r.CalendarId == id).ToList();
+        AppointmentDetails.Text = "";
+    }
+
+    private void AgendaFilter_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!updatingFilters) ApplyAgendaFilter();
+    }
+
+    private void Appointment_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (AppointmentDetails is null) return;
+        AppointmentDetails.Text = Appointments.SelectedItem is AgendaRow row
+            ? string.Join("\n", new[] { row.Location, row.Description }.Where(x => !string.IsNullOrWhiteSpace(x))) : "";
+    }
+
+    private async void RefreshAgenda_Click(object sender, RoutedEventArgs e) => await RefreshAgendaAsync();
+
+    private async Task RefreshAgendaAsync()
+    {
+        if (busy || client is null) return;
+        SetBusy(true);
+        try { await LoadAgendaAsync(); }
+        catch (Exception ex) { ClearAgenda(); Status.Text = "Calendar refresh failed: " + ex.Message; }
+        finally { SetBusy(false); }
+    }
+
+    private async void NewEvent_Click(object sender, RoutedEventArgs e)
+    {
+        if (busy || client is null) return;
+        SetBusy(true);
+        try
+        {
+            var dialog = new NewAppointmentWindow(agendaCalendars, AgendaDate.SelectedDate ?? DateTime.Today,
+                (AgendaFilter.SelectedItem as CalendarOption)?.Id) { Owner = this };
+            if (dialog.ShowDialog() != true || dialog.Appointment is not { } appointment) return;
+            await client.CreateAppointmentAsync(appointment);
+            Status.Text = "Appointment created.";
+            await RefreshAfterSyncAsync();
+        }
+        catch (Exception ex) { Status.Text = ex.Message; }
+        finally { SetBusy(false); }
     }
 
     private static string Summary(OutlookSyncResult result) =>
@@ -189,6 +320,7 @@ public partial class MainWindow : Window
                 throw new InvalidOperationException("The Outlook folder changed. Confirm a new manual sync.");
             var result = await client.SyncOutlookAsync(profile.CalendarId, profile.FolderKey, data, preview: false);
             Log("Automatic sync: " + Summary(result));
+            await RefreshAfterSyncAsync();
         }
         catch (Exception ex)
         {
@@ -211,6 +343,7 @@ public partial class MainWindow : Window
             return;
         }
         timer.Stop();
+        agendaTimer.Stop();
         client?.Dispose();
         base.OnClosing(e);
     }

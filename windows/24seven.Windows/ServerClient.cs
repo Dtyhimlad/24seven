@@ -6,7 +6,17 @@ using System.Net.Http.Json;
 namespace TwentyFourSeven.Windows;
 
 internal sealed record Tokens(string AccessToken, DateTimeOffset AccessTokenExpiresAt, string RefreshToken, DateTimeOffset RefreshTokenExpiresAt);
-internal sealed record CalendarOption(Guid Id, string Name, string? AccessRole, object? Subscription);
+internal sealed record CalendarOption(Guid Id, string Name, string? AccessRole, object? Subscription)
+{
+    public bool Owned => AccessRole is null or "owner";
+    public bool Writable => Subscription is null && (Owned || AccessRole == "editor");
+    public string Label => Name + (Subscription is not null ? " (subscription)" : AccessRole switch
+    {
+        "reader" => " (shared, read only)",
+        "editor" => " (shared, editor)",
+        _ => "",
+    });
+}
 internal sealed record OutlookSyncResult(int Created, int Updated, int Unchanged, int Skipped, bool Preview);
 
 internal sealed class ServerClient : IDisposable
@@ -44,7 +54,35 @@ internal sealed class ServerClient : IDisposable
         using var response = await http.SendAsync(request);
         Check(response);
         var calendars = await response.Content.ReadFromJsonAsync<List<CalendarOption>>() ?? [];
-        return calendars.Where(c => c.Subscription is null && (c.AccessRole is null or "owner")).ToList();
+        return calendars;
+    }
+
+    public async Task<IReadOnlyList<Appointment>> EventsAsync(DateTimeOffset from, DateTimeOffset to)
+    {
+        await EnsureSessionAsync();
+        var url = $"api/events?from={Uri.EscapeDataString(from.ToString("O"))}&to={Uri.EscapeDataString(to.ToString("O"))}";
+        using var request = Authorized(HttpMethod.Get, url);
+        using var response = await http.SendAsync(request);
+        Check(response);
+        return await response.Content.ReadFromJsonAsync<List<Appointment>>() ?? [];
+    }
+
+    public async Task<IReadOnlyList<AgendaTask>> TasksAsync()
+    {
+        await EnsureSessionAsync();
+        using var request = Authorized(HttpMethod.Get, "api/tasks?includeDone=false");
+        using var response = await http.SendAsync(request);
+        Check(response);
+        return await response.Content.ReadFromJsonAsync<List<AgendaTask>>() ?? [];
+    }
+
+    public async Task CreateAppointmentAsync(NewAppointment appointment)
+    {
+        await EnsureSessionAsync();
+        using var request = Authorized(HttpMethod.Post, "api/events");
+        request.Content = JsonContent.Create(appointment);
+        using var response = await http.SendAsync(request);
+        Check(response);
     }
 
     public async Task<OutlookSyncResult> SyncOutlookAsync(Guid calendarId, string folderKey, byte[] ics, bool preview)

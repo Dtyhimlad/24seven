@@ -1,13 +1,13 @@
 <Window x:Class="TwentyFourSeven.Windows.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Title="24seven — Outlook Sync" Width="760" Height="700" MinWidth="580" MinHeight="480"
+    Title="24seven — Calendar" Width="1050" Height="820" MinWidth="720" MinHeight="580"
     WindowStartupLocation="CenterScreen">
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="28">
+    <DockPanel Margin="20">
+        <StackPanel DockPanel.Dock="Top">
             <TextBlock Text="24seven" FontSize="30" FontWeight="SemiBold"/>
-            <TextBlock Text="Outlook calendar sync · development preview" Margin="0,4,0,22"/>
-            <GroupBox Header="Server" Padding="12">
+            <TextBlock Text="Calendar, tasks and Outlook · development preview" Margin="0,4,0,22"/>
+            <GroupBox Header="Server connection" Padding="8">
                 <StackPanel>
                     <TextBlock Text="Server HTTPS address"/>
                     <TextBox x:Name="ServerAddress" Margin="0,4,0,10"/>
@@ -18,10 +18,55 @@
                     <WrapPanel>
                         <Button x:Name="ConnectButton" Content="Connect" Click="Connect_Click" Padding="16,6"/>
                         <Button x:Name="DisconnectButton" Content="Sign out" Click="Disconnect_Click" IsEnabled="False" Padding="16,6" Margin="8,0,0,0"/>
+                        <CheckBox x:Name="RememberSettings" Content="Remember server and preferences on this PC" VerticalAlignment="Center" Margin="12,0,0,0"/>
                     </WrapPanel>
                 </StackPanel>
             </GroupBox>
-            <GroupBox Header="Import from classic Outlook" Padding="12" Margin="0,16,0,0">
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Bottom" x:Name="Status" TextWrapping="Wrap" Margin="0,10,0,0" AutomationProperties.LiveSetting="Polite"/>
+        <TabControl x:Name="MainTabs" Margin="0,14,0,0">
+            <TabItem Header="Calendar">
+                <Grid Margin="12">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,12,0">
+                        <Calendar x:Name="AgendaDate" SelectionMode="SingleDate" HorizontalAlignment="Left"/>
+                        <TextBlock Text="Calendar filter" Margin="0,14,0,4"/>
+                        <ComboBox x:Name="AgendaFilter" DisplayMemberPath="Label" MinWidth="195" MaxWidth="225" SelectionChanged="AgendaFilter_Changed"/>
+                        <TextBlock Text="Range from selected date" Margin="0,12,0,4"/>
+                        <ComboBox x:Name="AgendaRange" SelectedIndex="1">
+                            <ComboBoxItem Content="Day" Tag="1"/>
+                            <ComboBoxItem Content="7 days" Tag="7"/>
+                            <ComboBoxItem Content="31 days" Tag="31"/>
+                        </ComboBox>
+                        <Button x:Name="RefreshAgenda" Content="Refresh calendar and tasks" Click="RefreshAgenda_Click" IsEnabled="False" Padding="8,6" Margin="0,10,0,0"/>
+                        <Button x:Name="NewEventButton" Content="New appointment" Click="NewEvent_Click" IsEnabled="False" Padding="8,6" Margin="0,8,0,0"/>
+                        <TextBlock Text="Appointments update while connected. Shared calendars respect server permissions." TextWrapping="Wrap" Width="195" Margin="0,12,0,0"/>
+                    </StackPanel>
+                    <Grid Grid.Column="1">
+                        <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                        <DataGrid x:Name="Appointments" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" SelectionMode="Single" SelectionChanged="Appointment_Changed">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="When" Binding="{Binding When}" Width="1.5*"/>
+                                <DataGridTextColumn Header="Appointment" Binding="{Binding Title}" Width="2*"/>
+                                <DataGridTextColumn Header="Calendar" Binding="{Binding Calendar}" Width="*"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <TextBlock x:Name="AppointmentDetails" Grid.Row="1" TextWrapping="Wrap" Margin="4,8" MaxHeight="90"/>
+                        <DataGrid Grid.Row="2" x:Name="Tasks" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Task" Binding="{Binding Title}" Width="2*"/>
+                                <DataGridTextColumn Header="Due" Binding="{Binding When}" Width="*"/>
+                                <DataGridTextColumn Header="Calendar" Binding="{Binding Calendar}" Width="*"/>
+                                <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="*"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                </Grid>
+            </TabItem>
+            <TabItem Header="Outlook sync">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="12">
+            <GroupBox Header="Import from classic Outlook" Padding="12" Margin="0,0,0,0">
                 <StackPanel>
                     <TextBlock Text="Destination calendar (owned, writable)" />
                     <ComboBox x:Name="Destination" DisplayMemberPath="Name" Margin="0,4,0,10"/>
@@ -51,10 +96,12 @@
                     <TextBlock TextWrapping="Wrap" Text="First complete a manual sync. Automatic sync keeps the confirmed source, destination, privacy settings and date offsets. It stops on error or when the app closes."/>
                 </StackPanel>
             </GroupBox>
-            <TextBlock x:Name="Status" TextWrapping="Wrap" Margin="0,16,0,0" AutomationProperties.LiveSetting="Polite"/>
-            <GroupBox Header="Sync history (current session)" Padding="8" Margin="0,16,0,0">
+            <GroupBox Header="Sync history" Padding="8" Margin="0,16,0,0">
                 <ListBox x:Name="History" Height="140" AutomationProperties.Name="Sync history"/>
             </GroupBox>
-        </StackPanel>
-    </ScrollViewer>
+                </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
 </Window>

@@ -1,6 +1,6 @@
 # 24seven for Windows — development preview
 
-This is the first native Windows client scaffold, targeting .NET 10/WPF. It is not a full calendar client or an installer yet.
+The native Windows client targets .NET 10/WPF. It now includes an online agenda and open-task list, shared calendar filters, date ranges, periodic refresh, and creation of basic appointments in writable calendars. It is not a full offline calendar client or installer yet.
 
 ## Build locally on Windows
 
@@ -26,3 +26,7 @@ The draft client uses the dedicated Outlook snapshot API with preview and apply.
 Microsoft references: [calendar exporter](https://learn.microsoft.com/en-us/office/client-developer/outlook/pia/how-to-save-a-calendar-to-disk), [privacy options](https://learn.microsoft.com/en-us/office/vba/api/outlook.calendarsharing), [new Outlook extensibility](https://learn.microsoft.com/en-us/office/dev/add-ins/outlook/one-outlook).
 
 No Windows runtime or Outlook test has been executed by this batch.
+
+## Desktop calendar preview
+
+Sign in, select a date and a day/week/31-day range, then refresh. The client periodically refreshes while connected and discards displayed rows when permission disappears or refresh fails. Read-only calendars are not creation targets; Outlook imports remain restricted to owned writable calendars. This release intentionally does not edit existing appointments or tasks; recurrence-aware editing, source conflict handling, offline support and notifications remain pending.
