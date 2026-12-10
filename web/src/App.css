@@ -4112,3 +4112,8 @@ input[aria-invalid='true']:focus-visible {
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--on-accent) 45%, transparent), var(--shadow-glow);
   filter: saturate(1.15);
 }
+
+.app-downloads-button { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; white-space: nowrap; flex-shrink: 0; border: 1px solid currentColor; border-radius: 7px; padding: 6px 10px; background: transparent; color: var(--accent); cursor: pointer; font: inherit; font-size: .82rem; font-weight: 600; }
+.app-downloads-button:hover { opacity: .8; }
+.app-downloads-button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+@media (max-width: 430px) { .app-downloads-button { padding: 6px; font-size: .73rem; } }

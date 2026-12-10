@@ -35,7 +35,7 @@ export default function ProfileMenu({
       <button
         className="avatar-btn"
         onClick={() => setOpen((o) => !o)}
-        aria-label={pendingAccounts > 0 ? `Account menu, ${pendingAccounts} new accounts waiting` : 'Account menu'}
+        aria-label={pendingAccounts > 0 ? `Menu da conta, ${pendingAccounts} contas por ativar` : 'Menu da conta'}
         aria-haspopup="menu"
         aria-expanded={open}
       >
@@ -53,16 +53,16 @@ export default function ProfileMenu({
           <div className="profile-menu" role="menu">
             {email && <div className="profile-menu-email">{email}</div>}
             <button className="ctx-item" role="menuitem" onClick={() => { setOpen(false); onOpenSettings() }}>
-              Settings
+              Definições
               {pendingAccounts > 0 && (
                 <span className="profile-menu-hint">
-                  {pendingAccounts === 1 ? '1 new account waiting' : `${pendingAccounts} new accounts waiting`}
+                  {pendingAccounts === 1 ? '1 conta por ativar' : `${pendingAccounts} contas por ativar`}
                 </span>
               )}
             </button>
-            {onOpenDownloads && <button className="ctx-item" role="menuitem" onClick={() => { setOpen(false); onOpenDownloads() }}>Download apps</button>}
+            {onOpenDownloads && <button className="ctx-item" role="menuitem" onClick={() => { setOpen(false); onOpenDownloads() }}>Descarregar aplicações</button>}
             <button className="ctx-item" role="menuitem" onClick={() => { setOpen(false); onLogout() }}>
-              Log out
+              Terminar sessão
             </button>
           </div>
         </>

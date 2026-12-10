@@ -51,32 +51,32 @@ export default function AppDownloads() {
 
   return (
     <div className="settings-card">
-      <h2>Download apps</h2>
-      <p>Install the applications included in this server image. When your administrator updates the Docker container, new downloads become available here.</p>
-      {isPending && <p role="status">Checking available applications…</p>}
-      {isError && <p role="alert">Could not load application downloads. <button className="link-button" onClick={() => void refetch()}>Try again</button></p>}
+      <h2>Descarregar aplicações</h2>
+      <p>Instale as aplicações incluídas neste servidor. Quando o administrador atualizar o Docker, as novas versões ficam disponíveis aqui.</p>
+      {isPending && <p role="status">A verificar as aplicações disponíveis…</p>}
+      {isError && <p role="alert">Não foi possível carregar as aplicações. <button className="link-button" onClick={() => void refetch()}>Tentar novamente</button></p>}
       {data && (
         <>
-          <p>Server bundle: {data.version}{data.commit ? ' · ' + data.commit.slice(0, 12) : ''}</p>
+          <p>Versão do servidor: {data.version}{data.commit ? ' · ' + data.commit.slice(0, 12) : ''}</p>
           {(['windows', 'android'] as const).map(platform => {
             const app = data.apps.find(p => p.platform === platform)
             return (
               <section key={platform} className="settings-card" style={{ marginTop: 16 }}>
                 <h3>{platform === 'windows' ? 'Windows x64' : 'Android 14+'}</h3>
-                <p>{platform === 'windows' ? 'Calendar, tasks and classic Outlook integration. Self-contained ZIP; includes optional installation scripts.' : 'Native calendar and tasks application. Install the APK from this server.'}</p>
+                <p>{platform === 'windows' ? 'Calendário, tarefas e integração com Outlook clássico. ZIP autónomo com scripts opcionais de instalação.' : 'Aplicação nativa de calendário e tarefas. Instale o APK deste servidor.'}</p>
                 {app ? (
                   <>
-                    <p>Version {app.version} · {(app.bytes / (1024 * 1024)).toFixed(1)} MB</p>
-                    {!app.signed && <p>Unsigned development preview. Verify the SHA256 checksum before installing.</p>}
-                    {platform === 'android' && <p>Preview app signed by this server project's preview key. Android updates require the same signing key.</p>}
-                    <p><a className="btn-primary" href={'/downloads/' + app.filename} download={app.filename}>Download {platform === 'windows' ? 'ZIP' : 'APK'}</a></p>
-                    <details><summary>SHA256 checksum</summary><code style={{ overflowWrap: 'anywhere' }}>{app.sha256}</code></details>
+                    <p>Versão {app.version} · {(app.bytes / (1024 * 1024)).toFixed(1)} MB</p>
+                    {!app.signed && <p>Versão de testes não assinada. Verifique a soma SHA256 antes de instalar.</p>}
+                    {platform === 'android' && <p>Aplicação de testes assinada com a chave deste projeto. As atualizações Android exigem a mesma chave.</p>}
+                    <p><a className="btn-primary" href={'/downloads/' + app.filename} download={app.filename}>Descarregar {platform === 'windows' ? 'ZIP' : 'APK'}</a></p>
+                    <details><summary>Verificação SHA256</summary><code style={{ overflowWrap: 'anywhere' }}>{app.sha256}</code></details>
                   </>
-                ) : <p>Not included in this server build. Ask your administrator for a newer validated image.</p>}
+                ) : <p>Indisponível nesta versão do servidor. Aguarda uma compilação validada.</p>}
               </section>
             )
           })}
-          <p>Installing or updating a device app remains a user action. Updating Docker replaces the available packages, not the apps already installed on devices.</p>
+          <p>A instalação ou atualização no dispositivo é efetuada pelo utilizador. Atualizar o Docker substitui os pacotes disponíveis, não as aplicações já instaladas.</p>
         </>
       )}
     </div>

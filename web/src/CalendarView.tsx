@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import FullCalendar from '@fullcalendar/react'
+import ptLocale from '@fullcalendar/core/locales/pt'
 import dayGridPlugin from '@fullcalendar/daygrid'
 import timeGridPlugin from '@fullcalendar/timegrid'
 import interactionPlugin from '@fullcalendar/interaction'
@@ -86,10 +87,10 @@ const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone
 // (series + its instant in the rule, stable even after the occurrence is moved) and carry what
 // the occurrence endpoints need; dragging one moves just that occurrence.
 const VIEW_LABELS: Record<string, string> = {
-  dayGridMonth: 'Month',
-  timeGridWeek: 'Week',
-  timeGridDay: 'Day',
-  agendaList: 'List',
+  dayGridMonth: 'Mês',
+  timeGridWeek: 'Semana',
+  timeGridDay: 'Dia',
+  agendaList: 'Lista',
 }
 
 function dtoToInput(dto: EventDto): EventInput {
@@ -1070,7 +1071,7 @@ export default function CalendarView({
     setConfirmFollowing(null)
     deleteFollowingMut.mutate(
       { seriesId: ref.seriesId, occurrence: ref.occurrence },
-      { onSuccess: () => showToast('Deleted this and the following occurrences') },
+      { onSuccess: () => showToast('Esta ocorrência e as seguintes foram eliminadas') },
     )
     closeDraft()
   }
@@ -1372,7 +1373,7 @@ export default function CalendarView({
             <div className="fc-toolbar-chunk cal-topbar-start">
               {!sidebarOpen && (
                 <>
-                  <button type="button" className="side-icon-btn" onClick={toggleSidebar} aria-label="Show sidebar" title="Show sidebar">
+                  <button type="button" className="side-icon-btn" onClick={toggleSidebar} aria-label="Mostrar barra lateral" title="Mostrar barra lateral">
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                       <rect x="3" y="4" width="18" height="16" rx="2.5" />
                       <path d="M9 4v16" />
@@ -1381,26 +1382,26 @@ export default function CalendarView({
                   </button>
                   {toolbarStart}
                   <button type="button" className="fc-button fc-button-primary fc-addEvent-button" onClick={openNew}>
-                    +  New
+                    + Novo
                   </button>
                 </>
               )}
               {!agendaMode && (
                 <>
                   <button type="button" className="fc-todaySelect-button fc-button fc-button-primary" onClick={goToday}>
-                    today
+                    Hoje
                   </button>
                   <div className="fc-button-group">
-                    <button type="button" className="fc-prev-button fc-button fc-button-primary" aria-label="Previous" onClick={() => calendarRef.current?.getApi().prev()}>
+                    <button type="button" className="fc-prev-button fc-button fc-button-primary" aria-label="Anterior" onClick={() => calendarRef.current?.getApi().prev()}>
                       <span className="fc-icon fc-icon-chevron-left" />
                     </button>
-                    <button type="button" className="fc-next-button fc-button fc-button-primary" aria-label="Next" onClick={() => calendarRef.current?.getApi().next()}>
+                    <button type="button" className="fc-next-button fc-button fc-button-primary" aria-label="Seguinte" onClick={() => calendarRef.current?.getApi().next()}>
                       <span className="fc-icon fc-icon-chevron-right" />
                     </button>
                   </div>
                 </>
               )}
-              {agendaMode ? <h2 className="agenda-title">Upcoming</h2> : <h2 className="fc-toolbar-title">{viewTitle}</h2>}
+              {agendaMode ? <h2 className="agenda-title">Próximos eventos</h2> : <h2 className="fc-toolbar-title">{viewTitle}</h2>}
             </div>
             <div className="fc-toolbar-chunk cal-topbar-end">
               <button
@@ -1413,7 +1414,7 @@ export default function CalendarView({
                   setViewPop((p) => (p ? null : { x: r.right - 160, y: r.bottom + 6 }))
                 }}
               >
-                {VIEW_LABELS[agendaMode ? 'agendaList' : viewType] ?? 'View'}
+                {VIEW_LABELS[agendaMode ? 'agendaList' : viewType] ?? 'Vista'}
                 <FormIcon name="chevron" className="form-icon-sm" />
               </button>
               {searchSlot && (
@@ -1421,8 +1422,8 @@ export default function CalendarView({
                   <button
                     type="button"
                     className="side-icon-btn"
-                    aria-label="Search appointments"
-                    title="Search (or just start typing)"
+                    aria-label="Pesquisar eventos"
+                    title="Pesquisar (ou começar a escrever)"
                     onClick={(e) => e.currentTarget.parentElement?.querySelector<HTMLInputElement>('input')?.focus()}
                   >
                     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -1439,8 +1440,8 @@ export default function CalendarView({
                 type="button"
                 className={'side-icon-btn' + (tasksOpen ? ' is-on' : '')}
                 aria-pressed={tasksOpen}
-                aria-label="Tasks"
-                title="Tasks"
+                aria-label="Tarefas"
+                title="Tarefas"
                 onClick={toggleTasks}
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -1460,10 +1461,11 @@ export default function CalendarView({
       <FullCalendar
         ref={calendarRef}
         plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
+        locale={ptLocale}
         initialView={initialFcView}
         customButtons={{
-          addEvent: { text: '+  New', click: openNew },
-          todaySelect: { text: 'today', click: goToday },
+          addEvent: { text: '+ Novo', click: openNew },
+          todaySelect: { text: 'Hoje', click: goToday },
           calPicker: {
             text: calPickerLabel,
             click: (_ev, element) => openCalPop(element.getBoundingClientRect()),
@@ -1472,8 +1474,8 @@ export default function CalendarView({
             text: catPickerLabel,
             click: (_ev, element) => openCatPop(element.getBoundingClientRect()),
           },
-          listBtn: { text: 'list', click: enterAgenda },
-          tasksBtn: { text: tasksOpen ? '✓ Tasks' : 'Tasks', click: toggleTasks },
+          listBtn: { text: 'lista', click: enterAgenda },
+          tasksBtn: { text: tasksOpen ? '✓ Tarefas' : 'Tarefas', click: toggleTasks },
         }}
         headerToolbar={
           merged
@@ -1623,14 +1625,14 @@ export default function CalendarView({
             {menu.kind === 'date' ? (
               <>
                 <button className="ctx-item" onClick={() => { openNewOn(menu.date, false); setMenu(null) }}>
-                  New appointment
+                  Novo evento
                 </button>
                 <button className="ctx-item" onClick={() => { openNewOn(menu.date, true); setMenu(null) }}>
                   New all-day event
                 </button>
                 {canPaste && (
                   <button className="ctx-item" onClick={() => { doPaste(dayKey(menu.date)); setMenu(null) }}>
-                    Paste appointment
+                    Colar evento
                   </button>
                 )}
               </>
@@ -1638,10 +1640,10 @@ export default function CalendarView({
               menu.readOnly ? (
                 <>
                   <button className="ctx-item" onClick={() => { void openForEdit(menu.seriesId, menu.occurrence); setMenu(null) }}>
-                    Open
+                    Abrir
                   </button>
                   <button className="ctx-item" onClick={() => { copyEvent(menu.seriesId); setMenu(null) }}>
-                    Copy
+                    Copiar
                   </button>
                 </>
               ) : (
@@ -1649,40 +1651,40 @@ export default function CalendarView({
                 {menu.occurrence ? (
                   <>
                     <button className="ctx-item" onClick={() => { void openForEdit(menu.seriesId, menu.occurrence, 'occurrence'); setMenu(null) }}>
-                      Edit this occurrence
+                      Editar esta ocorrência
                     </button>
                     <button className="ctx-item" onClick={() => { void openForEdit(menu.seriesId, menu.occurrence, 'series'); setMenu(null) }}>
-                      Edit series
+                      Editar série
                     </button>
                   </>
                 ) : (
                   <button className="ctx-item" onClick={() => { void openForEdit(menu.seriesId); setMenu(null) }}>
-                    Edit
+                    Editar
                   </button>
                 )}
                 <button className="ctx-item" onClick={() => { copyEvent(menu.seriesId); setMenu(null) }}>
-                  Copy
+                  Copiar
                 </button>
                 {menu.occurrence ? (
                   <>
                     {menu.occurrence.overrideId && (
                       <button className="ctx-item" onClick={() => { void resetToSeries(menu.occurrence!); setMenu(null) }}>
-                        Reset to series
+                        Repor valores da série
                       </button>
                     )}
                     <button className="ctx-item" onClick={() => { void removeOccurrence(menu.occurrence!); setMenu(null) }}>
-                      Delete this occurrence
+                      Eliminar esta ocorrência
                     </button>
                     <button className="ctx-item danger" onClick={() => { removeFollowing(menu.occurrence!); setMenu(null) }}>
-                      Delete this and following
+                      Eliminar esta e as seguintes
                     </button>
                     <button className="ctx-item danger" onClick={() => { void remove(menu.seriesId); setMenu(null) }}>
-                      Delete series
+                      Eliminar série
                     </button>
                   </>
                 ) : (
                   <button className="ctx-item danger" onClick={() => { void remove(menu.seriesId); setMenu(null) }}>
-                    Delete
+                    Eliminar
                   </button>
                 )}
               </>
@@ -1698,7 +1700,7 @@ export default function CalendarView({
               <>
                 <button type="button" className="cal-switcher-item" onClick={toggleAllCals}>
                   <span className={'cal-check' + (shownCount === calendars.length ? ' on' : '')} />
-                  All calendars
+                  Todos os calendários
                 </button>
                 <div className="cal-switcher-divider" />
                 {calendars.map((c) => (
@@ -1739,7 +1741,7 @@ export default function CalendarView({
               <>
                 <button type="button" className="cal-switcher-item" onClick={toggleAllCats}>
                   <span className={'cal-check' + (shownCatCount === allCatIds.length ? ' on' : '')} />
-                  All categories
+                  Todas as categorias
                 </button>
                 <div className="cal-switcher-divider" />
                 {categories.map((c) => (
@@ -1760,7 +1762,7 @@ export default function CalendarView({
                   <button type="button" className="cal-switcher-item" onClick={() => toggleCat(UNCATEGORIZED)}>
                     <span className={'cal-check' + (isCatVisible(UNCATEGORIZED) ? ' on' : '')} />
                     <span className="cat-dot cat-dot-none" aria-hidden="true" />
-                    <span className="cal-switcher-name">Uncategorized</span>
+                    <span className="cal-switcher-name">Sem categoria</span>
                   </button>
                   <button type="button" className="cal-switcher-only" onClick={() => onChangeVisibleCategories?.([UNCATEGORIZED])}>
                     only
@@ -1785,13 +1787,13 @@ export default function CalendarView({
       {yearPop && (
         <Popover anchor={yearPop} onClose={() => setYearPop(null)} className="year-pop">
             <div className="year-pop-nav">
-              <button type="button" aria-label="Earlier years" onClick={() => setYearPop({ ...yearPop, base: yearPop.base - 12 })}>
+              <button type="button" aria-label="Anos anteriores" onClick={() => setYearPop({ ...yearPop, base: yearPop.base - 12 })}>
                 ‹
               </button>
               <span>
                 {yearPop.base} – {yearPop.base + 11}
               </span>
-              <button type="button" aria-label="Later years" onClick={() => setYearPop({ ...yearPop, base: yearPop.base + 12 })}>
+              <button type="button" aria-label="Anos seguintes" onClick={() => setYearPop({ ...yearPop, base: yearPop.base + 12 })}>
                 ›
               </button>
             </div>
@@ -1884,7 +1886,7 @@ export default function CalendarView({
       {/* After the editor, so it opens over it. */}
       {confirmFollowing && (
         <ConfirmDialog
-          title="Delete this and following"
+          title="Eliminar esta e as seguintes"
           message="Delete this occurrence and every later one? Earlier occurrences stay. This can't be undone."
           onConfirm={() => doRemoveFollowing(confirmFollowing)}
           onClose={() => setConfirmFollowing(null)}
@@ -1893,7 +1895,7 @@ export default function CalendarView({
 
       {confirmSeries && (
         <ConfirmDialog
-          title="Delete series"
+          title="Eliminar série"
           message={`Delete “${confirmSeries.title}” with all its occurrences? This can't be undone.`}
           onConfirm={() => doRemoveSeries(confirmSeries)}
           onClose={() => setConfirmSeries(null)}

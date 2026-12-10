@@ -24,33 +24,33 @@ export default function CalendarSharing({ calendarId }: { calendarId: string }) 
   return (
     <div className="cal-sub">
       <button type="button" className="btn-ghost" aria-expanded={open} onClick={() => setOpen(!open)}>
-        {open ? 'Hide sharing' : 'Manage sharing'}
+        {open ? 'Ocultar partilha' : 'Gerir partilha'}
       </button>
       {open && (
         <div className="form-stack">
-          <p className="field-hint">Share with an existing active account. Editors can change appointments and tasks, but only you can manage invitations or move events between calendars.</p>
+          <p className="field-hint">Partilhe com uma conta ativa existente. Os editores podem alterar eventos e tarefas, mas apenas o proprietário pode gerir convites ou mover eventos entre calendários.</p>
           <form className="form-stack" onSubmit={(e) => {
             e.preventDefault()
             if (email.trim()) grant.mutate({ email: email.trim(), canEdit })
           }}>
-            <input className="form-bare-input" type="email" required maxLength={320} aria-label="Account email" placeholder="Email address" value={email} onChange={(e) => setEmail(e.target.value)} />
-            <select className="form-select" aria-label="Sharing permission" value={canEdit ? 'editor' : 'reader'} onChange={(e) => setCanEdit(e.target.value === 'editor')}>
-              <option value="reader">Can view</option>
-              <option value="editor">Can edit</option>
+            <input className="form-bare-input" type="email" required maxLength={320} aria-label="Email da conta" placeholder="Endereço de email" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <select className="form-select" aria-label="Permissão de partilha" value={canEdit ? 'editor' : 'reader'} onChange={(e) => setCanEdit(e.target.value === 'editor')}>
+              <option value="reader">Pode consultar</option>
+              <option value="editor">Pode editar</option>
             </select>
-            <button type="submit" className="btn-primary" disabled={busy || !email.trim()}>Share calendar</button>
+            <button type="submit" className="btn-primary" disabled={busy || !email.trim()}>Partilhar calendário</button>
           </form>
-          {shares.isLoading && <p className="field-hint">Loading…</p>}
+          {shares.isLoading && <p className="field-hint">A carregar…</p>}
           {shares.error && <p className="error">{shares.error.message}</p>}
-          {shares.data?.length === 0 && <p className="field-hint">This calendar is private.</p>}
+          {shares.data?.length === 0 && <p className="field-hint">Este calendário é privado.</p>}
           {shares.data?.map((share) => (
             <div className="cal-sub-actions" key={share.userId}>
-              <span>{share.email}{!share.active ? ' (inactive)' : ''}</span>
-              <select className="form-select" aria-label={'Permission for ' + share.email} disabled={busy || !share.active} value={share.canEdit ? 'editor' : 'reader'}
+              <span>{share.email}{!share.active ? ' (inativo)' : ''}</span>
+              <select className="form-select" aria-label={'Permissão de ' + share.email} disabled={busy || !share.active} value={share.canEdit ? 'editor' : 'reader'}
                 onChange={(e) => grant.mutate({ email: share.email, canEdit: e.target.value === 'editor' })}>
-                <option value="reader">Can view</option><option value="editor">Can edit</option>
+                <option value="reader">Pode consultar</option><option value="editor">Pode editar</option>
               </select>
-              <button type="button" className="btn-ghost" disabled={busy} onClick={() => revoke.mutate(share.userId)}>Remove access</button>
+              <button type="button" className="btn-ghost" disabled={busy} onClick={() => revoke.mutate(share.userId)}>Remover acesso</button>
             </div>
           ))}
           {error && <p className="error" role="alert">{error}</p>}
