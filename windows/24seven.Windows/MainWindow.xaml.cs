@@ -19,7 +19,8 @@ public partial class MainWindow : Window
     private bool loadingPreferences;
     private TrayIntegration? tray;
     private SyncProfile? confirmed;
-    private sealed record SyncProfile(Guid CalendarId, string CalendarName, string FolderKey, int FromDays, int ToDays, bool Details, bool PickedFolder);
+    private SyncProfile? resumeProfile;
+    private readonly Dictionary<string, DateTimeOffset> notified = new();
 
     public MainWindow()
     {
@@ -54,8 +55,9 @@ public partial class MainWindow : Window
         ImportButton.IsEnabled = !value && client is not null && !timer.IsEnabled;
         StartAutoButton.IsEnabled = !value && !timer.IsEnabled && client is not null && confirmed is { PickedFolder: false };
         StopAutoButton.IsEnabled = timer.IsEnabled;
-        tray?.SetState(MinimizeToTray.IsChecked == true, timer.IsEnabled);
+        tray?.SetState(MinimizeToTray.IsChecked == true || DesktopReminders.IsChecked == true, timer.IsEnabled);
         Interval.IsEnabled = !value && !timer.IsEnabled;
+        ResumeSync.IsEnabled = !value && !timer.IsEnabled && RememberSettings.IsChecked == true && client is not null && confirmed is { PickedFolder: false };
         RefreshAgenda.IsEnabled = !value && client is not null;
         NewEventButton.IsEnabled = !value && client is not null && agendaCalendars.Any(c => c.Writable);
         UpdateActionButtons();
@@ -132,9 +134,11 @@ public partial class MainWindow : Window
                 FullDetails.IsChecked = state.IncludeDetails;
                 SelectFolder.IsChecked = state.ChooseFolder;
                 MinimizeToTray.IsChecked = state.MinimizeToTray;
+                DesktopReminders.IsChecked = state.DesktopReminders;
+                ResumeSync.IsChecked = state.ResumeProfile is not null;
             }
             finally { loadingPreferences = false; }
-            tray?.SetState(MinimizeToTray.IsChecked == true, false);
+            tray?.SetState(MinimizeToTray.IsChecked == true || DesktopReminders.IsChecked == true, false);
             if (state.Session is null) return;
             SetBusy(true);
             client = new ServerClient(state.Server);
@@ -143,18 +147,42 @@ public partial class MainWindow : Window
             await client.ResumeAsync(state.Session);
             await LoadAgendaAsync();
             agendaTimer.Start();
-            Status.Text = "Saved session restored. Automatic Outlook sync remains off.";
+            if (state.ResumeProfile is { PickedFolder: false } profile
+                && profile.FolderKey.Length == 64 && profile.FolderKey.All(Uri.IsHexDigit)
+                && profile.FromDays <= profile.ToDays && (long)profile.ToDays - profile.FromDays <= 366
+                && Math.Abs((long)profile.FromDays) <= 36500 && Math.Abs((long)profile.ToDays) <= 36500
+                && agendaCalendars.Any(c => c.Id == profile.CalendarId && c.Owned && c.Subscription is null))
+            {
+                confirmed = resumeProfile = profile;
+                Destination.SelectedItem = Destination.Items.Cast<CalendarOption>().FirstOrDefault(c => c.Id == profile.CalendarId);
+                FromDate.SelectedDate = DateTime.Today.AddDays(profile.FromDays);
+                ToDate.SelectedDate = DateTime.Today.AddDays(profile.ToDays);
+                FullDetails.IsChecked = profile.Details;
+                SelectFolder.IsChecked = false;
+                timer.Interval = TimeSpan.FromMinutes(new[] { 5, 15, 30, 60 }[Math.Clamp(state.IntervalIndex, 0, 3)]);
+                timer.Start();
+                Log("Saved session restored. Previously approved Outlook sync resumed.");
+            }
+            else
+            {
+                resumeProfile = null;
+                ResumeSync.IsChecked = false;
+                Status.Text = "Saved session restored. Automatic Outlook sync remains off.";
+            }
             SaveState();
         }
         catch
         {
+            timer.Stop();
+            resumeProfile = confirmed = null;
+            ResumeSync.IsChecked = false;
             client?.Dispose();
             client = null;
             ClearAgenda();
             History.Items.Clear();
             if (savedState is not null)
             {
-                savedState = savedState with { Session = null };
+                savedState = savedState with { Session = null, ResumeProfile = null };
                 try { DesktopStateStore.Save(savedState); } catch { }
             }
             Status.Text = "Could not restore the saved session. Sign in manually.";
@@ -177,7 +205,7 @@ public partial class MainWindow : Window
         {
             savedState = new DesktopState(ServerAddress.Text.Trim(), Email.Text.Trim(), client?.Session,
                 Interval.SelectedIndex, FullDetails.IsChecked == true, SelectFolder.IsChecked == true,
-                History.Items.Cast<string>().Take(100).ToList(), MinimizeToTray.IsChecked == true);
+                History.Items.Cast<string>().Take(100).ToList(), MinimizeToTray.IsChecked == true, resumeProfile, DesktopReminders.IsChecked == true);
             DesktopStateStore.Save(savedState);
             StorageNotice.Text = "Session and preferences protected by this Windows account.";
         }
@@ -186,13 +214,27 @@ public partial class MainWindow : Window
 
     private void RememberSettings_Checked(object sender, RoutedEventArgs e)
     {
-        if (initialized && !loadingPreferences && client is not null) SaveState();
+        if (initialized && !loadingPreferences && client is not null) { SaveState(); SetBusy(busy); }
     }
 
     private void TrayPreference_Changed(object sender, RoutedEventArgs e)
     {
         if (!initialized || loadingPreferences) return;
-        tray?.SetState(MinimizeToTray.IsChecked == true, timer.IsEnabled);
+        tray?.SetState(MinimizeToTray.IsChecked == true || DesktopReminders.IsChecked == true, timer.IsEnabled);
+        if (client is not null) SaveState();
+    }
+
+    private void ReminderPreference_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!initialized || loadingPreferences) return;
+        tray?.SetState(MinimizeToTray.IsChecked == true || DesktopReminders.IsChecked == true, timer.IsEnabled);
+        if (client is not null) SaveState();
+    }
+
+    private void ResumeSync_Unchecked(object sender, RoutedEventArgs e)
+    {
+        if (!initialized || loadingPreferences) return;
+        resumeProfile = null;
         if (client is not null) SaveState();
     }
 
@@ -224,7 +266,10 @@ public partial class MainWindow : Window
     private void RememberSettings_Unchecked(object sender, RoutedEventArgs e)
     {
         if (!initialized || loadingPreferences) return;
+        resumeProfile = null;
+        ResumeSync.IsChecked = false;
         savedState = null;
+        SetBusy(busy);
         try { DesktopStateStore.Clear(); StorageNotice.Text = "Saved local session and preferences removed."; }
         catch { StorageNotice.Text = "Could not remove local state. Check local file permissions."; }
     }
@@ -244,6 +289,7 @@ public partial class MainWindow : Window
             client = null;
             SaveState(); // retain preferences/history if opted in, never the signed-out token
             History.Items.Clear();
+            notified.Clear();
             ClearAgenda();
             SetBusy(false);
         }
@@ -352,6 +398,42 @@ public partial class MainWindow : Window
                 t.Status, t.Notes, t.CalendarId, t)).ToList();
         SetCalendarOptions(calendars);
         ApplyAgendaFilter();
+        if (DesktopReminders.IsChecked == true)
+        {
+            try { await CheckRemindersAsync(calendars, tasks); }
+            catch { DesktopNotice.Text = "Desktop reminder check failed. It will retry on the next refresh."; }
+        }
+    }
+
+    private async Task CheckRemindersAsync(IReadOnlyList<CalendarOption> calendars, IReadOnlyList<AgendaTask> tasks)
+    {
+        if (client is null || tray is null) return;
+        var now = DateTimeOffset.UtcNow;
+        var own = calendars.Where(c => c.Owned && c.Subscription is null).Select(c => c.Id).ToHashSet();
+        // Keep this polling query bounded: the preview supports WebPush offsets up to 24 h.
+        var events = await client.EventsAsync(now.AddMinutes(-2), now.AddDays(1));
+        var latestOwn = (await client.CalendarsAsync()).Where(c => c.Owned && c.Subscription is null).Select(c => c.Id).ToHashSet();
+        own.IntersectWith(latestOwn);
+        if (DesktopReminders.IsChecked != true) return;
+        foreach (var old in notified.Where(x => x.Value < now.AddDays(-2)).Select(x => x.Key).ToList())
+            notified.Remove(old);
+        int count = 0;
+        void Consider(string kind, Guid id, DateTimeOffset start, IReadOnlyList<AgendaReminder>? reminders)
+        {
+            foreach (var reminder in reminders ?? [])
+            {
+                if (reminder.Channel != "WebPush" || reminder.MinutesBefore is < 0 or > 1440) continue;
+                var due = start.AddMinutes(-reminder.MinutesBefore);
+                if (due > now || due < now.AddMinutes(-2)) continue;
+                var key = $"{kind}:{id:N}:{start.UtcTicks}:{reminder.MinutesBefore}";
+                if (notified.TryAdd(key, now)) count++;
+            }
+        }
+        foreach (var e in events.Where(e => own.Contains(e.CalendarId) && !e.AllDay && e.InvitationStatus != "Declined"))
+            Consider("event", e.Id, e.Start, e.Reminders);
+        foreach (var t in tasks.Where(t => own.Contains(t.CalendarId) && !t.DueAllDay && t.Status is not ("Completed" or "Cancelled") && t.Due is not null))
+            Consider("task", t.Id, t.Due!.Value, t.Reminders);
+        if (count > 0) tray.Notify(count == 1 ? "You have a calendar reminder." : $"You have {count} calendar reminders.");
     }
 
     private void ClearAgenda()
@@ -587,8 +669,11 @@ public partial class MainWindow : Window
     {
         if (busy || client is null || confirmed is not { PickedFolder: false } profile) return;
         if (Interval.SelectedItem is not ComboBoxItem item || !int.TryParse(item.Tag?.ToString(), out var minutes)) return;
-        if (MessageBox.Show(this, $"Synchronize the confirmed Outlook default folder to {profile.CalendarName} every {minutes} minutes while this app is open? The same rolling date offsets and privacy settings will be used. No Outlook writes or automatic deletions.",
+        var resume = ResumeSync.IsChecked == true && RememberSettings.IsChecked == true;
+        if (MessageBox.Show(this, $"Synchronize the confirmed Outlook default folder to {profile.CalendarName} every {minutes} minutes while this app is open? The same rolling date offsets and privacy settings will be used. No Outlook writes or automatic deletions."
+            + (resume ? "\n\nYou also authorize this same sync to resume automatically after restarting the application with the saved session." : ""),
             "Enable automatic sync", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        resumeProfile = resume ? profile : null;
         timer.Interval = TimeSpan.FromMinutes(minutes);
         timer.Start();
         SetBusy(false);
@@ -604,6 +689,9 @@ public partial class MainWindow : Window
     private void StopAuto()
     {
         timer.Stop();
+        resumeProfile = null;
+        ResumeSync.IsChecked = false;
+        if (client is not null) SaveState();
         SetBusy(busy);
     }
 
@@ -614,6 +702,9 @@ public partial class MainWindow : Window
         byte[]? data = null;
         try
         {
+            var calendars = await client.CalendarsAsync();
+            if (!calendars.Any(c => c.Id == profile.CalendarId && c.Owned && c.Subscription is null))
+                throw new InvalidOperationException("The approved destination is no longer available.");
             var today = DateTime.Today;
             var exported = await OutlookExporter.ExportAsync(today.AddDays(profile.FromDays), today.AddDays(profile.ToDays), false, profile.Details);
             if (exported is null) throw new InvalidOperationException("Outlook did not return a calendar.");

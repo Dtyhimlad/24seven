@@ -23,4 +23,4 @@ If GHCR requires authentication, use a GitHub PAT with read:packages for your ow
 Stopping/removing the preview container does not touch production. Retain the separate preview appdata unless explicitly discarding test records. Before any future production upgrade, stop the old container, make a complete consistent backup of its /data directory (database, WAL if present, keys and uploads), verify the backup and record old image digest/config. Restore the entire pre-upgrade backup if rolling back; do not point the old image at an upgraded database. Test a copied backup separately first. No production deployment until explicitly approved.
 
 ## Remaining
-Real Windows/Outlook runtime testing, Android validation, recurring edit UI, signed Windows installer/updater, automatic restart sync opt-in, server-side conflict handling and end-to-end migration/permission testing.
+Real Windows/Outlook runtime testing, Android validation, recurring edit UI, signed Windows installer/updater, validation of automatic restart sync and desktop reminders, server-side conflict handling and end-to-end migration/permission testing.

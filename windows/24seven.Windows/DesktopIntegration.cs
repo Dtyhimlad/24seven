@@ -36,6 +36,12 @@ internal sealed class TrayIntegration : IDisposable
         icon.Visible = enabled;
     }
 
+    public void Notify(string message)
+    {
+        if (!icon.Visible) return;
+        icon.ShowBalloonTip(5000, "24seven", message, Forms.ToolTipIcon.Info);
+    }
+
     public void Dispose()
     {
         icon.Visible = false;

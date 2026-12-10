@@ -23,6 +23,7 @@
                     <WrapPanel Margin="0,8,0,0">
                         <CheckBox x:Name="MinimizeToTray" Content="Minimize to notification area" Checked="TrayPreference_Changed" Unchecked="TrayPreference_Changed" Margin="0,0,18,0"/>
                         <CheckBox x:Name="StartWithWindows" Content="Start with Windows" Checked="StartupPreference_Changed" Unchecked="StartupPreference_Changed"/>
+                        <CheckBox x:Name="DesktopReminders" Content="Desktop reminders (own calendars)" Checked="ReminderPreference_Changed" Unchecked="ReminderPreference_Changed" Margin="18,0,0,0"/>
                     </WrapPanel>
                     <TextBlock x:Name="StorageNotice" TextWrapping="Wrap" Margin="0,6,0,0"/>
                     <TextBlock x:Name="DesktopNotice" TextWrapping="Wrap" Margin="0,4,0,0"/>
@@ -99,7 +100,7 @@
                     <Button x:Name="ImportButton" Content="Export and preview sync" Click="Import_Click" IsEnabled="False" Padding="12,8" HorizontalAlignment="Left"/>
                     <TextBlock TextWrapping="Wrap" Text="Creates and updates mapped Outlook events. Missing events are never deleted automatically. Existing manual events are not overwritten." Margin="0,10,0,0"/>
                     <Separator Margin="0,14"/>
-                    <TextBlock Text="Automatic sync (current session, default Outlook calendar only)"/>
+                    <TextBlock Text="Automatic sync (default Outlook calendar only)"/>
                     <WrapPanel Margin="0,6,0,8">
                         <ComboBox x:Name="Interval" SelectedIndex="1" Width="140">
                             <ComboBoxItem Content="5 minutes" Tag="5"/>
@@ -110,7 +111,8 @@
                         <Button x:Name="StartAutoButton" Content="Enable automatic sync" Click="StartAuto_Click" IsEnabled="False" Padding="12,6" Margin="8,0"/>
                         <Button x:Name="StopAutoButton" Content="Stop" Click="StopAuto_Click" IsEnabled="False" Padding="12,6"/>
                     </WrapPanel>
-                    <TextBlock TextWrapping="Wrap" Text="First complete a manual sync. Automatic sync keeps the confirmed source, destination, privacy settings and date offsets. It stops on error or when the app closes."/>
+                    <CheckBox x:Name="ResumeSync" Content="Resume approved sync after restarting this application" Unchecked="ResumeSync_Unchecked" IsEnabled="False" Margin="0,6,0,6"/>
+                    <TextBlock TextWrapping="Wrap" Text="First complete a manual sync. Remembering the session is required to resume after restart. Sync uses the confirmed folder, destination, date offsets and privacy settings, and stops on error."/>
                 </StackPanel>
             </GroupBox>
             <GroupBox Header="Sync history" Padding="8" Margin="0,16,0,0">
