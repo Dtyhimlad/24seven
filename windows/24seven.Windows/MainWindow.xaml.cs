@@ -272,6 +272,7 @@ public partial class MainWindow : Window
     private void ReminderPreference_Changed(object sender, RoutedEventArgs e)
     {
         if (!initialized || loadingPreferences) return;
+        lastReminderCheck = null;
         tray?.SetState(MinimizeToTray.IsChecked == true || DesktopReminders.IsChecked == true, timer.IsEnabled);
         if (client is not null) SaveState();
     }
@@ -335,6 +336,7 @@ public partial class MainWindow : Window
             SaveState(); // retain preferences/history if opted in, never the signed-out token
             History.Items.Clear();
             notified.Clear();
+            lastReminderCheck = null;
             ConnectionPanel.IsExpanded = true;
             ClearAgenda();
             SetBusy(false);
@@ -451,40 +453,41 @@ public partial class MainWindow : Window
         ApplyAgendaFilter();
         if (DesktopReminders.IsChecked == true)
         {
-            try { await CheckRemindersAsync(calendars, tasks); }
+            try { await CheckRemindersAsync(); }
             catch { DesktopNotice.Text = "Não foi possível verificar os lembretes. Será feita nova tentativa na próxima atualização."; }
         }
     }
 
-    private async Task CheckRemindersAsync(IReadOnlyList<CalendarOption> calendars, IReadOnlyList<AgendaTask> tasks)
+    private void TestNotification_Click(object sender, RoutedEventArgs e)
     {
-        if (client is null || tray is null) return;
+        tray?.Notify("Notificação de teste do 24seven. Os lembretes de eventos e tarefas aparecem aqui.");
+        DesktopNotice.Text = "Teste enviado. Verifique as notificações do Windows e o modo Não incomodar.";
+    }
+
+    private DateTimeOffset? lastReminderCheck;
+
+    private async Task CheckRemindersAsync()
+    {
+        if (client is null || tray is null || DesktopReminders.IsChecked != true) return;
         var now = DateTimeOffset.UtcNow;
-        var own = calendars.Where(c => c.Owned && c.Subscription is null).Select(c => c.Id).ToHashSet();
-        // Keep this polling query bounded: the preview supports WebPush offsets up to 24 h.
-        var events = await client.EventsAsync(now.AddMinutes(-2), now.AddDays(1));
-        var latestOwn = (await client.CalendarsAsync()).Where(c => c.Owned && c.Subscription is null).Select(c => c.Id).ToHashSet();
-        own.IntersectWith(latestOwn);
+        // The server resolves recurrence, all-day dates, time zones, snoozes and task completion.
+        // Overlap the last successful window to avoid losing boundary reminders.
+        var since = lastReminderCheck?.AddSeconds(-15) ?? now.AddMinutes(-2);
+        var due = await client.DueRemindersAsync(since);
         if (DesktopReminders.IsChecked != true) return;
+        lastReminderCheck = now;
         foreach (var old in notified.Where(x => x.Value < now.AddDays(-2)).Select(x => x.Key).ToList())
             notified.Remove(old);
-        int count = 0;
-        void Consider(string kind, Guid id, DateTimeOffset start, IReadOnlyList<AgendaReminder>? reminders)
+        var fresh = due.Items.Where(item => notified.TryAdd(
+            $"{item.ReminderId:N}:{item.OccurrenceStartUtc.UtcTicks}:{item.SnoozedUntil?.UtcTicks}", now)).ToList();
+        if (fresh.Count == 1)
         {
-            foreach (var reminder in reminders ?? [])
-            {
-                if (reminder.Channel != "WebPush" || reminder.MinutesBefore is < 0 or > 1440) continue;
-                var due = start.AddMinutes(-reminder.MinutesBefore);
-                if (due > now || due < now.AddMinutes(-2)) continue;
-                var key = $"{kind}:{id:N}:{start.UtcTicks}:{reminder.MinutesBefore}";
-                if (notified.TryAdd(key, now)) count++;
-            }
+            var item = fresh[0];
+            var title = item.Title.StartsWith("Task: ", StringComparison.Ordinal) ? "Tarefa: " + item.Title[6..] : item.Title;
+            tray.Notify(title + " — " + AgendaDates.Label(item.OccurrenceStartUtc, item.AllDay));
         }
-        foreach (var e in events.Where(e => own.Contains(e.CalendarId) && !e.AllDay && e.InvitationStatus != "Declined"))
-            Consider("event", e.Id, e.Start, e.Reminders);
-        foreach (var t in tasks.Where(t => own.Contains(t.CalendarId) && !t.DueAllDay && t.Status is not ("Completed" or "Cancelled") && t.Due is not null))
-            Consider("task", t.Id, t.Due!.Value, t.Reminders);
-        if (count > 0) tray.Notify(count == 1 ? "Tem um lembrete de calendário." : $"Tem {count} lembretes de calendário.");
+        else if (fresh.Count > 1)
+            tray.Notify($"Tem {fresh.Count} lembretes de eventos ou tarefas. Abra o calendário para consultar.");
     }
 
     private void ClearAgenda()

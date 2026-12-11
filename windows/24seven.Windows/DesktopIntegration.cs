@@ -8,6 +8,7 @@ namespace TwentyFourSeven.Windows;
 internal sealed class TrayIntegration : IDisposable
 {
     private readonly Forms.NotifyIcon icon;
+    private readonly System.Drawing.Icon brandIcon;
     private readonly Forms.ContextMenuStrip menu;
     private readonly Forms.ToolStripMenuItem stop;
 
@@ -19,21 +20,27 @@ internal sealed class TrayIntegration : IDisposable
         menu.Items.Add(stop);
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Sair", null, (_, _) => exit());
+        var resource = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/Assets/24seven.ico"));
+        if (resource is null) throw new InvalidOperationException("Ícone 24seven em falta.");
+        using (resource.Stream)
+        using (var original = new System.Drawing.Icon(resource.Stream, 32, 32))
+            brandIcon = (System.Drawing.Icon)original.Clone();
         icon = new Forms.NotifyIcon
         {
-            Icon = System.Drawing.SystemIcons.Application,
+            Icon = brandIcon,
             Text = "24seven",
             ContextMenuStrip = menu,
-            Visible = false,
+            Visible = true,
         };
         icon.DoubleClick += (_, _) => show();
+        icon.BalloonTipClicked += (_, _) => show();
     }
 
     public void SetState(bool enabled, bool syncing)
     {
         stop.Enabled = syncing;
         icon.Text = syncing ? "24seven — sincronização Outlook ativa" : "24seven";
-        icon.Visible = enabled;
+        icon.Visible = true; // Always offer the tray entry while the application is running.
     }
 
     public void Notify(string message)
@@ -46,6 +53,7 @@ internal sealed class TrayIntegration : IDisposable
     {
         icon.Visible = false;
         icon.Dispose();
+        brandIcon.Dispose();
         menu.Dispose();
     }
 }

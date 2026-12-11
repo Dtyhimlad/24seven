@@ -34,6 +34,7 @@ OutputDir={#DistDir}
 OutputBaseFilename=24seven-windows-x64-{#BuildCommit}
 VersionInfoVersion={#BuildVersion}
 VersionInfoDescription=Instalador 24seven
+SetupIconFile=..\24seven.Windows\Assets\24seven.ico
 UninstallDisplayIcon={app}\24seven.Windows.exe
 Compression=lzma2
 SolidCompression=yes

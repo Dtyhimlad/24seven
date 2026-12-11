@@ -1,7 +1,7 @@
 <Window x:Class="TwentyFourSeven.Windows.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Title="24seven — Calendário" Width="1350" Height="900" MinWidth="940" MinHeight="650"
+    Icon="Assets/24seven.ico" Title="24seven — Calendário" Width="1350" Height="900" MinWidth="940" MinHeight="650"
     Style="{StaticResource {x:Type Window}}" WindowStartupLocation="CenterScreen">
     <DockPanel Margin="18">
         <StackPanel DockPanel.Dock="Top">
@@ -37,8 +37,9 @@
                     <WrapPanel Margin="0,8,0,0">
                         <CheckBox x:Name="MinimizeToTray" Content="Minimizar para a área de notificação" Checked="TrayPreference_Changed" Unchecked="TrayPreference_Changed" Margin="0,0,18,0"/>
                         <CheckBox x:Name="StartWithWindows" Content="Iniciar com o Windows" Checked="StartupPreference_Changed" Unchecked="StartupPreference_Changed"/>
-                        <CheckBox x:Name="DesktopReminders" Content="Lembretes no computador (calendários próprios)" Checked="ReminderPreference_Changed" Unchecked="ReminderPreference_Changed" Margin="18,0,0,0"/>
+                        <CheckBox x:Name="DesktopReminders" Content="Notificações de eventos e tarefas" Checked="ReminderPreference_Changed" Unchecked="ReminderPreference_Changed" Margin="18,0,0,0"/>
                     </WrapPanel>
+                    <Button Content="Testar notificação Windows" Click="TestNotification_Click" HorizontalAlignment="Left" Margin="0,6,0,0"/>
                     <TextBlock x:Name="StorageNotice" TextWrapping="Wrap" Margin="0,6,0,0"/>
                     <TextBlock x:Name="DesktopNotice" TextWrapping="Wrap" Margin="0,4,0,0"/>
                 </StackPanel>

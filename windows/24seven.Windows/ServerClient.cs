@@ -17,6 +17,8 @@ internal sealed record CalendarOption(Guid Id, string Name, string? AccessRole, 
         _ => "",
     });
 }
+internal sealed record DesktopDueReminder(Guid ReminderId, DateTimeOffset OccurrenceStartUtc, string Title, string? Location, bool AllDay, DateTimeOffset? SnoozedUntil);
+internal sealed record DesktopDueResponse(IReadOnlyList<DesktopDueReminder> Items);
 internal sealed record OutlookSyncResult(int Created, int Updated, int Unchanged, int Skipped, bool Preview);
 
 internal sealed class ServerClient : IDisposable
@@ -95,6 +97,8 @@ internal sealed class ServerClient : IDisposable
         using var response = await http.SendAsync(request);
         Check(response);
     }
+
+    public Task<DesktopDueResponse> DueRemindersAsync(DateTimeOffset since) => ReadAsync<DesktopDueResponse>("api/reminders/due?sinceUtc=" + Uri.EscapeDataString(since.ToString("O")));
 
     public Task<ProfileAppearance> AppearanceAsync() => ReadAsync<ProfileAppearance>("api/profile");
     public async Task<IReadOnlyList<DesktopCategory>> CategoriesAsync() =>
