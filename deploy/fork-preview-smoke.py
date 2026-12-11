@@ -26,6 +26,7 @@ account = {"email": "preview@example.test", "password": "Preview-only-ci-123456!
 request("/api/auth/register", "POST", account)
 session = request("/api/auth/login", "POST", account)
 token = session["accessToken"]
+assert any(c["name"] == "Pessoal" and c["accessRole"] == "owner" for c in request("/api/calendars")), "Portuguese default calendar missing"
 calendar = request("/api/calendars", "POST", {"name": "Outlook smoke test"})
 calendar_id = calendar["id"]
 assert calendar.get("accessRole") == "owner"

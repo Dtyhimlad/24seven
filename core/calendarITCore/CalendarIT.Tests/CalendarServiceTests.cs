@@ -45,7 +45,7 @@ public sealed class CalendarServiceTests : IDisposable
     [Fact]
     public async Task CreateRenameDelete_RoundTrip()
     {
-        await _service.ListAsync(_userId); // bootstraps "Personal"
+        await _service.ListAsync(_userId); // bootstraps "Pessoal"
         var work = await _service.CreateAsync(_userId, new SaveCalendarRequest { Name = "Work" });
 
         var renamed = await _service.RenameAsync(_userId, work.Id, new SaveCalendarRequest { Name = "Office" });

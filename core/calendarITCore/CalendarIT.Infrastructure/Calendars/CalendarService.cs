@@ -15,7 +15,7 @@ public sealed class CalendarService(AppDbContext db, TimeProvider timeProvider, 
     {
         // A shared calendar must never suppress creation of the user's own default.
         if (!await db.Calendars.AnyAsync(c => c.OwnerUserId == userId, cancellationToken))
-            await CreateEntityAsync(userId, "Personal", null, cancellationToken);
+            await CreateEntityAsync(userId, DefaultCalendar.Name, null, cancellationToken);
 
         var calendars = await new CalendarAccess(db).Readable(userId).AsNoTracking()
             .OrderBy(c => c.OwnerUserId != userId).ThenBy(c => c.CreatedAt)

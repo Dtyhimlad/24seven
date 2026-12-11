@@ -11,7 +11,7 @@ namespace CalendarIT.Infrastructure.Calendars;
 /// Four services needed this (creating an event, importing an .ics, delivering an invite to a
 /// local guest, accepting one that arrived by email) and each carried its own copy, which had
 /// already drifted: some persisted the new calendar immediately and some left it to the caller,
-/// so whether a fresh account ended up with a "Personal" calendar depended on which path
+/// so whether a fresh account ended up with a default calendar depended on which path
 /// happened to run first. One implementation, one answer: the calendar is saved before it is
 /// returned, so the caller always gets a row that exists.
 /// </summary>

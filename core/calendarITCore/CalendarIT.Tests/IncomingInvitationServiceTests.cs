@@ -78,7 +78,7 @@ public sealed class IncomingInvitationServiceTests : IDisposable
 
         Assert.True(applied);
         var calendar = await _db.Calendars.AsNoTracking().SingleAsync(c => c.OwnerUserId == loner);
-        Assert.Equal("Personal", calendar.Name);
+        Assert.Equal("Pessoal", calendar.Name);
         Assert.True(await _db.Events.AnyAsync(e => e.CalendarId == calendar.Id && e.Uid == Uid));
     }
 
