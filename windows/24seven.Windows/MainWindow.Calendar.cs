@@ -65,12 +65,16 @@ public partial class MainWindow
             7 => first.ToString("d MMM", Pt) + " – " + first.AddDays(6).ToString("d MMM yyyy", Pt),
             _ => UpperInitial(first.ToString("MMMM yyyy", Pt)),
         };
-        bool show = RangeDays != 1;
-        CalendarBoard.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        BoardRow.Height = !show ? new GridLength(0) : RangeDays == 7 ? new GridLength(140) : new GridLength(4, GridUnitType.Star);
+        CalendarBoard.Visibility = Visibility.Visible;
+        BoardRow.Height = RangeDays == 7 ? new GridLength(140) : new GridLength(4, GridUnitType.Star);
         PeriodGrid.Children.Clear();
         WeekdayGrid.Children.Clear();
-        if (!show) return;
+        if (RangeDays == 1)
+        {
+            BuildDayTimeline(first);
+            return;
+        }
+        PeriodGrid.Columns = WeekdayGrid.Columns = 7;
 
         var gridStart = WeekStart(first);
         var cells = RangeDays == 7 ? 7 : ((int)(first - gridStart).TotalDays + count + 6) / 7 * 7;
