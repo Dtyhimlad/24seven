@@ -25,8 +25,8 @@ export function parseAppManifest(value: unknown): Manifest {
   const seen = new Set<string>()
   for (const p of m.apps) {
     if (!p || (p.platform !== 'windows' && p.platform !== 'android') || seen.has(p.platform) ||
-        typeof p.filename !== 'string' || !/^24seven-(windows-x64|android)-[a-zA-Z0-9._-]+\.(zip|apk)$/.test(p.filename) ||
-        (p.platform === 'windows' ? !p.filename.startsWith('24seven-windows-x64-') || !p.filename.endsWith('.zip') :
+        typeof p.filename !== 'string' || !/^24seven-(windows-x64|android)-[a-zA-Z0-9._-]+\.(exe|zip|apk)$/.test(p.filename) ||
+        (p.platform === 'windows' ? !p.filename.startsWith('24seven-windows-x64-') || (!p.filename.endsWith('.zip') && !p.filename.endsWith('.exe')) :
           !p.filename.startsWith('24seven-android-') || !p.filename.endsWith('.apk') || p.signed !== true) ||
         typeof p.version !== 'string' || !Number.isSafeInteger(p.bytes) || p.bytes <= 0 ||
         typeof p.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(p.sha256) || typeof p.signed !== 'boolean') {
@@ -63,13 +63,13 @@ export default function AppDownloads() {
             return (
               <section key={platform} className="settings-card" style={{ marginTop: 16 }}>
                 <h3>{platform === 'windows' ? 'Windows x64' : 'Android 14+'}</h3>
-                <p>{platform === 'windows' ? 'Calendário, tarefas e integração com Outlook clássico. ZIP autónomo com scripts opcionais de instalação.' : 'Aplicação nativa de calendário e tarefas. Instale o APK deste servidor.'}</p>
+                <p>{platform === 'windows' ? 'Calendário, tarefas e integração com Outlook clássico. Instalador autónomo para Windows 10/11 de 64 bits.' : 'Aplicação nativa de calendário e tarefas. Instale o APK deste servidor.'}</p>
                 {app ? (
                   <>
                     <p>Versão {app.version} · {(app.bytes / (1024 * 1024)).toFixed(1)} MB</p>
-                    {!app.signed && <p>Versão de testes não assinada. Verifique a soma SHA256 antes de instalar.</p>}
+                    {!app.signed && <p>Instalador de testes sem assinatura Authenticode. Verifique a soma SHA256 e a origem antes de instalar.</p>}
                     {platform === 'android' && <p>Aplicação de testes assinada com a chave deste projeto. As atualizações Android exigem a mesma chave.</p>}
-                    <p><a className="btn-primary" href={'/downloads/' + app.filename} download={app.filename}>Descarregar {platform === 'windows' ? 'ZIP' : 'APK'}</a></p>
+                    <p><a className="btn-primary" href={'/downloads/' + app.filename} download={app.filename}>Descarregar {platform === 'windows' ? (app.filename.endsWith('.exe') ? 'instalador Windows' : 'ZIP') : 'APK Android'}</a></p>
                     <details><summary>Verificação SHA256</summary><code style={{ overflowWrap: 'anywhere' }}>{app.sha256}</code></details>
                   </>
                 ) : <p>Indisponível nesta versão do servidor. Aguarda uma compilação validada.</p>}

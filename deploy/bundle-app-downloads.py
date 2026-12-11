@@ -20,10 +20,11 @@ def bundle(source, platform, pattern, signed, package_version):
     if len(files) != 1:
         raise SystemExit(f"Expected one {platform} artifact, got {len(files)}")
     src = files[0]
-    suffix = "zip" if platform == "windows" else "apk"
+    suffix = "exe" if platform == "windows" else "apk"
     prefix = "windows-x64" if platform == "windows" else "android"
     target = root / f"24seven-{prefix}-{commit[:12]}.{suffix}"
-    digest = hashlib.file_digest(src.open("rb"), "sha256").hexdigest()
+    with src.open("rb") as stream:
+        digest = hashlib.file_digest(stream, "sha256").hexdigest()
     if platform == "windows":
         checksum = src.with_name(src.name + ".sha256").read_text().split()[0].lower()
         if digest != checksum:
@@ -32,7 +33,10 @@ def bundle(source, platform, pattern, signed, package_version):
     apps.append(dict(platform=platform, version=package_version, filename=target.name,
                      bytes=target.stat().st_size, sha256=digest, signed=signed))
 
-bundle("bundle-windows", "windows", "*.zip", False, version + "+" + commit[:12])
+windows_version = pathlib.Path("bundle-windows/version.txt").read_text().strip()
+if not re.fullmatch(r"0\.1\.0\.[0-9]+", windows_version):
+    raise SystemExit("Invalid Windows installer version")
+bundle("bundle-windows", "windows", "*.exe", False, windows_version)
 if pathlib.Path("bundle-android").exists():
     apk_version = pathlib.Path("bundle-android/version.txt").read_text().strip()
     if not re.fullmatch(r"[0-9A-Za-z._-]{1,100}", apk_version):

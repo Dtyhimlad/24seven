@@ -117,7 +117,9 @@ jobs:
           apk="app/build/outputs/apk/foss/release/app-foss-release.apk"
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           "$tools/apksigner" verify --print-certs "$apk"
-          "$tools/aapt2" dump badging "$apk" | grep -q "package: name='org.hyperstarit.twentyfourseven.preview'"
+          "$tools/aapt2" dump badging "$apk" > "$RUNNER_TEMP/preview-apk-badging.txt"
+          grep -q "package: name='org.hyperstarit.twentyfourseven.preview'" "$RUNNER_TEMP/preview-apk-badging.txt"
+          grep -q "versionCode='$FORK_PREVIEW_VERSION_CODE'" "$RUNNER_TEMP/preview-apk-badging.txt"
           mkdir -p ../bundle-android
           cp "$apk" ../bundle-android/24seven-android-preview.apk
           printf '0.5.7-preview.%s\n' "$FORK_PREVIEW_VERSION_CODE" > ../bundle-android/version.txt
@@ -147,7 +149,7 @@ jobs:
       # Real Outlook COM export requires an interactive Windows installation with a profile.
 
   fork-windows-preview:
-    name: Fork preview — Windows portable
+    name: Fork preview — Windows installer
     if: github.repository == 'Dtyhimlad/24seven' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feature/shared-calendars'
     needs: [backend, web, windows]
     runs-on: windows-latest
@@ -158,21 +160,22 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
         with:
           dotnet-version: 10.0.x
-      - name: Publish self-contained Windows x64 preview
+      - name: Publish self-contained Windows x64 preview and build Inno Setup installer
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          dotnet publish windows/24seven.Windows/24seven.Windows.csproj -c Release -r win-x64 --self-contained true -o publish-windows /p:Version=0.1.0-preview /p:InformationalVersion="0.1.0-preview+$env:GITHUB_SHA"
+          $version = "0.1.0.$env:GITHUB_RUN_NUMBER"
+          $commit = $env:GITHUB_SHA.Substring(0,12)
+          dotnet publish windows/24seven.Windows/24seven.Windows.csproj -c Release -r win-x64 --self-contained true -o publish-windows /p:Version=0.1.0-preview /p:FileVersion=$version /p:InformationalVersion="0.1.0-preview+$env:GITHUB_SHA"
           if ($LASTEXITCODE -ne 0) { throw 'Publish failed' }
           if (-not (Test-Path publish-windows/24seven.Windows.exe)) { throw 'Executable missing' }
           Copy-Item windows/README.md publish-windows/README.md
-          Copy-Item windows/Install-Preview.ps1 publish-windows/Install-Preview.ps1
-          Copy-Item windows/Uninstall-Preview.ps1 publish-windows/Uninstall-Preview.ps1
-          New-Item -ItemType Directory -Force dist | Out-Null
-          $zip = "24seven-windows-x64-$($env:GITHUB_SHA.Substring(0,12)).zip"
-          Compress-Archive -Path publish-windows/* -DestinationPath "dist/$zip"
-          $hash = (Get-FileHash "dist/$zip" -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  $zip" | Set-Content "dist/$zip.sha256" -Encoding ascii
+          ./windows/installer/Build-Installer.ps1 -Version $version -Commit $commit
+      - name: Test installer and uninstall on disposable Windows runner
+        shell: pwsh
+        run: |
+          $commit = $env:GITHUB_SHA.Substring(0,12)
+          ./windows/installer/Test-Installer.ps1 -Installer "dist/24seven-windows-x64-$commit.exe"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: 24seven-windows-preview-${{ github.run_number }}
@@ -182,7 +185,7 @@ jobs:
 
   fork-server-preview:
     name: Fork preview — Unraid Docker
-    if: always() && !cancelled() && github.repository == 'Dtyhimlad/24seven' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feature/shared-calendars' && needs.fork-windows-preview.result == 'success'
+    if: always() && !cancelled() && github.repository == 'Dtyhimlad/24seven' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feature/shared-calendars' && needs.fork-windows-preview.result == 'success' && needs.android.result == 'success'
     needs: [backend, web, windows, fork-windows-preview, android]
     runs-on: ubuntu-latest
     permissions:

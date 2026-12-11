@@ -162,6 +162,7 @@ if (servesSpa)
     app.UseDefaultFiles();
     var contentTypes = new Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider();
     contentTypes.Mappings[".apk"] = "application/vnd.android.package-archive";
+    contentTypes.Mappings[".exe"] = "application/octet-stream";
     app.UseStaticFiles(new StaticFileOptions
     {
         ContentTypeProvider = contentTypes,
