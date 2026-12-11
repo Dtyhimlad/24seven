@@ -92,7 +92,7 @@ jobs:
         run: ./gradlew --no-daemon testFossDebugUnitTest testPlayDebugUnitTest
       - name: Build (foss + play, debug + release)
         run: ./gradlew --no-daemon assembleFossDebug assemblePlayDebug assembleFossRelease
-      - name: Build separately signed fork Android preview when a key is configured
+      - name: Validate Android preview signing and bundle only with persistent project key
         id: preview-apk
         if: github.repository == 'Dtyhimlad/24seven' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feature/shared-calendars'
         env:
@@ -102,24 +102,45 @@ jobs:
           RELEASE_KEY_PASSWORD: ${{ secrets.PREVIEW_ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          if [[ -z "$KEYSTORE_BASE64" || -z "$RELEASE_KEYSTORE_PASSWORD" || -z "$RELEASE_KEY_ALIAS" || -z "$RELEASE_KEY_PASSWORD" ]]; then
-            echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Android preview signing key not configured; no APK will be bundled."
-            exit 0
-          fi
           export RELEASE_KEYSTORE_FILE="$RUNNER_TEMP/preview-android.keystore"
           trap 'rm -f "$RELEASE_KEYSTORE_FILE"' EXIT
-          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RELEASE_KEYSTORE_FILE"
+          publish_apk=true
+          if [[ -z "$KEYSTORE_BASE64" && -z "$RELEASE_KEYSTORE_PASSWORD" && -z "$RELEASE_KEY_ALIAS" && -z "$RELEASE_KEY_PASSWORD" ]]; then
+            # Exercise the real preview signing path even without a distribution key.
+            # This throwaway APK must NEVER be uploaded or embedded.
+            publish_apk=false
+            echo "::notice::Android distribution key not configured; testing signing with a temporary CI-only key."
+            export RELEASE_KEYSTORE_PASSWORD="$(openssl rand -hex 32)"
+            echo "::add-mask::$RELEASE_KEYSTORE_PASSWORD"
+            export RELEASE_KEY_PASSWORD="$RELEASE_KEYSTORE_PASSWORD"
+            export RELEASE_KEY_ALIAS="ci-only"
+            keytool -genkeypair -storetype PKCS12 -keyalg RSA -keysize 2048 -validity 2 \
+              -alias "$RELEASE_KEY_ALIAS" -keystore "$RELEASE_KEYSTORE_FILE" \
+              -storepass:env RELEASE_KEYSTORE_PASSWORD -keypass:env RELEASE_KEY_PASSWORD \
+              -dname "CN=24seven CI only"
+          elif [[ -z "$KEYSTORE_BASE64" || -z "$RELEASE_KEYSTORE_PASSWORD" || -z "$RELEASE_KEY_ALIAS" || -z "$RELEASE_KEY_PASSWORD" ]]; then
+            echo "::error::Android distribution signing secrets are only partially configured."
+            exit 1
+          else
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RELEASE_KEYSTORE_FILE"
+          fi
           chmod 600 "$RELEASE_KEYSTORE_FILE"
           unset KEYSTORE_BASE64
+          expected_cert=$(keytool -exportcert -keystore "$RELEASE_KEYSTORE_FILE" -alias "$RELEASE_KEY_ALIAS" -storepass:env RELEASE_KEYSTORE_PASSWORD | sha256sum | cut -d' ' -f1)
           export FORK_PREVIEW_VERSION_CODE=$((100000 + GITHUB_RUN_NUMBER))
-          ./gradlew --no-daemon assembleFossRelease
+          ./gradlew --no-daemon --no-configuration-cache --no-build-cache assembleFossRelease
           apk="app/build/outputs/apk/foss/release/app-foss-release.apk"
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          "$tools/apksigner" verify --print-certs "$apk"
+          "$tools/apksigner" verify --print-certs "$apk" | tee "$RUNNER_TEMP/preview-apk-cert.txt"
+          grep -Fiq "Signer #1 certificate SHA-256 digest: $expected_cert" "$RUNNER_TEMP/preview-apk-cert.txt"
           "$tools/aapt2" dump badging "$apk" > "$RUNNER_TEMP/preview-apk-badging.txt"
           grep -q "package: name='org.hyperstarit.twentyfourseven.preview'" "$RUNNER_TEMP/preview-apk-badging.txt"
           grep -q "versionCode='$FORK_PREVIEW_VERSION_CODE'" "$RUNNER_TEMP/preview-apk-badging.txt"
+          if [[ "$publish_apk" != true ]]; then
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Temporary signing test passed; no APK will be distributed until the project key is configured."
+            exit 0
+          fi
           mkdir -p ../bundle-android
           cp "$apk" ../bundle-android/24seven-android-preview.apk
           printf '0.5.7-preview.%s\n' "$FORK_PREVIEW_VERSION_CODE" > ../bundle-android/version.txt

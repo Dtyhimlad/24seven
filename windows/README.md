@@ -1,6 +1,6 @@
 # 24seven for Windows — development preview
 
-The native Windows client targets .NET 10/WPF. It now includes an online agenda and open-task list, shared calendar filters, date ranges, periodic refresh, and creation of basic appointments in writable calendars. It is not a full offline calendar client or installer yet.
+The native Windows client targets .NET 10/WPF. It now includes an online agenda and open-task list, shared calendar filters, date ranges, periodic refresh, and creation of basic appointments in writable calendars. It is not a full offline calendar client.
 
 ## Build locally on Windows
 
@@ -48,3 +48,17 @@ Windows can edit/delete ordinary non-recurring appointments without guests in a 
 After a successful manual import, opt into Remember session and separately select Resume approved sync before enabling automatic sync. The confirmation explicitly covers subsequent starts. The protected profile binds destination, source-folder hash, rolling dates and privacy settings. Restart resumes only if the saved session is valid and the destination remains owned; the folder is verified again before each upload. Stop, sign-out, unremember or a sync error clears the saved resume approval. Desktop reminders are separately opt-in, generic (no appointment title in the notification), for owned calendars only, timed WebPush reminders up to 24 hours ahead. Polling while the app is running and deduplication are session-only. OS notification settings may suppress balloons; reminders can duplicate web/mobile notifications and are not guaranteed when the app is closed, asleep, offline or starts after the due time. Test on a real Windows desktop.
 
 See [fork preview packaging](../docs/fork-preview.md) for the unsigned portable package, per-user install script and isolated Unraid test image.
+
+
+## Inno Setup installation (current preview)
+
+The Windows preview is now packaged as a self-contained `24seven-windows-x64-<commit>.exe` installer (rather than a ZIP). The GitHub Actions Windows job uses the runner's Inno Setup compiler and Portuguese (Portugal) language file. The stable AppId and default installation folder `%LOCALAPPDATA%\Programs\24seven-preview` support in-place installation for the current user without administrator access. The setup creates a Start menu entry and optional desktop shortcut, and registers a Windows uninstaller. Fully close 24seven, including its tray process, before installing/updating. An application mutex prevents replacing running app files. The installer does not change Windows startup preferences; the uninstaller removes only the startup entry pointing at its own executable. Local encrypted preferences/session data and server records are retained, so sign out before uninstalling if revocation is required. Older ZIP copies elsewhere on disk are not removed automatically.
+
+Build from the repository root on Windows with .NET 10 SDK and Inno Setup 6.5+:
+
+```powershell
+dotnet publish windows/24seven.Windows/24seven.Windows.csproj -c Release -r win-x64 --self-contained true -o publish-windows
+./windows/installer/Build-Installer.ps1 -Version 0.1.0.1 -Commit 000000000001
+```
+
+The CI test runs the installer twice and the uninstaller on a disposable Windows runner, checks the executable and assembly and verifies that a local-data sentinel survives. It does not test interactive rendering or Outlook COM. The setup is not Authenticode-signed; Windows may show an unknown-publisher warning. Download from the trusted HTTPS server and verify SHA256. A trusted Windows code-signing certificate is a separate future distribution requirement.
