@@ -1,4 +1,4 @@
-#ifndef BuildVersion
+﻿#ifndef BuildVersion
   #define BuildVersion "0.1.0.0"
 #endif
 #ifndef BuildCommit
@@ -9,6 +9,10 @@
 #endif
 #ifndef DistDir
   #define DistDir "..\..\dist"
+#endif
+
+#ifndef LanguageFile
+  #define LanguageFile "compiler:Languages\Portuguese.isl"
 #endif
 
 [Setup]
@@ -41,7 +45,7 @@ RestartApplications=no
 UsePreviousAppDir=yes
 
 [Languages]
-Name: "portuguese"; MessagesFile: "compiler:Languages\Portuguese.isl"
+Name: "portuguese"; MessagesFile: "{#LanguageFile}"
 
 [Tasks]
 Name: "desktopicon"; Description: "Criar atalho no ambiente de trabalho"; GroupDescription: "Atalhos adicionais:"; Flags: unchecked

@@ -18,10 +18,30 @@ if (-not $iscc) {
     ) | Where-Object { Test-Path $_ } | Select-Object -First 1
 }
 if (-not $iscc) { throw 'Inno Setup compiler (ISCC.exe) not found.' }
+# Some runner installations omit optional language files. Use the reviewed upstream
+# Portuguese (Portugal) translation pinned to an immutable source revision.
 $language = Join-Path (Split-Path $iscc) 'Languages\Portuguese.isl'
-if (-not (Test-Path $language)) { throw 'Portuguese (Portugal) language file missing from Inno Setup.' }
-& $iscc "/DBuildVersion=$Version" "/DBuildCommit=$Commit" "/DPublishDir=$publish" "/DDistDir=$output" (Join-Path $PSScriptRoot '24seven.iss')
-if ($LASTEXITCODE -ne 0) { throw 'Inno Setup compilation failed.' }
+$tempLanguage = $null
+try {
+    if (-not (Test-Path $language)) {
+        $tempLanguage = Join-Path ([IO.Path]::GetTempPath()) ('24seven-pt-' + [Guid]::NewGuid().ToString('N') + '.isl')
+        $uri = 'https://raw.githubusercontent.com/jrsoftware/issrc/59bfeb8c97550528013601be451f654665ad2fc8/Files/Languages/Portuguese.isl'
+        Invoke-WebRequest -Uri $uri -OutFile $tempLanguage -ErrorAction Stop
+        $language = $tempLanguage
+    }
+    if ((Get-Content -LiteralPath $language -Raw) -notmatch '(?m)^LanguageID=\$0816\s*
+$filename = "24seven-windows-x64-$Commit.exe"
+$installer = Join-Path $output $filename
+if (-not (Test-Path $installer)) { throw 'Installer missing.' }
+$hash = (Get-FileHash $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+"$hash  $filename" | Set-Content "$installer.sha256" -Encoding ascii
+$Version | Set-Content (Join-Path $output 'version.txt') -Encoding ascii
+) { throw 'Expected Portuguese (Portugal) language.' }
+    & $iscc "/DBuildVersion=$Version" "/DBuildCommit=$Commit" "/DPublishDir=$publish" "/DDistDir=$output" "/DLanguageFile=$language" (Join-Path $PSScriptRoot '24seven.iss')
+    if ($LASTEXITCODE -ne 0) { throw 'Inno Setup compilation failed.' }
+} finally {
+    if ($tempLanguage) { Remove-Item -LiteralPath $tempLanguage -Force -ErrorAction SilentlyContinue }
+}
 $filename = "24seven-windows-x64-$Commit.exe"
 $installer = Join-Path $output $filename
 if (-not (Test-Path $installer)) { throw 'Installer missing.' }
