@@ -8,6 +8,7 @@ public partial class MainWindow : Window
 {
     private ServerClient? client;
     private bool busy;
+    private bool checkingUpdates;
     private readonly DispatcherTimer timer = new();
     private readonly DispatcherTimer agendaTimer = new() { Interval = TimeSpan.FromMinutes(1) };
     private IReadOnlyList<CalendarOption> agendaCalendars = [];
@@ -25,6 +26,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        UpdateNotice.Text = $"Versão {DesktopUpdates.Installed}";
         FromDate.SelectedDate = DateTime.Today.AddDays(-30);
         ToDate.SelectedDate = DateTime.Today.AddMonths(6);
         timer.Tick += AutoTick;
@@ -46,6 +48,43 @@ public partial class MainWindow : Window
         catch { DesktopNotice.Text = "Não foi possível ler a configuração de arranque do Windows."; }
         finally { loadingPreferences = false; }
         Loaded += RestoreStateAsync;
+    }
+
+    private async void CheckUpdates_Click(object sender, RoutedEventArgs e)
+    {
+        if (checkingUpdates) return;
+        var address = ServerAddress.Text.Trim();
+        if (string.IsNullOrWhiteSpace(address))
+        {
+            UpdateNotice.Text = "Indique primeiro o endereço do servidor.";
+            return;
+        }
+        checkingUpdates = true;
+        CheckUpdatesButton.IsEnabled = false;
+        try
+        {
+            UpdateNotice.Text = "A verificar…";
+            var release = await DesktopUpdates.CheckAsync(address);
+            if (release is null)
+                UpdateNotice.Text = "Não existe um instalador disponível neste servidor.";
+            else if (release.Version <= DesktopUpdates.Installed)
+                UpdateNotice.Text = $"Versão {DesktopUpdates.Installed} — atualizada.";
+            else
+            {
+                UpdateNotice.Text = $"Nova versão: {release.Version}";
+                if (MessageBox.Show(this, $"Versão instalada: {DesktopUpdates.Installed}\nNova versão: {release.Version}\n\nAbrir a página Aplicações para descarregar o instalador? Feche o 24seven antes de instalar.", "Atualização do 24seven", MessageBoxButton.YesNo, MessageBoxImage.Information) == MessageBoxResult.Yes)
+                    DesktopUpdates.Open(release);
+            }
+        }
+        catch (Exception)
+        {
+            UpdateNotice.Text = "Não foi possível verificar atualizações.";
+        }
+        finally
+        {
+            checkingUpdates = false;
+            CheckUpdatesButton.IsEnabled = true;
+        }
     }
 
     private void SetBusy(bool value)

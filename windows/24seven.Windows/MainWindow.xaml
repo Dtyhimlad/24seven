@@ -16,6 +16,8 @@
                     <StackPanel Grid.Column="2" VerticalAlignment="Center">
                         <TextBlock x:Name="ThemeLabel" Text="Corner Store" HorizontalAlignment="Right" FontWeight="SemiBold"/>
                         <TextBlock Text="Tema sincronizado com a Web" Style="{StaticResource MutedText}" HorizontalAlignment="Right"/>
+                        <Button x:Name="CheckUpdatesButton" Content="Verificar atualizações" Click="CheckUpdates_Click" Margin="0,6,0,0" Padding="10,4"/>
+                        <TextBlock x:Name="UpdateNotice" Style="{StaticResource MutedText}" HorizontalAlignment="Right" TextWrapping="Wrap" MaxWidth="260"/>
                     </StackPanel>
                 </Grid>
             </Border>
