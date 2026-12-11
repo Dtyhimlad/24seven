@@ -29,14 +29,9 @@ try {
         Invoke-WebRequest -Uri $uri -OutFile $tempLanguage -ErrorAction Stop
         $language = $tempLanguage
     }
-    if ((Get-Content -LiteralPath $language -Raw) -notmatch '(?m)^LanguageID=\$0816\s*
-$filename = "24seven-windows-x64-$Commit.exe"
-$installer = Join-Path $output $filename
-if (-not (Test-Path $installer)) { throw 'Installer missing.' }
-$hash = (Get-FileHash $installer -Algorithm SHA256).Hash.ToLowerInvariant()
-"$hash  $filename" | Set-Content "$installer.sha256" -Encoding ascii
-$Version | Set-Content (Join-Path $output 'version.txt') -Encoding ascii
-) { throw 'Expected Portuguese (Portugal) language.' }
+    if ((Get-Content -LiteralPath $language -Raw) -notmatch '(?m)^LanguageID=\$0816[ \t]*\r?$') {
+        throw 'Expected Portuguese (Portugal) language.'
+    }
     & $iscc "/DBuildVersion=$Version" "/DBuildCommit=$Commit" "/DPublishDir=$publish" "/DDistDir=$output" "/DLanguageFile=$language" (Join-Path $PSScriptRoot '24seven.iss')
     if ($LASTEXITCODE -ne 0) { throw 'Inno Setup compilation failed.' }
 } finally {

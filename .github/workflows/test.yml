@@ -86,6 +86,8 @@ jobs:
       # Checks the wrapper jar against Gradle's published checksums before anything runs it.
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
       # The runner's SDK doesn't carry every platform: AGP downloads what compileSdk names.
+      - name: Test APK certificate report validation
+        run: python3 ../deploy/test-verify-android-cert.py
       - name: Lint
         run: ./gradlew --no-daemon lintFossDebug
       - name: Unit tests
@@ -132,7 +134,7 @@ jobs:
           apk="app/build/outputs/apk/foss/release/app-foss-release.apk"
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           "$tools/apksigner" verify --print-certs "$apk" | tee "$RUNNER_TEMP/preview-apk-cert.txt"
-          grep -Fiq "Signer #1 certificate SHA-256 digest: $expected_cert" "$RUNNER_TEMP/preview-apk-cert.txt"
+          python3 ../deploy/verify-android-cert.py "$RUNNER_TEMP/preview-apk-cert.txt" "$expected_cert"
           "$tools/aapt2" dump badging "$apk" > "$RUNNER_TEMP/preview-apk-badging.txt"
           grep -q "package: name='org.hyperstarit.twentyfourseven.preview'" "$RUNNER_TEMP/preview-apk-badging.txt"
           grep -q "versionCode='$FORK_PREVIEW_VERSION_CODE'" "$RUNNER_TEMP/preview-apk-badging.txt"
@@ -163,6 +165,18 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
+      - name: Validate PowerShell installer scripts
+        shell: pwsh
+        run: |
+          Get-ChildItem windows/installer -Filter *.ps1 | ForEach-Object {
+            $tokens = $null
+            $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$tokens, [ref]$errors)
+            if ($errors.Count -gt 0) {
+              $errors | ForEach-Object { Write-Host $_.Message }
+              throw "Invalid PowerShell script: $($_.Name)"
+            }
+          }
       - name: Validate XAML identifiers and event handlers
         run: python deploy/check-windows-xaml.py
       - name: Build Windows client
