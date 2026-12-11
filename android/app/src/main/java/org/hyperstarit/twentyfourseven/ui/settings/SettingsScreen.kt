@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -40,6 +42,11 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
+import org.hyperstarit.twentyfourseven.accounts.Accounts
+import org.hyperstarit.twentyfourseven.data.db.AccountKind
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -76,8 +83,40 @@ class SettingsViewModel @Inject constructor(
     private val reminders: ReminderScheduler,
     private val system: SystemCalendar,
     private val push: PushRegistrar,
+    accounts: Accounts,
 ) : ViewModel() {
     val theme = appearance.theme
+    val updateAccounts = accounts.all.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    var updateStatus by mutableStateOf<String?>(null)
+        private set
+    var updateBusy by mutableStateOf(false)
+        private set
+    var updateRelease by mutableStateOf<ServerUpdates.Release?>(null)
+        private set
+
+    fun checkUpdates(server: String) {
+        if (updateBusy) return
+        updateBusy = true
+        updateStatus = "A verificar…"
+        updateRelease = null
+        viewModelScope.launch {
+            try {
+                val release = ServerUpdates.check(server)
+                updateStatus = when {
+                    release == null -> "Não existe um APK disponível neste servidor."
+                    !ServerUpdates.isNewer(release) -> "A aplicação está atualizada."
+                    else -> { updateRelease = release; "Nova versão: " + release.versionName }
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                updateStatus = "Não foi possível verificar atualizações. Confirme a ligação HTTPS."
+            } finally { updateBusy = false }
+        }
+    }
+
+    fun dismissUpdate() { updateRelease = null }
+
 
     fun setTheme(choice: ThemeChoice) = appearance.setTheme(choice)
 
@@ -147,6 +186,9 @@ fun SettingsScreen(
     val context = LocalContext.current
     val c = Brand.colors
     val theme by viewModel.theme.collectAsStateWithLifecycle()
+    val updateAccounts by viewModel.updateAccounts.collectAsStateWithLifecycle()
+    var choosingUpdateServer by remember { mutableStateOf(false) }
+    val servers = updateAccounts.filter { it.kind == AccountKind.CALENDARIT }.map { it.server }.distinct()
     var notificationsAllowed by remember { mutableStateOf(androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()) }
     var fullScreenAllowed by remember { mutableStateOf(BriefingNotification.canShowFullScreen(context)) }
     var pickingBriefingTime by remember { mutableStateOf(false) }
@@ -178,7 +220,7 @@ fun SettingsScreen(
                 )
             }
 
-            SectionLabel("Appearance", Modifier.padding(start = 4.dp, top = 14.dp))
+            SectionLabel("Aspeto", Modifier.padding(start = 4.dp, top = 14.dp))
             Panel {
                 Text("Tema", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = c.text)
                 Text("Os mesmos temas da plataforma Web.", style = MaterialTheme.typography.bodySmall, color = c.textDim)
@@ -196,7 +238,7 @@ fun SettingsScreen(
                 }
             }
 
-            SectionLabel("Reminders", Modifier.padding(start = 4.dp, top = 14.dp))
+            SectionLabel("Lembretes", Modifier.padding(start = 4.dp, top = 14.dp))
             Panel(padding = 0.dp) {
                 SettingRow(
                     Glyphs.bell, "Lembretes neste telemóvel",
@@ -213,7 +255,7 @@ fun SettingsScreen(
                 Hairline(Modifier.padding(start = 66.dp))
                 val briefingBlocked = viewModel.briefingOn && (!notificationsAllowed || !fullScreenAllowed)
                 SettingRow(
-                    Glyphs.calendar, "Today's briefing",
+                    Glyphs.calendar, "Resumo diário",
                     subtitle = when {
                         !viewModel.briefingOn -> "Eventos e tarefas do dia no ecrã bloqueado, uma vez por dia."
                         !notificationsAllowed -> "As notificações do 24seven estão desativadas — toque para ativar."
@@ -260,7 +302,7 @@ fun SettingsScreen(
                     onClick = onInstantUpdates,
                     trailing = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (viewModel.pushDistributor != null) StatusPill("On")
+                            if (viewModel.pushDistributor != null) StatusPill("Ativo")
                             Icon(Glyphs.chevronRight, null, tint = c.textFaint, modifier = Modifier.size(20.dp))
                         }
                     },
@@ -281,11 +323,44 @@ fun SettingsScreen(
                 )
             }
 
+            SectionLabel("Aplicação", Modifier.padding(start = 4.dp, top = 14.dp))
+            Panel(padding = 0.dp) {
+                SettingRow(
+                    Glyphs.sync, "Verificar atualizações",
+                    subtitle = viewModel.updateStatus ?: "Versão instalada: " + BuildConfig.VERSION_NAME,
+                    onClick = if (viewModel.updateBusy || servers.isEmpty()) null else {
+                        { if (servers.size == 1) viewModel.checkUpdates(servers.single()) else choosingUpdateServer = true }
+                    },
+                    trailing = { Icon(Glyphs.chevronRight, null, tint = c.textFaint, modifier = Modifier.size(20.dp)) },
+                )
+            }
+            if (choosingUpdateServer) {
+                AlertDialog(onDismissRequest = { choosingUpdateServer = false },
+                    title = { Text("Escolher servidor") },
+                    text = { Column(Modifier.verticalScroll(rememberScrollState())) {
+                        servers.forEach { server ->
+                            TextButton(onClick = { choosingUpdateServer = false; viewModel.checkUpdates(server) }) { Text(server) }
+                        }
+                    } },
+                    confirmButton = { TextButton(onClick = { choosingUpdateServer = false }) { Text("Cancelar") } })
+            }
+            viewModel.updateRelease?.let { release ->
+                AlertDialog(onDismissRequest = viewModel::dismissUpdate,
+                    title = { Text("Atualização disponível") },
+                    text = { Text("Nova versão: " + release.versionName + "\nAbra a página Aplicações do servidor para descarregar e instalar o APK. A instalação é confirmada pelo Android.") },
+                    confirmButton = { TextButton(onClick = {
+                        viewModel.dismissUpdate()
+                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, release.page.toUri())) }
+                            .onFailure { android.widget.Toast.makeText(context, "Não foi possível abrir o navegador.", android.widget.Toast.LENGTH_SHORT).show() }
+                    }) { Text("Abrir Aplicações") } },
+                    dismissButton = { TextButton(onClick = viewModel::dismissUpdate) { Text("Mais tarde") } })
+            }
+
             Column(Modifier.fillMaxWidth().padding(top = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 BrandMark(36.dp)
                 Spacer(Modifier.height(8.dp))
                 Text("24seven", style = MaterialTheme.typography.titleLarge, color = c.text)
-                SectionLabel("Version ${BuildConfig.VERSION_NAME}", Modifier.padding(top = 2.dp))
+                SectionLabel("Versão ${BuildConfig.VERSION_NAME}", Modifier.padding(top = 2.dp))
             }
         }
     }
