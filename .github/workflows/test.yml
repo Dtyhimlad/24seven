@@ -138,6 +138,7 @@ jobs:
           "$tools/aapt2" dump badging "$apk" > "$RUNNER_TEMP/preview-apk-badging.txt"
           grep -q "package: name='org.hyperstarit.twentyfourseven.preview'" "$RUNNER_TEMP/preview-apk-badging.txt"
           grep -q "versionCode='$FORK_PREVIEW_VERSION_CODE'" "$RUNNER_TEMP/preview-apk-badging.txt"
+          grep -q "sdkVersion:'31'" "$RUNNER_TEMP/preview-apk-badging.txt"
           if [[ "$publish_apk" != true ]]; then
             echo "available=false" >> "$GITHUB_OUTPUT"
             echo "::notice::Temporary signing test passed; no APK will be distributed until the project key is configured."

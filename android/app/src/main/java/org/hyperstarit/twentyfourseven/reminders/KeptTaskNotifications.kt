@@ -27,8 +27,8 @@ object KeptTaskNotifications {
     fun id(key: String) = key.hashCode()
 
     fun createChannel(context: Context) {
-        val channel = NotificationChannel(CHANNEL, "Important tasks", NotificationManager.IMPORTANCE_HIGH).apply {
-            description = "Tasks marked “Keep reminding me”, until they are done"
+        val channel = NotificationChannel(CHANNEL, "Tarefas importantes", NotificationManager.IMPORTANCE_HIGH).apply {
+            description = "Tarefas com lembretes persistentes até serem concluídas"
         }
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
@@ -64,8 +64,8 @@ object KeptTaskNotifications {
             .setOnlyAlertOnce(true)
             .setContentIntent(open)
             .setDeleteIntent(later)
-            .addAction(0, "Snooze $AGAIN_MINUTES min", later)
-            .addAction(0, "Done", action(context, base, ReminderReceiver.ACTION_DONE, k.key, id))
+            .addAction(0, "Adiar $AGAIN_MINUTES min", later)
+            .addAction(0, "Concluir", action(context, base, ReminderReceiver.ACTION_DONE, k.key, id))
         try {
             manager.notify(id, builder.build())
         } catch (_: SecurityException) {

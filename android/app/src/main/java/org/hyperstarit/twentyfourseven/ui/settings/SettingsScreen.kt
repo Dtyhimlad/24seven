@@ -165,6 +165,8 @@ class SettingsViewModel @Inject constructor(
         appScope.launch { reminders.reschedule() }
     }
 
+    fun refreshReminders() { appScope.launch { reminders.reschedule() } }
+
     fun turnReminders(on: Boolean) {
         reminderPrefs.enabled = on
         remindersOn = on
@@ -191,6 +193,19 @@ fun SettingsScreen(
     val servers = updateAccounts.filter { it.kind == AccountKind.CALENDARIT }.map { it.server }.distinct()
     var notificationsAllowed by remember { mutableStateOf(androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()) }
     var fullScreenAllowed by remember { mutableStateOf(BriefingNotification.canShowFullScreen(context)) }
+    val alarmManager = context.getSystemService(android.app.AlarmManager::class.java)
+    var exactAlarms by remember { mutableStateOf(alarmManager.canScheduleExactAlarms()) }
+    var reminderChannelAllowed by remember { mutableStateOf(context.getSystemService(android.app.NotificationManager::class.java)
+        .getNotificationChannel(org.hyperstarit.twentyfourseven.reminders.ReminderReceiver.CHANNEL)?.importance != android.app.NotificationManager.IMPORTANCE_NONE) }
+    var testStatus by remember { mutableStateOf<String?>(null) }
+    fun testReminder() {
+        testStatus = if (org.hyperstarit.twentyfourseven.reminders.ReminderReceiver.testNotification(context))
+            "Teste enviado. Verifique a área de notificações." else "Notificações bloqueadas. Verifique as permissões e o canal Lembretes."
+    }
+    val requestNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        notificationsAllowed = androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()
+        if (granted) testReminder() else testStatus = "Permissão recusada. Pode ativá-la nas definições do Android."
+    }
     var pickingBriefingTime by remember { mutableStateOf(false) }
     val formats = rememberFormats()
     // Coming back from the system's notification settings.
@@ -198,6 +213,10 @@ fun SettingsScreen(
         notificationsAllowed = androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()
         fullScreenAllowed = BriefingNotification.canShowFullScreen(context)
         viewModel.refreshPush()
+        exactAlarms = alarmManager.canScheduleExactAlarms()
+        reminderChannelAllowed = context.getSystemService(android.app.NotificationManager::class.java)
+            .getNotificationChannel(org.hyperstarit.twentyfourseven.reminders.ReminderReceiver.CHANNEL)?.importance != android.app.NotificationManager.IMPORTANCE_NONE
+        viewModel.refreshReminders()
     }
     val pickIcs = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(onImport) }
     val askCalendar = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
@@ -253,6 +272,36 @@ fun SettingsScreen(
                     trailing = { BrandSwitch(viewModel.remindersOn, viewModel::turnReminders) },
                 )
                 Hairline(Modifier.padding(start = 66.dp))
+                SettingRow(
+                    Glyphs.bell, "Testar notificação",
+                    subtitle = testStatus ?: "Enviar um lembrete de teste neste dispositivo.",
+                    onClick = {
+                        if (android.os.Build.VERSION.SDK_INT >= 33 && !notificationsAllowed)
+                            requestNotifications.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                        else if (!notificationsAllowed || !reminderChannelAllowed)
+                            context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
+                        else testReminder()
+                    },
+                    trailing = { Icon(Glyphs.chevronRight, null, tint = c.textFaint, modifier = Modifier.size(20.dp)) },
+                )
+                Hairline(Modifier.padding(start = 66.dp))
+                SettingRow(
+                    Glyphs.bell, "Precisão dos lembretes",
+                    subtitle = if (exactAlarms) "Alarmes exatos permitidos." else "Alarmes exatos indisponíveis. O Android pode atrasar lembretes.",
+                    onClick = if (!exactAlarms && android.os.Build.VERSION.SDK_INT <= 32) {
+                        { runCatching { context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, ("package:" + context.packageName).toUri())) } }
+                    } else null,
+                )
+                Hairline(Modifier.padding(start = 66.dp))
+                SettingRow(
+                    Glyphs.phone, "Funcionamento em segundo plano",
+                    subtitle = "Em Xiaomi, Redmi e POCO, confirme o arranque automático e as restrições de bateria se os lembretes chegarem atrasados.",
+                    onClick = {
+                        context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, ("package:" + context.packageName).toUri()))
+                    },
+                    trailing = { Icon(Glyphs.chevronRight, null, tint = c.textFaint, modifier = Modifier.size(20.dp)) },
+                )
+                Hairline(Modifier.padding(start = 66.dp))
                 val briefingBlocked = viewModel.briefingOn && (!notificationsAllowed || !fullScreenAllowed)
                 SettingRow(
                     Glyphs.calendar, "Resumo diário",
@@ -268,7 +317,7 @@ fun SettingsScreen(
                         !notificationsAllowed -> {
                             { context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)) }
                         }
-                        !fullScreenAllowed -> {
+                        !fullScreenAllowed && android.os.Build.VERSION.SDK_INT >= 34 -> {
                             { context.startActivity(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, "package:${context.packageName}".toUri())) }
                         }
                         else -> {

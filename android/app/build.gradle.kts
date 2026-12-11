@@ -35,7 +35,7 @@ android {
     defaultConfig {
         // Permanent once on Google Play.
         applicationId = "org.hyperstarit.twentyfourseven"
-        minSdk = 34
+        minSdk = 31
         targetSdk = 37
         versionCode = forkPreview ?: 22
         versionName = if (forkPreview != null) "0.5.7-preview.$forkPreview" else "0.5.7-beta.1"

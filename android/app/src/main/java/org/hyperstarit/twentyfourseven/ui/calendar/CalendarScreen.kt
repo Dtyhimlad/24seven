@@ -98,7 +98,7 @@ fun CalendarScreen(
     val context = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(Unit) {
         val allowed = androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()
-        if (!allowed && viewModel.shouldAskForNotifications()) {
+        if (android.os.Build.VERSION.SDK_INT >= 33 && !allowed && viewModel.shouldAskForNotifications()) {
             askPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
         }
     }

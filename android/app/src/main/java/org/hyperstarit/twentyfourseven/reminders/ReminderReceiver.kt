@@ -102,7 +102,7 @@ class ReminderReceiver : BroadcastReceiver() {
         } else {
             DateUtils.formatDateTime(context, begins, DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_WEEKDAY)
         }
-        val text = (if (task) "Due $whenText" else whenText) + (intent.getStringExtra(EXTRA_LOCATION)?.let { " · $it" } ?: "")
+        val text = (if (task) "Prazo: $whenText" else whenText) + (intent.getStringExtra(EXTRA_LOCATION)?.let { " · $it" } ?: "")
         val open = PendingIntent.getActivity(
             context, id, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
@@ -115,8 +115,8 @@ class ReminderReceiver : BroadcastReceiver() {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(open)
             .setAutoCancel(true)
-            .addAction(0, "Snooze $SNOOZE_MINUTES min", action(context, intent, ACTION_SNOOZE, id))
-        if (task) builder.addAction(0, "Done", action(context, intent, ACTION_DONE, id))
+            .addAction(0, "Adiar $SNOOZE_MINUTES min", action(context, intent, ACTION_SNOOZE, id))
+        if (task) builder.addAction(0, "Concluir", action(context, intent, ACTION_DONE, id))
         try {
             manager.notify(id, builder.build())
         } catch (_: SecurityException) {
@@ -163,9 +163,30 @@ class ReminderReceiver : BroadcastReceiver() {
                 .putExtra(EXTRA_ALL_DAY, r.allDay)
                 .putExtra(EXTRA_LOCATION, r.location)
 
+        /** Explicit local notification test; does not create an appointment or schedule any alarms. */
+        fun testNotification(context: Context): Boolean {
+            val manager = NotificationManagerCompat.from(context)
+            val system = context.getSystemService(NotificationManager::class.java)
+            if (!manager.areNotificationsEnabled() ||
+                system.getNotificationChannel(CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE) return false
+            val open = PendingIntent.getActivity(context, 0,
+                Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            return try {
+                manager.notify(247001, NotificationCompat.Builder(context, CHANNEL)
+                    .setSmallIcon(R.drawable.ic_notification)
+                    .setContentTitle("24seven — teste")
+                    .setContentText("Os lembretes de eventos e tarefas aparecem aqui.")
+                    .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                    .setPriority(NotificationCompat.PRIORITY_HIGH)
+                    .setContentIntent(open).setAutoCancel(true).build())
+                true
+            } catch (_: SecurityException) { false }
+        }
+
         fun createChannel(context: Context) {
-            val channel = NotificationChannel(CHANNEL, "Reminders", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Reminders for your appointments and tasks"
+            val channel = NotificationChannel(CHANNEL, "Lembretes", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "Lembretes dos seus eventos e tarefas"
             }
             context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
             KeptTaskNotifications.createChannel(context)

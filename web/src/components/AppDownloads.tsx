@@ -62,7 +62,7 @@ export default function AppDownloads() {
             const app = data.apps.find(p => p.platform === platform)
             return (
               <section key={platform} className="settings-card" style={{ marginTop: 16 }}>
-                <h3>{platform === 'windows' ? 'Windows x64' : 'Android 14+'}</h3>
+                <h3>{platform === 'windows' ? 'Windows x64' : 'Android 12+'}</h3>
                 <p>{platform === 'windows' ? 'Calendário, tarefas e integração com Outlook clássico. Instalador autónomo para Windows 10/11 de 64 bits.' : 'Aplicação nativa de calendário e tarefas. Instale o APK deste servidor.'}</p>
                 {app ? (
                   <>
