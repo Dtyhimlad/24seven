@@ -19,7 +19,7 @@ export default function CategoryPicker({
   value,
   onChange,
   suggestedName,
-  emptyLabel = 'No category',
+  emptyLabel = 'Sem categoria',
   emptyColor,
   id,
   ariaLabel,
@@ -114,7 +114,7 @@ export default function CategoryPicker({
         }}
       >
         <Dot color={creating ? shownColor : selected ? selected.color : emptyColor} />
-        <span className="category-picker-label">{creating ? 'New category' : (selected?.name ?? emptyLabel)}</span>
+        <span className="category-picker-label">{creating ? 'Nova categoria' : (selected?.name ?? emptyLabel)}</span>
         <FormIcon name="chevron" className="form-icon-sm" />
       </button>
 
@@ -163,7 +163,7 @@ export default function CategoryPicker({
 
       {creating && (
         <span className="category-picker-new">
-          <label className="category-dot-pick" style={{ ['--sw']: shownColor } as React.CSSProperties} title="Pick color">
+          <label className="category-dot-pick" style={{ ['--sw']: shownColor } as React.CSSProperties} title="Escolher cor">
             <input type="color" value={shownColor} onChange={(e) => setColor(e.target.value)} />
           </label>
           {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
@@ -171,8 +171,8 @@ export default function CategoryPicker({
             value={name}
             autoFocus
             maxLength={100}
-            placeholder="Category name"
-            aria-label="New category name"
+            placeholder="Nome da categoria"
+            aria-label="Nome da nova categoria"
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {

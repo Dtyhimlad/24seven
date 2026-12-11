@@ -15,6 +15,10 @@ public class CalendarEvent
     /// <summary>Stable iCalendar UID (survives edits, used by iCal/CalDAV).</summary>
     public string Uid { get; set; } = string.Empty;
 
+    /// <summary>Hash of the owner, original destination, Outlook folder and source UID.
+    /// Only the dedicated Outlook import service sets this on a master.</summary>
+    public string? OutlookSourceKey { get; set; }
+
     public string Title { get; set; } = string.Empty;
 
     public string? Description { get; set; }

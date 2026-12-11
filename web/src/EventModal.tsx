@@ -64,10 +64,10 @@ const isPreset = (rule: string) => repeatPresets(new Date()).some((r) => r.rule 
 
 /** Friendly labels for RSVP / invitation statuses. */
 const RSVP_LABEL: Record<string, string> = {
-  Accepted: 'Accept',
-  Tentative: 'Maybe',
-  Declined: 'Decline',
-  NeedsAction: 'Pending',
+  Accepted: 'Aceitar',
+  Tentative: 'Talvez',
+  Declined: 'Recusar',
+  NeedsAction: 'Pendente',
 }
 
 /** Uncategorized events render in this neutral default. */
@@ -89,6 +89,7 @@ export default function EventModal({
   calendars?: {
     id: string
     name: string
+    accessRole?: string
     defaultCategoryId?: string | null
     defaultReminders?: { minutesBefore: number | string; channel: string }[] | null
   }[]
@@ -178,14 +179,14 @@ export default function EventModal({
       if (result === 'denied' || result === 'unsupported') {
         setPushHint(
           result === 'denied'
-            ? 'Notifications are blocked in this browser (enable them in its settings to get them here). The 24seven app on your phone still rings.'
-            : "This browser can't show notifications. The 24seven app on your phone still rings.",
+            ? 'As notificações estão bloqueadas neste navegador. Ative-as nas definições. A aplicação móvel continua a receber lembretes.'
+            : "Este navegador não suporta notificações. A aplicação móvel continua a receber lembretes.",
         )
       } else if (result === 'local') {
         // In local mode this browser only shows notifications while 24seven is open, so start
         // the poller now and say so.
         startLocalReminderPoller()
-        setPushHint('This browser will show reminders while 24seven is open in a tab or installed as an app.')
+        setPushHint('Este navegador apresenta lembretes enquanto o 24seven estiver aberto ou instalado como aplicação.')
       } else {
         setPushHint(null)
       }
@@ -197,12 +198,17 @@ export default function EventModal({
   const [attendees, setAttendees] = useState(draft.attendees)
   const [guestInput, setGuestInput] = useState('')
   const isEdit = Boolean(draft.id)
+  const sharedEditor = calendars.find((c) => c.id === calendarId)?.accessRole === 'editor'
 
   // A new event follows its calendar's default reminders until they're changed by hand.
   const chooseCalendar = (id: string) => {
     if (!isEdit) {
       const before = defaultRemindersFor(calendars.find((c) => c.id === calendarId), allDay)
       if (sameReminders(reminders, before)) setReminders(defaultRemindersFor(calendars.find((c) => c.id === id), allDay))
+    }
+    if (calendars.find((c) => c.id === id)?.accessRole === 'editor') {
+      setAttendees([])
+      setGuestInput('')
     }
     setCalendarId(id)
   }
@@ -297,16 +303,16 @@ export default function EventModal({
       <form ref={formRef} className="modal event-form" onMouseDown={(e) => e.stopPropagation()} onSubmit={submit}>
         <div className="modal-head">
           <span className="eyebrow">
-            {readOnly ? 'Subscribed calendar' : onRespond ? 'Invitation' : occurrenceOnly ? 'Edit occurrence' : isEdit ? 'Edit appointment' : 'New appointment'}
+            {readOnly ? 'Evento apenas de leitura' : onRespond ? 'Convite' : occurrenceOnly ? 'Editar ocorrência' : isEdit ? 'Editar evento' : 'Novo evento'}
           </span>
-          <button type="button" className="modal-close" onClick={onClose} aria-label="Close">
+          <button type="button" className="modal-close" onClick={onClose} aria-label="Fechar">
             ✕
           </button>
         </div>
 
         {readOnly && (
           <p className="field-hint readonly-note">
-            This appointment comes from a subscription and changes only at its source.
+            Pode consultar este evento, mas não tem permissão para o alterar.
           </p>
         )}
         <fieldset className="form-fieldset" disabled={readOnly}>
@@ -314,12 +320,12 @@ export default function EventModal({
           <div className="invite-banner">
             <div className="invite-banner-text">
               <span className="invite-from">
-                Invitation{draft.organizerEmail ? <> from <strong>{draft.organizerEmail}</strong></> : null}
+                Convite{draft.organizerEmail ? <> de <strong>{draft.organizerEmail}</strong></> : null}
               </span>
               <span className="invite-current">
                 {draft.invitationStatus === 'NeedsAction'
-                  ? 'Awaiting your response'
-                  : `You responded: ${draft.invitationStatus}`}
+                  ? 'A aguardar a sua resposta'
+                  : `Resposta: ${({ Accepted: 'Aceite', Tentative: 'Talvez', Declined: 'Recusado', NeedsAction: 'Pendente' } as Record<string, string>)[draft.invitationStatus ?? ''] ?? draft.invitationStatus}`}
               </span>
             </div>
             <div className="invite-actions">
@@ -338,7 +344,7 @@ export default function EventModal({
         )}
 
         {onScopeChange && draft.scope && (
-          <div className="scope-switch" role="radiogroup" aria-label="What to change">
+          <div className="scope-switch" role="radiogroup" aria-label="O que pretende alterar">
             {(onRespond ? (['occurrence', 'series'] as const) : (['occurrence', 'following', 'series'] as const)).map((s) => (
               <button
                 key={s}
@@ -348,20 +354,20 @@ export default function EventModal({
                 className={'scope-option' + (draft.scope === s ? ' active' : '')}
                 onClick={() => draft.scope !== s && onScopeChange(s)}
               >
-                {s === 'occurrence' ? 'This occurrence' : s === 'following' ? 'This and following' : 'All occurrences'}
+                {s === 'occurrence' ? 'Esta ocorrência' : s === 'following' ? 'Esta e as seguintes' : 'Todas as ocorrências'}
               </button>
             ))}
           </div>
         )}
 
-        <label htmlFor="ev-title" className="sr-only">Title</label>
+        <label htmlFor="ev-title" className="sr-only">Título</label>
         {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
         <input
           id="ev-title"
           className="form-title"
           value={title}
           autoFocus
-          placeholder="Add title"
+          placeholder="Adicionar título"
           maxLength={500}
           onChange={(e) => setTitle(e.target.value)}
         />
@@ -380,8 +386,8 @@ export default function EventModal({
         {occurrenceOnly ? (
           <p className="field-hint form-indent">
             {draft.isOverride
-              ? 'This occurrence has its own changes. Saving updates only this one.'
-              : 'Saving changes only this occurrence; the rest of the series stays as it is.'}
+              ? 'Esta ocorrência tem alterações próprias. Ao guardar, apenas esta é atualizada.'
+              : 'Ao guardar, apenas esta ocorrência é alterada; a restante série mantém-se.'}
           </p>
         ) : (
           <div className="form-row form-row-top">
@@ -389,7 +395,7 @@ export default function EventModal({
             <div className="form-row-body form-stack">
               <select
                 id="ev-repeat"
-                aria-label="Repeat"
+                aria-label="Repetição"
                 className="form-select"
                 value={customSpec ? CUSTOM : recurrence}
                 onChange={(e) => chooseRepeat(e.target.value)}
@@ -399,7 +405,7 @@ export default function EventModal({
                     {r.label}
                   </option>
                 ))}
-                {foreignRule && <option value={recurrence}>Custom rule (from another app)</option>}
+                {foreignRule && <option value={recurrence}>Regra personalizada (de outra aplicação)</option>}
                 <option value={CUSTOM}>{customSpec ? describeRule(recurrence, startDate) : 'Custom…'}</option>
               </select>
               {customSpec && (
@@ -413,15 +419,13 @@ export default function EventModal({
               )}
               {draft.scope === 'following' ? (
                 <p className="field-hint">
-                  Saving changes this occurrence and every later one — they become a series of their
-                  own. Earlier occurrences stay as they are.
+                  Ao guardar, esta ocorrência e as seguintes tornam-se uma série separada. As anteriores mantêm-se.
                 </p>
               ) : (
                 isEdit &&
                 recurrence !== '' && (
                   <p className="field-hint">
-                    Saving updates the whole series. Occurrences edited on their own keep their changes,
-                    unless the repeat rule or the start changes.
+                    Ao guardar, toda a série é atualizada. As ocorrências editadas individualmente mantêm as alterações, exceto se alterar a regra de repetição ou o início.
                   </p>
                 )
               )}
@@ -433,7 +437,7 @@ export default function EventModal({
           <ColorDot color={shownColor} />
           <div className="form-row-body form-where">
             {calendars.length > 1 && !occurrenceOnly && (
-              <select id="ev-calendar" aria-label="Calendar" className="form-select" value={calendarId} onChange={(e) => chooseCalendar(e.target.value)}>
+              <select id="ev-calendar" aria-label="Calendário" className="form-select" value={calendarId} onChange={(e) => chooseCalendar(e.target.value)}>
                 {calendars.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
@@ -444,7 +448,7 @@ export default function EventModal({
             <CategoryPicker
               value={categoryId}
               onChange={setCategoryId}
-              emptyLabel={inherited ? `From calendar · ${inherited.name}` : 'No category'}
+              emptyLabel={inherited ? `Do calendário · ${inherited.name}` : 'Sem categoria'}
               emptyColor={inherited?.color}
               ariaLabel="Category"
             />
@@ -454,12 +458,12 @@ export default function EventModal({
         <div className="form-row form-row-top">
           <FormIcon name="bell" />
           <div className="form-row-body form-stack">
-            <div className="form-chips" role="group" aria-label="Reminders">
+            <div className="form-chips" role="group" aria-label="Lembretes">
               {reminders.map((r, i) => (
                 <span className="reminder-chip" key={i}>
                   <select
                     value={r.minutesBefore}
-                    aria-label="When"
+                    aria-label="Quando"
                     onChange={(e) => setReminderOffset(i, Number(e.target.value))}
                   >
                     {!REMINDER_OFFSETS.some((p) => p.value === r.minutesBefore) && (
@@ -472,11 +476,11 @@ export default function EventModal({
                     ))}
                   </select>
                   <span aria-hidden="true">·</span>
-                  <select value={r.channel} onChange={(e) => setReminderChannel(i, e.target.value)} aria-label="Delivery" title="Notification: rings in this browser and in the 24seven app on your phone. Email: sent by the server.">
+                  <select value={r.channel} onChange={(e) => setReminderChannel(i, e.target.value)} aria-label="Envio" title="Notificação: neste navegador e na aplicação móvel. Email: enviado pelo servidor.">
                     <option value="Email">Email</option>
-                    <option value="WebPush">Notification</option>
+                    <option value="WebPush">Notificação</option>
                   </select>
-                  <button type="button" className="reminder-chip-remove" onClick={() => removeReminder(i)} aria-label="Remove reminder">
+                  <button type="button" className="reminder-chip-remove" onClick={() => removeReminder(i)} aria-label="Remover lembrete">
                     ✕
                   </button>
                 </span>
@@ -489,7 +493,8 @@ export default function EventModal({
           </div>
         </div>
 
-        {!occurrenceOnly && (
+        {sharedEditor && <p className="field-hint">Calendário partilhado: apenas o proprietário pode convidar participantes. Os lembretes pertencem ao proprietário.</p>}
+        {!occurrenceOnly && !sharedEditor && (
           <div className="form-row form-row-top">
             <FormIcon name="users" />
             <div className="form-row-body form-stack">
@@ -497,10 +502,10 @@ export default function EventModal({
                 {attendees.map((a) => {
                   const s = statusMark(a.status)
                   return (
-                    <span className="guest-chip" key={a.email} title={a.status && a.status !== 'NeedsAction' ? a.status : 'Awaiting reply'}>
+                    <span className="guest-chip" key={a.email} title={a.status && a.status !== 'NeedsAction' ? a.status : 'A aguardar resposta'}>
                       {s && <span className={'guest-chip-status' + s.cls}>{s.mark}</span>}
                       {a.email}
-                      <button type="button" className="guest-chip-remove" onClick={() => removeGuest(a.email)} aria-label={`Remove ${a.email}`}>
+                      <button type="button" className="guest-chip-remove" onClick={() => removeGuest(a.email)} aria-label={`Remover ${a.email}`}>
                         ✕
                       </button>
                     </span>
@@ -508,9 +513,9 @@ export default function EventModal({
                 })}
                 <input
                   id="ev-guests"
-                  aria-label="Guests"
+                  aria-label="Convidados"
                   value={guestInput}
-                  placeholder={attendees.length ? 'Add another…' : 'Add guests'}
+                  placeholder={attendees.length ? 'Adicionar outro…' : 'Adicionar convidados'}
                   onChange={(e) => setGuestInput(e.target.value)}
                   onKeyDown={onGuestKey}
                   onBlur={addGuest}
@@ -518,8 +523,7 @@ export default function EventModal({
               </div>
               {attendees.length > 0 && mailAccount === null && (
                 <p className="field-hint">
-                  Guests are saved, but invitations aren't sent yet — connect an email account in
-                  Settings → Email first.
+                  Os convidados são guardados, mas os convites ainda não são enviados. Ligue uma conta em Definições → Email.
                 </p>
               )}
             </div>
@@ -531,9 +535,9 @@ export default function EventModal({
           <input
             id="ev-location"
             className="form-row-body form-bare-input"
-            aria-label="Location"
+            aria-label="Localização"
             value={location}
-            placeholder="Add location"
+            placeholder="Adicionar localização"
             onChange={(e) => setLocation(e.target.value)}
           />
           {meeting && <JoinLink meeting={meeting} />}
@@ -544,10 +548,10 @@ export default function EventModal({
           <textarea
             id="ev-desc"
             className="form-row-body form-textarea"
-            aria-label="Description"
+            aria-label="Descrição"
             rows={3}
             value={description}
-            placeholder="Add description"
+            placeholder="Adicionar descrição"
             onChange={(e) => setDescription(e.target.value)}
           />
         </div>
@@ -558,32 +562,32 @@ export default function EventModal({
           {isEdit && onDelete && !readOnly && (
             <button type="button" className="btn-danger" onClick={onDelete}>
               {occurrenceOnly
-                ? 'Delete occurrence'
+                ? 'Eliminar ocorrência'
                 : draft.scope === 'following'
-                  ? 'Delete from here'
+                  ? 'Eliminar a partir daqui'
                   : draft.scope === 'series'
-                    ? 'Delete series'
+                    ? 'Eliminar série'
                     : 'Delete'}
             </button>
           )}
           {isEdit && onCopy && (
             <button type="button" className="btn-ghost" onClick={() => onCopy(draft.id!)}>
-              Copy
+              Copiar
             </button>
           )}
           <span className="spacer" />
           {readOnly ? (
             <button type="button" className="btn-ghost" onClick={onClose}>
-              Close
+              Fechar
             </button>
           ) : (
             <>
               <span className="form-kbd">Ctrl+Enter</span>
               <button type="button" className="btn-ghost" onClick={onClose}>
-                Cancel
+                Cancelar
               </button>
               <button type="submit" className="btn-primary" disabled={!title.trim()}>
-                Save
+                Guardar
               </button>
             </>
           )}

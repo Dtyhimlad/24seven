@@ -41,7 +41,8 @@ public sealed record EventDto(
     Guid? EffectiveCategoryId = null,
     /// <summary>The zone the event lives in — the one a series keeps its clock time in. Send it
     /// back unchanged on an edit. Null for an event without one (its times are plain UTC).</summary>
-    string? TimeZone = null);
+    string? TimeZone = null,
+    bool OutlookManaged = false);
 
 /// <summary>A reminder: fire <paramref name="MinutesBefore"/> minutes before start, via <paramref name="Channel"/>.</summary>
 public sealed record ReminderDto(int MinutesBefore, string Channel);

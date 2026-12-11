@@ -104,6 +104,8 @@ public static class DependencyInjection
         services.AddScoped<IEventService, EventService>();
         services.AddScoped<IInternalInvitationDelivery, InternalInvitationDelivery>();
         services.AddScoped<ICalendarService, CalendarService>();
+        services.AddScoped<ICalendarSharingService, CalendarSharingService>();
+        services.AddScoped<IOutlookSyncService, OutlookSyncService>();
         services.AddScoped<ITaskService, TaskService>();
         services.AddSingleton<CalendarFeedFetcher>();
         services.AddScoped<CalendarSubscriptionService>();

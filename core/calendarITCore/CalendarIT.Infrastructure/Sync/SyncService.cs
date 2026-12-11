@@ -1,6 +1,7 @@
 using System.Collections;
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -53,11 +54,22 @@ public sealed class SyncService(
         var now = timeProvider.GetUtcNow().UtcDateTime;
         limit = Math.Clamp(limit, MinLimit, MaxLimit);
 
+        // A newly shared calendar can contain years of unchanged rows; a delta alone would
+        // miss them. Bind the cursor to the current set of readable foreign calendars.
+        var sharedIds = await new CalendarAccess(db).Readable(userId).Where(c => c.OwnerUserId != userId)
+            .Select(c => c.Id).ToListAsync(cancellationToken);
+        var scope = sharedIds.Count == 0 ? null : Convert.ToHexString(SHA256.HashData(
+            Encoding.ASCII.GetBytes(string.Join(",", sharedIds.Order().Select(id => id.ToString("N"))))));
+        var readable = new CalendarAccess(db).Readable(userId)
+            .Where(c => c.OwnerUserId == userId || sharedIds.Contains(c.Id)).Select(c => c.Id);
+        var shared = sharedIds.ToHashSet();
+
         var state = cursor is null ? null : SyncCursor.Parse(cursor);
-        var reset = cursor is not null && (state is null || state.Since is { } s && s < now - CursorLifetime);
+        var reset = cursor is not null && (state is null || state.SharedScope != scope
+            || state.Since is { } s && s < now - CursorLifetime);
         if (reset || state is null)
         {
-            state = new SyncCursor(Since: null, Issued: now, Phase: SyncCursor.EventsPhase, Position: null);
+            state = new SyncCursor(Since: null, Issued: now, Phase: SyncCursor.EventsPhase, Position: null, SharedScope: scope);
         }
         else if (state.Issued is null)
         {
@@ -81,7 +93,7 @@ public sealed class SyncService(
         if (phase == SyncCursor.EventsPhase)
         {
             var masters = db.Events.AsNoTracking()
-                .Where(e => e.Calendar!.OwnerUserId == userId && e.SeriesMasterId == null);
+                .Where(e => readable.Contains(e.CalendarId) && e.SeriesMasterId == null);
             if (changedFrom is { } from)
             {
                 masters = masters.Where(e => e.UpdatedAt >= from);
@@ -94,9 +106,9 @@ public sealed class SyncService(
                     .Include(e => e.Attendees)
                     .Include(e => e.Overrides).ThenInclude(o => o.Reminders)
                     .AsSplitQuery()
-                    .Where(e => ids.Contains(e.Id))
+                    .Where(e => ids.Contains(e.Id) && readable.Contains(e.CalendarId))
                     .ToListAsync(cancellationToken);
-                eventPage.AddRange(rows.OrderBy(e => e.UpdatedAt).Select(ToSeries));
+                eventPage.AddRange(rows.OrderBy(e => e.UpdatedAt).Select(e => ForSharedRead(ToSeries(e), shared.Contains(e.CalendarId))));
             }
             budget -= ids.Count;
             if (done)
@@ -113,7 +125,7 @@ public sealed class SyncService(
 
         if (phase == SyncCursor.TasksPhase && budget > 0)
         {
-            var own = db.Tasks.AsNoTracking().Where(t => t.Calendar!.OwnerUserId == userId);
+            var own = db.Tasks.AsNoTracking().Where(t => readable.Contains(t.CalendarId));
             if (changedFrom is { } from)
             {
                 own = own.Where(t => t.UpdatedAt >= from);
@@ -122,9 +134,10 @@ public sealed class SyncService(
             if (ids.Count > 0)
             {
                 var rows = await db.Tasks.AsNoTracking().Include(t => t.Reminders)
-                    .Where(t => ids.Contains(t.Id))
+                    .Where(t => ids.Contains(t.Id) && readable.Contains(t.CalendarId))
                     .ToListAsync(cancellationToken);
-                taskPage.AddRange(rows.OrderBy(t => t.UpdatedAt).Select(ToTask));
+                taskPage.AddRange(rows.OrderBy(t => t.UpdatedAt).Select(t => shared.Contains(t.CalendarId)
+                    ? ToTask(t) with { Reminders = [] } : ToTask(t)));
             }
             if (done)
             {
@@ -142,16 +155,16 @@ public sealed class SyncService(
         var deleted = new SyncDeletions([], []);
         if (!hasMore && changedFrom is { } goneFrom)
         {
-            deleted = await DeletionsAsync(userId, goneFrom, cancellationToken);
+            deleted = await DeletionsAsync(readable, goneFrom, cancellationToken);
         }
 
         var next = hasMore
             ? state with { Phase = phase, Position = position, PositionId = positionId }
-            : new SyncCursor(Since: state.Issued, Issued: null, Phase: SyncCursor.EventsPhase, Position: null);
+            : new SyncCursor(Since: state.Issued, Issued: null, Phase: SyncCursor.EventsPhase, Position: null, SharedScope: scope);
 
         return new SyncPullResponse(
             Protocol, reset, next.Format(), hasMore,
-            await CalendarsAsync(userId, cancellationToken),
+            await CalendarsAsync(userId, readable, cancellationToken),
             await CategoriesAsync(userId, cancellationToken),
             eventPage, taskPage, deleted);
     }
@@ -199,9 +212,8 @@ public sealed class SyncService(
     /// <summary>Events and tasks gone from the user's calendars since <paramref name="from"/>. A record
     /// whose row is still there — moved to another of the user's calendars, or deleted and written
     /// again under the same id — is not a deletion.</summary>
-    private async Task<SyncDeletions> DeletionsAsync(Guid userId, DateTime from, CancellationToken cancellationToken)
+    private async Task<SyncDeletions> DeletionsAsync(IQueryable<Guid> calendarIds, DateTime from, CancellationToken cancellationToken)
     {
-        var calendarIds = db.Calendars.Where(c => c.OwnerUserId == userId).Select(c => c.Id);
         var gone = await db.DeletedResources.AsNoTracking()
             .Where(d => d.EntityId != null && d.DeletedAtUtc >= from && calendarIds.Contains(d.CalendarId))
             .Select(d => new { d.Kind, Id = d.EntityId!.Value })
@@ -212,7 +224,7 @@ public sealed class SyncService(
         if (eventIds.Count > 0)
         {
             var present = await db.Events.AsNoTracking()
-                .Where(e => eventIds.Contains(e.Id) && e.Calendar!.OwnerUserId == userId)
+                .Where(e => eventIds.Contains(e.Id) && calendarIds.Contains(e.CalendarId))
                 .Select(e => e.Id)
                 .ToListAsync(cancellationToken);
             eventIds = eventIds.Except(present).ToList();
@@ -220,7 +232,7 @@ public sealed class SyncService(
         if (taskIds.Count > 0)
         {
             var present = await db.Tasks.AsNoTracking()
-                .Where(t => taskIds.Contains(t.Id) && t.Calendar!.OwnerUserId == userId)
+                .Where(t => taskIds.Contains(t.Id) && calendarIds.Contains(t.CalendarId))
                 .Select(t => t.Id)
                 .ToListAsync(cancellationToken);
             taskIds = taskIds.Except(present).ToList();
@@ -228,14 +240,16 @@ public sealed class SyncService(
         return new SyncDeletions(eventIds, taskIds);
     }
 
-    private async Task<IReadOnlyList<SyncCalendarDto>> CalendarsAsync(Guid userId, CancellationToken cancellationToken) =>
+    private async Task<IReadOnlyList<SyncCalendarDto>> CalendarsAsync(Guid userId, IQueryable<Guid> readable, CancellationToken cancellationToken) =>
         (await db.Calendars.AsNoTracking()
-            .Where(c => c.OwnerUserId == userId)
-            .OrderBy(c => c.CreatedAt)
+            .Where(c => readable.Contains(c.Id))
+            .OrderBy(c => c.OwnerUserId != userId).ThenBy(c => c.CreatedAt)
             .ToListAsync(cancellationToken))
         .Select(c => new SyncCalendarDto(
-            c.Id, c.Name, c.Color, c.TimeZoneId, c.DefaultCategoryId, DefaultReminders.Parse(c.DefaultReminders),
-            ReadOnly: c.SourceUrl is not null, Version: VersionOf(c.UpdatedAt), SubscriptionError: c.LastFetchError))
+            c.Id, c.Name, c.Color, c.TimeZoneId, c.OwnerUserId == userId ? c.DefaultCategoryId : null,
+            c.OwnerUserId == userId ? DefaultReminders.Parse(c.DefaultReminders) : [],
+            ReadOnly: c.SourceUrl is not null || c.OwnerUserId != userId, Version: VersionOf(c.UpdatedAt),
+            SubscriptionError: c.OwnerUserId == userId ? c.LastFetchError : null))
         .ToList();
 
     private async Task<IReadOnlyList<SyncCategoryDto>> CategoriesAsync(Guid userId, CancellationToken cancellationToken) =>
@@ -272,6 +286,14 @@ public sealed class SyncService(
                 Utc(o.StartUtc), Utc(o.EndUtc), o.IsAllDay, o.TimeZoneId, Reminders(o.Reminders)))
             .ToList(),
         VersionOf(e.UpdatedAt));
+
+    // Do not schedule the owner's reminders on a recipient's phone or use foreign category IDs.
+    private static SyncSeriesDto ForSharedRead(SyncSeriesDto dto, bool shared) => !shared ? dto : dto with
+    {
+        CategoryId = null,
+        Reminders = [],
+        Overrides = dto.Overrides.Select(o => o with { CategoryId = null, Reminders = [] }).ToList(),
+    };
 
     private static SyncTaskDto ToTask(TaskItem t) => new(
         t.Id, t.CalendarId, t.Title, t.Notes, Utc(t.DueUtc), t.DueAllDay, t.TimeZoneId, t.Status.ToString(),
@@ -371,13 +393,18 @@ public sealed class SyncService(
         switch (op.Op)
         {
             case SyncOps.EventCreate:
+            {
                 if (await OwnsEventAsync(userId, op.Id, ct))
                 {
                     return SyncOpStatus.Conflict; // sent again after a lost answer, or a clash
                 }
-                await events.CreateAsync(userId, Read<SaveEventRequest>(op, withId: op.Id), ct);
+                var request = Read<SaveEventRequest>(op, withId: op.Id);
+                if (request.CalendarId is { } calendarId && !await new CalendarAccess(db).Owned(userId).AnyAsync(c => c.Id == calendarId, ct))
+                    return SyncOpStatus.Forbidden;
+                await events.CreateAsync(userId, request, ct);
                 batch.Accept(op.Id, baseVersion: null);
                 return SyncOpStatus.Ok;
+            }
 
             case SyncOps.EventUpdate:
                 return await WithEventVersionAsync(userId, op, batch, recurringOnly: false, ct, async () =>
@@ -432,13 +459,20 @@ public sealed class SyncService(
             }
 
             case SyncOps.TaskCreate:
+            {
                 if (await db.Tasks.AnyAsync(t => t.Id == op.Id && t.Calendar!.OwnerUserId == userId, ct))
                 {
                     return SyncOpStatus.Conflict;
                 }
-                await tasks.CreateAsync(userId, Read<SaveTaskRequest>(op, withId: op.Id), ct);
+                var request = Read<SaveTaskRequest>(op, withId: op.Id);
+                if (request.CalendarId is { } calendarId && !await new CalendarAccess(db).Owned(userId).AnyAsync(c => c.Id == calendarId, ct))
+                    return SyncOpStatus.Forbidden;
+                if (request.ParentId is { } parent && !await db.Tasks.AnyAsync(t => t.Id == parent && t.Calendar!.OwnerUserId == userId, ct))
+                    return SyncOpStatus.Forbidden;
+                await tasks.CreateAsync(userId, request, ct);
                 batch.Accept(op.Id, baseVersion: null);
                 return SyncOpStatus.Ok;
+            }
 
             case SyncOps.TaskUpdate:
                 return await WithTaskVersionAsync(userId, op, batch, ct, async () =>
@@ -689,7 +723,7 @@ public sealed class SyncService(
 /// tasks) and the (<c>UpdatedAt</c>, <c>Id</c>) reached in it. Cursors of older servers carry no
 /// id (five fields): they are still read, as "everything at <see cref="Position"/> was sent".
 /// </summary>
-internal sealed record SyncCursor(DateTime? Since, DateTime? Issued, char Phase, DateTime? Position, Guid? PositionId = null)
+internal sealed record SyncCursor(DateTime? Since, DateTime? Issued, char Phase, DateTime? Position, Guid? PositionId = null, string? SharedScope = null)
 {
     public const char EventsPhase = 'e';
     public const char TasksPhase = 't';
@@ -700,7 +734,11 @@ internal sealed record SyncCursor(DateTime? Since, DateTime? Issued, char Phase,
     public string Format()
     {
         var raw = string.Join(':', Version, Ticks(Since), Ticks(Issued), Phase, Ticks(Position));
-        if (PositionId is { } id)
+        if (SharedScope is not null)
+        {
+            raw += ":" + (PositionId?.ToString("N") ?? "-") + ":" + SharedScope;
+        }
+        else if (PositionId is { } id)
         {
             raw += ":" + id.ToString("N");
         }
@@ -715,7 +753,7 @@ internal sealed record SyncCursor(DateTime? Since, DateTime? Issued, char Phase,
             var b64 = value.Replace('-', '+').Replace('_', '/');
             b64 = b64.PadRight(b64.Length + (4 - b64.Length % 4) % 4, '=');
             var parts = Encoding.ASCII.GetString(Convert.FromBase64String(b64)).Split(':');
-            if (parts.Length is not (5 or 6) || parts[0] != Version || parts[3].Length != 1
+            if (parts.Length is not (5 or 6 or 7) || parts[0] != Version || parts[3].Length != 1
                 || parts[3][0] is not (EventsPhase or TasksPhase))
             {
                 return null;
@@ -723,7 +761,10 @@ internal sealed record SyncCursor(DateTime? Since, DateTime? Issued, char Phase,
             var since = FromTicks(parts[1]);
             var issued = FromTicks(parts[2]);
             var position = FromTicks(parts[4]);
-            Guid? positionId = parts.Length == 6 ? Guid.ParseExact(parts[5], "N") : null;
+            Guid? positionId = parts.Length >= 6 && parts[5] != "-" ? Guid.ParseExact(parts[5], "N") : null;
+            var sharedScope = parts.Length == 7 ? parts[6] : null;
+            if (sharedScope is not null && (sharedScope.Length != 64 || !sharedScope.All(Uri.IsHexDigit)))
+                return null;
             // Between pulls there is no listing in progress; within one, it has a start.
             if (issued is null && (parts[3][0] != EventsPhase || position is not null))
             {
@@ -733,7 +774,7 @@ internal sealed record SyncCursor(DateTime? Since, DateTime? Issued, char Phase,
             {
                 return null;
             }
-            return new SyncCursor(since, issued, parts[3][0], position, positionId);
+            return new SyncCursor(since, issued, parts[3][0], position, positionId, sharedScope);
         }
         catch (FormatException)
         {

@@ -38,8 +38,10 @@ import { markBackedUp } from './lib/backupReminder'
 import { nextCategoryColor } from './lib/categoryColors'
 import SessionsCard from './SessionsCard'
 import OutboxCard from './OutboxCard'
+import CalendarSharing from './components/CalendarSharing'
+import AppDownloads from './components/AppDownloads'
 
-export type Section = 'general' | 'calendars' | 'categories' | 'sync' | 'security' | 'email' | 'users' | 'about'
+export type Section = 'general' | 'calendars' | 'categories' | 'sync' | 'security' | 'email' | 'users' | 'about' | 'downloads'
 
 /** Dedicated, full-page settings screen: sidebar nav + a content card per section. */
 export default function SettingsPage({
@@ -58,45 +60,48 @@ export default function SettingsPage({
   return (
     <div className="settings">
       <header className="settings-header">
-        <button className="settings-back" onClick={onBack} aria-label="Back to calendar">
+        <button className="settings-back" onClick={onBack} aria-label="Voltar ao calendário">
           <ChevronLeft />
         </button>
         <Logo />
-        <h1>Settings</h1>
+        <h1>Definições</h1>
       </header>
 
       <div className="settings-body">
         <nav className="settings-nav">
           <button className={navClass(section === 'general')} onClick={() => setSection('general')}>
-            <UserIcon /> General
+            <UserIcon /> Geral
           </button>
           <button className={navClass(section === 'calendars')} onClick={() => setSection('calendars')}>
-            <CalendarIcon /> Calendars
+            <CalendarIcon /> Calendários
           </button>
           <button className={navClass(section === 'categories')} onClick={() => setSection('categories')}>
-            <TagIcon /> Categories
+            <TagIcon /> Categorias
           </button>
           <button className={navClass(section === 'sync')} onClick={() => setSection('sync')}>
-            <PhoneIcon /> Sync
+            <PhoneIcon /> Sincronização
+          </button>
+          <button className={navClass(section === 'downloads')} onClick={() => setSection('downloads')}>
+            <PhoneIcon /> Descarregar aplicações
           </button>
           <button className={navClass(section === 'security')} onClick={() => setSection('security')}>
-            <ShieldIcon /> Security
+            <ShieldIcon /> Segurança
           </button>
           <button className={navClass(section === 'email')} onClick={() => setSection('email')}>
             <MailIcon /> Email
           </button>
           {profile?.isAdmin && (
             <button className={navClass(section === 'users')} onClick={() => setSection('users')}>
-              <UsersIcon /> Users
+              <UsersIcon /> Utilizadores
               {Number(profile.pendingAccounts) > 0 && <span className="settings-nav-count">{profile.pendingAccounts}</span>}
             </button>
           )}
           <button className={navClass(section === 'about')} onClick={() => setSection('about')}>
-            <InfoIcon /> About
+            <InfoIcon /> Sobre
           </button>
           <div className="settings-nav-divider" />
           <button className="settings-nav-item settings-signout" onClick={onLogout}>
-            <SignOutIcon /> Sign out
+            <SignOutIcon /> Terminar sessão
           </button>
         </nav>
 
@@ -109,6 +114,8 @@ export default function SettingsPage({
             <CategoriesSection />
           ) : section === 'sync' ? (
             <SyncSection />
+          ) : section === 'downloads' ? (
+            <AppDownloads />
           ) : section === 'email' ? (
             <EmailSection />
           ) : section === 'users' && profile?.isAdmin ? (
@@ -124,7 +131,7 @@ export default function SettingsPage({
         </div>
       </div>
 
-      <footer className="settings-foot">24seven · self-hosted</footer>
+      <footer className="settings-foot">24seven · alojamento próprio</footer>
     </div>
   )
 }
@@ -157,23 +164,22 @@ function SecuritySection({ onLogout }: { onLogout: () => void }) {
         mutation.mutate()
       }}
     >
-      <h2>Password</h2>
+      <h2>Palavra-passe</h2>
       <p className="settings-sub">
-        Changing your password signs out every device, including this one, and any calendar app
-        syncing over CalDAV will need the new password too.
+        Alterar a palavra-passe termina a sessão em todos os dispositivos, incluindo este. As aplicações ligadas por CalDAV também precisarão da nova palavra-passe.
       </p>
 
       {mutation.isSuccess ? (
         <div className="field-stack">
-          <p className="settings-note">Password changed. Sign in again to continue.</p>
+          <p className="settings-note">Palavra-passe alterada. Inicie novamente sessão para continuar.</p>
           <button type="button" className="btn-primary" onClick={onLogout}>
-            Go to sign in
+            Iniciar sessão
           </button>
         </div>
       ) : (
         <div className="field-stack">
           <div className="field">
-            <label htmlFor="current-password">Current password</label>
+            <label htmlFor="current-password">Palavra-passe atual</label>
             <input
               id="current-password"
               type="password"
@@ -184,12 +190,12 @@ function SecuritySection({ onLogout }: { onLogout: () => void }) {
             />
           </div>
           <div className="field">
-            <label htmlFor="new-password">New password</label>
+            <label htmlFor="new-password">Nova palavra-passe</label>
             <input
               id="new-password"
               type="password"
               autoComplete="new-password"
-              placeholder="At least 8 characters"
+              placeholder="Pelo menos 8 caracteres"
               value={next}
               required
               minLength={8}
@@ -197,7 +203,7 @@ function SecuritySection({ onLogout }: { onLogout: () => void }) {
             />
           </div>
           <div className="field">
-            <label htmlFor="new-password-confirm">Confirm new password</label>
+            <label htmlFor="new-password-confirm">Confirmar nova palavra-passe</label>
             <input
               id="new-password-confirm"
               type="password"
@@ -211,7 +217,7 @@ function SecuritySection({ onLogout }: { onLogout: () => void }) {
             />
             {showMismatch && (
               <p id="new-password-error" className="field-error" role="alert">
-                The passwords don't match.
+                As palavras-passe não coincidem.
               </p>
             )}
           </div>
@@ -219,7 +225,7 @@ function SecuritySection({ onLogout }: { onLogout: () => void }) {
           {mutation.isError && <p className="error">{(mutation.error as Error).message}</p>}
 
           <button className="btn-primary" type="submit" disabled={mutation.isPending}>
-            {mutation.isPending ? 'Changing…' : 'Change password'}
+            {mutation.isPending ? 'A alterar…' : 'Alterar palavra-passe'}
           </button>
         </div>
       )}
@@ -229,9 +235,9 @@ function SecuritySection({ onLogout }: { onLogout: () => void }) {
 
 /** The three states of the week-start setting; null follows the browser locale. */
 const WEEK_START_OPTIONS: readonly { label: string; value: WeekStartPref }[] = [
-  { label: 'Automatic', value: null },
-  { label: 'Sunday', value: 'sunday' },
-  { label: 'Monday', value: 'monday' },
+  { label: 'Automático', value: null },
+  { label: 'Domingo', value: 'sunday' },
+  { label: 'Segunda-feira', value: 'monday' },
 ]
 
 /**
@@ -261,7 +267,7 @@ function NotificationsCard() {
           setNotice('Blocked. Allow notifications for this site in your browser settings.')
           setMode(null)
         } else if (result === 'unsupported') {
-          setNotice("This browser can't show notifications.")
+          setNotice("Este navegador não consegue apresentar notificações.")
           setMode(null)
         } else {
           setMode(result)
@@ -279,33 +285,31 @@ function NotificationsCard() {
 
   return (
     <div className="settings-card">
-      <h2>Browser notifications</h2>
+      <h2>Notificações do navegador</h2>
       <p className="settings-sub">
-        Get reminders as notifications in this browser. Choose “Notification” on an appointment’s
-        reminder to use it — the 24seven app on your phone rings those too, whatever you set here.
+        Receba lembretes como notificações neste navegador. Escolha «Notificação» nos lembretes de um evento. A aplicação móvel também apresenta estes lembretes.
       </p>
       {supported ? (
         <>
           <label className="toggle">
             <input type="checkbox" checked={enabled} disabled={busy} onChange={(e) => toggle(e.target.checked)} />
-            <span>Enable notifications on this device</span>
+            <span>Ativar notificações neste dispositivo</span>
           </label>
           {enabled && mode === 'local' && (
             <p className="settings-hint">
-              This browser doesn’t support background push (or it’s turned off), so notifications
-              work while 24seven is open in a tab or installed as an app.
+              Este navegador não suporta notificações em segundo plano (ou estão desativadas). Os lembretes funcionam enquanto o 24seven estiver aberto ou instalado como aplicação.
             </p>
           )}
           {enabled && mode === 'push' && (
-            <p className="settings-hint">Notifications work even when 24seven isn’t open.</p>
+            <p className="settings-hint">As notificações funcionam mesmo quando o 24seven está fechado.</p>
           )}
           {notice && <p className="settings-hint">{notice}</p>}
           {pushPermission() === 'denied' && !notice && (
-            <p className="settings-hint">Notifications are blocked in your browser settings for this site.</p>
+            <p className="settings-hint">As notificações deste site estão bloqueadas nas definições do navegador.</p>
           )}
         </>
       ) : (
-        <p className="settings-hint">This browser doesn’t support notifications (or the site isn’t on a secure origin).</p>
+        <p className="settings-hint">Este navegador não suporta notificações ou o site não utiliza uma ligação segura.</p>
       )}
     </div>
   )
@@ -354,13 +358,13 @@ function GeneralSection() {
     setDataNotice(null)
     if (calendars.length > 1) {
       setPendingImport(null)
-      setExportSel(calendars.map((c) => c.id)) // open the picker with everything ticked
+      setExportSel(calendars.filter((c) => !c.accessRole || c.accessRole === 'owner').map((c) => c.id)) // open the picker with everything ticked
       return
     }
     try {
       download(await exportIcs())
     } catch {
-      setDataNotice('Export failed.')
+      setDataNotice('Falha na exportação.')
     }
   }
 
@@ -371,7 +375,7 @@ function GeneralSection() {
       download(await exportIcs(exportSel.length === calendars.length ? undefined : exportSel))
       setExportSel(null)
     } catch {
-      setDataNotice('Export failed.')
+      setDataNotice('Falha na exportação.')
     }
   }
 
@@ -404,9 +408,9 @@ function GeneralSection() {
       await queryClient.invalidateQueries({ queryKey: ['calendars'] })
       await queryClient.invalidateQueries({ queryKey: ['categories'] })
       setPendingImport(null)
-      setDataNotice(`Imported ${result.imported}, skipped ${result.skipped}.`)
+      setDataNotice(`Importados: ${result.imported}; ignorados: ${result.skipped}.`)
     } catch (e) {
-      setDataNotice((e as Error).message || 'Import failed — is it a valid .ics file?')
+      setDataNotice((e as Error).message || 'Falha na importação. Verifique se o ficheiro .ics é válido.')
     }
   }
 
@@ -424,8 +428,8 @@ function GeneralSection() {
   return (
     <>
     <div className="settings-card">
-      <h2>Profile picture</h2>
-      <p className="settings-sub">Add a user icon shown next to your account.</p>
+      <h2>Fotografia de perfil</h2>
+      <p className="settings-sub">Adicione uma fotografia apresentada junto à sua conta.</p>
 
       <div className="avatar-edit">
         <div className="avatar-with-badge">
@@ -434,7 +438,7 @@ function GeneralSection() {
           ) : (
             <span className="avatar-preview avatar-fallback">{initial}</span>
           )}
-          <button type="button" className="avatar-cam" onClick={pick} aria-label="Choose image">
+          <button type="button" className="avatar-cam" onClick={pick} aria-label="Escolher imagem">
             <CameraIcon />
           </button>
         </div>
@@ -442,7 +446,7 @@ function GeneralSection() {
         <div className="avatar-side">
           <div className="avatar-actions">
             <button type="button" className="link-btn" onClick={pick}>
-              Choose image
+              Escolher imagem
             </button>
             <button
               type="button"
@@ -450,15 +454,15 @@ function GeneralSection() {
               onClick={() => file && uploadMut.mutate(file)}
               disabled={!file || uploadMut.isPending}
             >
-              {uploadMut.isPending ? 'Saving…' : 'Save'}
+              {uploadMut.isPending ? 'A guardar…' : 'Guardar'}
             </button>
             {profile?.avatarDataUrl && !file && (
               <button type="button" className="btn-ghost" onClick={() => removeMut.mutate()} disabled={removeMut.isPending}>
-                Remove
+                Remover
               </button>
             )}
           </div>
-          <p className="field-hint">PNG, JPEG, WEBP, or GIF — up to 3 MB.</p>
+          <p className="field-hint">PNG, JPEG, WEBP ou GIF — até 3 MB.</p>
           {error && <p className="error">{error}</p>}
         </div>
       </div>
@@ -476,15 +480,15 @@ function GeneralSection() {
     <AppearanceCard />
 
     <div className="settings-card">
-      <h2>Display</h2>
-      <p className="settings-sub">How dates and times are shown across the app — the calendar, agenda, search, and header clock.</p>
+      <h2>Apresentação</h2>
+      <p className="settings-sub">Formato das datas e horas no calendário, agenda, pesquisa e relógio do cabeçalho.</p>
       <label className="toggle">
         <input type="checkbox" checked={!hour12} onChange={(e) => setHour12(!e.target.checked)} />
         <span>24-hour time (13:00 instead of 1:00 PM)</span>
       </label>
 
-      <p className="settings-sub settings-sub-spaced">Week starts on</p>
-      <div className="segmented" role="radiogroup" aria-label="Week starts on">
+      <p className="settings-sub settings-sub-spaced">A semana começa em</p>
+      <div className="segmented" role="radiogroup" aria-label="A semana começa em">
         {WEEK_START_OPTIONS.map((opt) => (
           <button
             key={opt.label}
@@ -500,30 +504,30 @@ function GeneralSection() {
       </div>
       <p className="settings-hint">
         {weekStart === null
-          ? `Following your browser — currently ${firstDay === 0 ? 'Sunday' : 'Monday'}.`
-          : 'Applies to the calendar grid and the date picker.'}
+          ? `Segue o navegador — atualmente ${firstDay === 0 ? 'Domingo' : 'Segunda-feira'}.`
+          : 'Aplica-se à grelha do calendário e ao seletor de datas.'}
       </p>
     </div>
 
     <NotificationsCard />
 
     <div className="settings-card">
-      <h2>Import &amp; export</h2>
-      <p className="settings-sub">Move your appointments and tasks in and out as standard iCalendar (.ics).</p>
+      <h2>Importar e exportar</h2>
+      <p className="settings-sub">Importe e exporte eventos e tarefas no formato iCalendar (.ics).</p>
       <div className="data-actions">
         <button type="button" className="btn-ghost" onClick={handleExport}>
-          Export .ics
+          Exportar .ics
         </button>
         <button type="button" className="btn-ghost" onClick={handleImport}>
-          Import .ics
+          Importar .ics
         </button>
       </div>
 
       {exportSel && (
         <div className="io-panel">
-          <span className="io-panel-label">Which calendars go into the file?</span>
+          <span className="io-panel-label">Que calendários pretende incluir no ficheiro?</span>
           <div className="io-cals">
-            {calendars.map((c) => {
+            {calendars.filter((c) => !c.accessRole || c.accessRole === 'owner').map((c) => {
               const on = exportSel.includes(c.id)
               return (
                 <button
@@ -542,10 +546,10 @@ function GeneralSection() {
           </div>
           <div className="io-actions">
             <button type="button" className="btn-primary" onClick={doExport} disabled={exportSel.length === 0}>
-              Download .ics
+              Descarregar .ics
             </button>
             <button type="button" className="btn-ghost" onClick={() => setExportSel(null)}>
-              Cancel
+              Cancelar
             </button>
           </div>
         </div>
@@ -553,34 +557,34 @@ function GeneralSection() {
 
       {pendingImport && (
         <div className="io-panel">
-          <span className="io-panel-label">Import “{pendingImport.name}” into</span>
+          <span className="io-panel-label">Importar «{pendingImport.name}» para</span>
           <div className="io-import-grid">
             <div className="field">
-              <label htmlFor="io-target">Calendar</label>
+              <label htmlFor="io-target">Calendário</label>
               <select id="io-target" value={importTarget} onChange={(e) => setImportTarget(e.target.value)}>
-                {calendars.map((c) => (
+                {calendars.filter((c) => !c.subscription && (!c.accessRole || c.accessRole === 'owner')).map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
                   </option>
                 ))}
-                <option value="new">New calendar…</option>
+                <option value="new">Novo calendário…</option>
               </select>
             </div>
             {importTarget === 'new' && (
               <div className="field">
-                <label htmlFor="io-new-name">Name</label>
+                <label htmlFor="io-new-name">Nome</label>
                 <input
                   id="io-new-name"
                   value={importNewName}
                   maxLength={200}
-                  placeholder="Calendar name"
+                  placeholder="Nome do calendário"
                   onChange={(e) => setImportNewName(e.target.value)}
                 />
               </div>
             )}
             {importTarget === 'new' && (
               <div className="field">
-                <label htmlFor="io-new-category">Category</label>
+                <label htmlFor="io-new-category">Categoria</label>
                 <CategoryPicker
                   id="io-new-category"
                   value={importCategoryId}
@@ -591,13 +595,13 @@ function GeneralSection() {
             )}
           </div>
           {importTarget === 'new' ? (
-            <p className="field-hint">Imported appointments without a category of their own take this one.</p>
+            <p className="field-hint">Os eventos importados sem categoria recebem esta categoria.</p>
           ) : (
             (() => {
               const target = calendars.find((c) => c.id === importTarget)
               const inherited = categories.find((c) => c.id === target?.defaultCategoryId)
               return inherited ? (
-                <p className="field-hint">Appointments without a category of their own will show as “{inherited.name}”.</p>
+                <p className="field-hint">Os eventos sem categoria serão apresentados como «{inherited.name}».</p>
               ) : null
             })()
           )}
@@ -608,10 +612,10 @@ function GeneralSection() {
               onClick={doImport}
               disabled={importTarget === 'new' && !importNewName.trim()}
             >
-              Import
+              Importar
             </button>
             <button type="button" className="btn-ghost" onClick={() => setPendingImport(null)}>
-              Cancel
+              Cancelar
             </button>
           </div>
         </div>
@@ -676,24 +680,36 @@ function CalendarsSection() {
     onSuccess: () => { setNotice(null); queryClient.invalidateQueries({ queryKey: ['calendars'] }) },
     onError: (e) => setNotice((e as Error).message),
   })
-  const ownCalendars = calendars.filter((c) => !c.subscription).length
+  const ownCalendars = calendars.filter((c) => !c.subscription && (!c.accessRole || c.accessRole === 'owner')).length
+  const [confirmTranslate, setConfirmTranslate] = useState(false)
+  const personal = calendars.find(c => (!c.accessRole || c.accessRole === 'owner') && !c.subscription && c.name === 'Personal')
+  const canTranslate = personal && !calendars.some(c => (!c.accessRole || c.accessRole === 'owner') && c.name.toLowerCase() === 'pessoal')
+
 
   const [confirmDelete, setConfirmDelete] = useState<CalendarDto | null>(null)
   const confirmMessage = (c: CalendarDto) => {
-    const events = c.eventCount === 1 ? 'its 1 appointment' : `its ${c.eventCount} appointments`
-    return `Delete "${c.name}" and ${events}? This cannot be undone.`
+    const events = c.eventCount === 1 ? 'o seu evento' : `os seus ${c.eventCount} eventos`
+    return `Eliminar «${c.name}» e ${events}? Esta ação é irreversível.`
   }
 
   return (
     <div className="settings-card">
-      <h2>Calendars</h2>
+      <h2>Calendários</h2>
       <p className="settings-sub">
-        Split your schedule into separate calendars — say, Personal and Work — and toggle them from the
-        heading above the calendar. Each one syncs as its own calendar over CalDAV. Give a calendar a
-        category and every appointment in it without one of its own takes that color; give it default
-        reminders and every new timed appointment in it starts with them. Subscribe to a calendar
-        someone publishes — holidays, a team's schedule — and it stays up to date, read-only.
+        Organize a agenda em calendários separados, por exemplo, Pessoal e Trabalho. Cada calendário é sincronizado separadamente por CalDAV. A categoria predefinida atribui a sua cor aos eventos sem categoria; os
+        lembretes predefinidos são aplicados aos novos eventos com hora. Subscreva um calendário
+        publicado, como feriados ou a agenda de uma equipa, para o consultar atualizado e apenas em leitura.
       </p>
+
+      {canTranslate && (
+        <div className="modal-actions">
+          <button type="button" className="btn-ghost" disabled={renameMut.isPending} onClick={() => setConfirmTranslate(true)}>Traduzir calendário predefinido</button>
+        </div>
+      )}
+      {confirmTranslate && personal && (
+        <ConfirmDialog title="Traduzir nome do calendário" message="Alterar o nome Personal para Pessoal? Os eventos e as permissões de partilha mantêm-se." confirmLabel="Traduzir"
+          onClose={() => setConfirmTranslate(false)} onConfirm={() => { setConfirmTranslate(false); renameMut.mutate({ id: personal.id, name: 'Pessoal' }) }} />
+      )}
 
       <ul className="cal-list">
         {calendars.map((c) => (
@@ -704,7 +720,7 @@ function CalendarsSection() {
             onCategory={(categoryId) => categoryMut.mutate({ id: c.id, categoryId })}
             onReminders={(reminders) => remindersMut.mutate({ id: c.id, reminders })}
             onDelete={() => setConfirmDelete(c)}
-            canDelete={!!c.subscription || ownCalendars > 1}
+            canDelete={(!c.accessRole || c.accessRole === 'owner') && (!!c.subscription || ownCalendars > 1)}
             onRefresh={() => refreshMut.mutate(c.id)}
             refreshing={refreshMut.isPending && refreshMut.variables === c.id}
             onInterval={(minutes) => intervalMut.mutate({ id: c.id, minutes })}
@@ -714,9 +730,9 @@ function CalendarsSection() {
 
       {confirmDelete && (
         <ConfirmDialog
-          title="Delete calendar"
+          title="Eliminar calendário"
           message={confirmMessage(confirmDelete)}
-          confirmLabel="Delete calendar"
+          confirmLabel="Eliminar calendário"
           onConfirm={() => {
             deleteMut.mutate(confirmDelete.id)
             setConfirmDelete(null)
@@ -740,7 +756,7 @@ function CalendarsSection() {
           <input
             value={newName}
             autoFocus
-            placeholder="Calendar name"
+            placeholder="Nome do calendário"
             maxLength={200}
             onChange={(e) => setNewName(e.target.value)}
             onKeyDown={(e) => {
@@ -754,14 +770,14 @@ function CalendarsSection() {
             value={newCategoryId}
             onChange={setNewCategoryId}
             suggestedName={newName}
-            emptyLabel="No default category"
-            ariaLabel="Default category"
+            emptyLabel="Sem categoria predefinida"
+            ariaLabel="Categoria predefinida"
           />
           <button type="submit" className="btn-primary" disabled={!newName.trim() || createMut.isPending}>
-            Add
+            Adicionar
           </button>
           <button type="button" className="btn-ghost" onClick={() => { setAdding(false); setNewName(''); setNewCategoryId(null) }}>
-            Cancel
+            Cancelar
           </button>
         </form>
       ) : (
@@ -802,7 +818,7 @@ function SubscribeForm({ onDone }: { onDone: () => void }) {
   if (!open) {
     return (
       <button type="button" className="cal-add" onClick={() => setOpen(true)}>
-        ＋ Subscribe to a calendar
+        ＋ Subscrever um calendário
       </button>
     )
   }
@@ -820,32 +836,31 @@ function SubscribeForm({ onDone }: { onDone: () => void }) {
         value={url}
         autoFocus
         inputMode="url"
-        placeholder="https://… or webcal://… (.ics)"
-        aria-label="Calendar address"
+        placeholder="https://… ou webcal://… (.ics)"
+        aria-label="Endereço do calendário"
         maxLength={2000}
         onChange={(e) => setUrl(e.target.value)}
       />
-      <input value={name} placeholder="Name (optional)" aria-label="Name" maxLength={200} onChange={(e) => setName(e.target.value)} />
-      <select className="form-select" aria-label="Refresh" value={minutes} onChange={(e) => setMinutes(Number(e.target.value))}>
+      <input value={name} placeholder="Nome (opcional)" aria-label="Nome" maxLength={200} onChange={(e) => setName(e.target.value)} />
+      <select className="form-select" aria-label="Atualizar" value={minutes} onChange={(e) => setMinutes(Number(e.target.value))}>
         {REFRESH_CHOICES.map((r) => (
           <option key={r.minutes} value={r.minutes}>
             {r.label}
           </option>
         ))}
       </select>
-      <CategoryPicker value={categoryId} onChange={setCategoryId} suggestedName={name} emptyLabel="No category" ariaLabel="Category" />
+      <CategoryPicker value={categoryId} onChange={setCategoryId} suggestedName={name} emptyLabel="Sem categoria" ariaLabel="Categoria" />
       <span className="cal-subscribe-actions">
         <button type="submit" className="btn-primary" disabled={!url.trim() || mut.isPending}>
-          {mut.isPending ? 'Subscribing…' : 'Subscribe'}
+          {mut.isPending ? 'A subscrever…' : 'Subscrever'}
         </button>
         <button type="button" className="btn-ghost" onClick={() => { setOpen(false); setError(null) }}>
-          Cancel
+          Cancelar
         </button>
       </span>
       {error && <p className="error">{error}</p>}
       <p className="field-hint">
-        The address of a published calendar (.ics), e.g. a holiday calendar or the “secret address” Google
-        Calendar shows. It stays read-only here and refreshes on its own.
+        Endereço de um calendário publicado (.ics), por exemplo, feriados ou o endereço privado do Google Calendar. É apenas de leitura e atualiza-se automaticamente.
       </p>
     </form>
   )
@@ -878,6 +893,7 @@ function CalendarRow({
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(calendar.name)
   const sub = calendar.subscription
+  const shared = calendar.accessRole === 'reader' || calendar.accessRole === 'editor'
 
   const commit = () => {
     setEditing(false)
@@ -890,13 +906,23 @@ function CalendarRow({
   }
 
   const initial = (calendar.name.trim()[0] ?? '?').toUpperCase()
-  const count = calendar.eventCount === 1 ? '1 appointment' : `${calendar.eventCount} appointments`
+  const count = calendar.eventCount === 1 ? '1 evento' : `${calendar.eventCount} eventos`
+
+  if (shared) return (
+    <li className="cal-item">
+      <span className="cal-tile" aria-hidden="true">{initial}</span>
+      <span className="cal-item-body">
+        <span className="cal-item-name">{calendar.name}</span>
+        <span className="cal-item-meta">{count} · Partilhado consigo · {calendar.accessRole === 'editor' ? 'Pode editar' : 'Apenas leitura'}</span>
+      </span>
+    </li>
+  )
 
   return (
     <li className="cal-item">
       <span className="cal-tile" aria-hidden="true">{initial}</span>
 
-      <span className="cal-item-body">
+      <div className="cal-item-body">
         {editing ? (
           // eslint-disable-next-line jsx-a11y/no-autofocus
           <input
@@ -904,7 +930,7 @@ function CalendarRow({
             value={name}
             autoFocus
             maxLength={200}
-            aria-label={`Rename ${calendar.name}`}
+            aria-label={`Alterar nome de ${calendar.name}`}
             onChange={(e) => setName(e.target.value)}
             onBlur={commit}
             onKeyDown={(e) => {
@@ -923,25 +949,25 @@ function CalendarRow({
           value={calendar.defaultCategoryId ?? null}
           onChange={onCategory}
           suggestedName={calendar.name}
-          emptyLabel="No default category"
-          ariaLabel={`Default category for ${calendar.name}`}
+          emptyLabel="Sem categoria predefinida"
+          ariaLabel={`Categoria predefinida de ${calendar.name}`}
         />
         {sub ? (
           <span className="cal-sub">
             <span className="cal-sub-url" title={sub.url}>
-              Subscribed to {sub.url}
+              Subscrito de {sub.url}
             </span>
             <span className={'cal-sub-status' + (sub.lastError ? ' is-error' : '')}>
               {sub.lastError
                 ? sub.lastError
                 : sub.lastFetched
-                  ? `Updated ${formatRelative(new Date(sub.lastFetched))}`
-                  : 'Not fetched yet'}
+                  ? `Atualizado ${formatRelative(new Date(sub.lastFetched))}`
+                  : 'Ainda não sincronizado'}
             </span>
             <span className="cal-sub-actions">
               <select
                 className="form-select"
-                aria-label={`How often ${calendar.name} refreshes`}
+                aria-label={`Intervalo de atualização de ${calendar.name}`}
                 value={Number(sub.refreshMinutes)}
                 onChange={(e) => onInterval(Number(e.target.value))}
               >
@@ -952,18 +978,21 @@ function CalendarRow({
                 ))}
               </select>
               <button type="button" className="btn-ghost" onClick={onRefresh} disabled={refreshing}>
-                {refreshing ? 'Refreshing…' : 'Refresh now'}
+                {refreshing ? 'A atualizar…' : 'Atualizar agora'}
               </button>
             </span>
           </span>
         ) : (
-          <DefaultRemindersEditor calendar={calendar} onChange={onReminders} />
+          <>
+            <DefaultRemindersEditor calendar={calendar} onChange={onReminders} />
+            <CalendarSharing calendarId={calendar.id} />
+          </>
         )}
-      </span>
+      </div>
 
       <span className="cal-item-actions">
         {!editing && (
-          <button type="button" className="cal-item-action" onClick={() => setEditing(true)} aria-label={`Rename ${calendar.name}`} title="Rename">
+          <button type="button" className="cal-item-action" onClick={() => setEditing(true)} aria-label={`Alterar nome de ${calendar.name}`} title="Alterar nome">
             ✎
           </button>
         )}
@@ -972,8 +1001,8 @@ function CalendarRow({
           className="cal-item-action danger"
           onClick={onDelete}
           disabled={!canDelete}
-          aria-label={`Delete ${calendar.name}`}
-          title={canDelete ? (sub ? 'Unsubscribe' : 'Delete') : "You can't delete your last calendar."}
+          aria-label={`Eliminar ${calendar.name}`}
+          title={canDelete ? (sub ? 'Cancelar subscrição' : 'Eliminar') : "Não pode eliminar o último calendário."}
         >
           ✕
         </button>
@@ -992,10 +1021,10 @@ function AppearanceCard() {
 
   return (
     <div className="settings-card">
-      <h2>Appearance</h2>
-      <p className="settings-sub">Pick a theme, then make it yours with your own main colors. Changes apply right away and follow you to your other devices.</p>
+      <h2>Aspeto</h2>
+      <p className="settings-sub">Escolha um tema e personalize as cores. As alterações são aplicadas de imediato e sincronizadas com os restantes dispositivos.</p>
 
-      <div className="theme-grid" role="radiogroup" aria-label="Theme">
+      <div className="theme-grid" role="radiogroup" aria-label="Tema">
         {THEMES.map((t) => {
           const accent = appearance.theme === t.id ? (appearance.accent ?? t.accent) : t.accent
           const highlight = appearance.theme === t.id ? (appearance.highlight ?? t.highlight) : t.highlight
@@ -1028,15 +1057,15 @@ function AppearanceCard() {
       </div>
 
       <ColorChoice
-        label="Accent"
+        label="Cor principal"
         hint="Buttons, links, focus and today."
         value={appearance.accent}
         themeColor={theme.accent}
         onChange={(accent) => setAppearance({ ...appearance, accent })}
       />
       <ColorChoice
-        label="Highlight"
-        hint="The current-time line, selections and the far end of the gradient."
+        label="Cor de destaque"
+        hint="Linha da hora atual, seleções e cor final do gradiente."
         value={appearance.highlight}
         themeColor={theme.highlight}
         onChange={(highlight) => setAppearance({ ...appearance, highlight })}
@@ -1081,10 +1110,10 @@ function ColorChoice({
           aria-checked={value === null}
           className={'swatch swatch-theme' + (value === null ? ' active' : '')}
           style={{ ['--sw']: themeColor } as React.CSSProperties}
-          title="The theme's own"
+          title="Cor original do tema"
           onClick={() => onChange(null)}
         >
-          <span className="sr-only">The theme&rsquo;s own</span>
+          <span className="sr-only">Cor original do tema</span>
         </button>
         <span className="swatch-sep" aria-hidden="true" />
         {COLOR_PRESETS.map((c) => (
@@ -1101,8 +1130,8 @@ function ColorChoice({
             <span className="sr-only">{c}</span>
           </button>
         ))}
-        <label className={'swatch swatch-custom' + (custom ? ' active' : '')} style={{ ['--sw']: current } as React.CSSProperties} title="Any color">
-          <span className="sr-only">Any {label.toLowerCase()} color</span>
+        <label className={'swatch swatch-custom' + (custom ? ' active' : '')} style={{ ['--sw']: current } as React.CSSProperties} title="Qualquer cor">
+          <span className="sr-only">Qualquer cor de {label.toLowerCase()}</span>
           <input type="color" value={current} onChange={(e) => onChange(e.target.value.toLowerCase())} />
         </label>
       </div>
@@ -1119,10 +1148,10 @@ function DefaultRemindersEditor({ calendar, onChange }: { calendar: CalendarDto;
   const update = (i: number, patch: Partial<ReminderDefault>) =>
     onChange(reminders.map((r, idx) => (idx === i ? { ...r, ...patch } : r)))
   return (
-    <span className="form-chips cal-reminders" role="group" aria-label={`Default reminders for ${calendar.name}`}>
+    <span className="form-chips cal-reminders" role="group" aria-label={`Lembretes predefinidos de ${calendar.name}`}>
       {reminders.map((r, i) => (
         <span className="reminder-chip" key={`${r.minutesBefore}:${r.channel}`}>
-          <select value={r.minutesBefore} aria-label="When" onChange={(e) => update(i, { minutesBefore: Number(e.target.value) })}>
+          <select value={r.minutesBefore} aria-label="Quando" onChange={(e) => update(i, { minutesBefore: Number(e.target.value) })}>
             {!REMINDER_OFFSETS.some((p) => p.value === r.minutesBefore) && (
               <option value={r.minutesBefore}>{r.minutesBefore} min before</option>
             )}
@@ -1131,11 +1160,11 @@ function DefaultRemindersEditor({ calendar, onChange }: { calendar: CalendarDto;
             ))}
           </select>
           <span aria-hidden="true">·</span>
-          <select value={r.channel} aria-label="Delivery" title="Notification: rings in this browser and in the 24seven app on your phone. Email: sent by the server." onChange={(e) => update(i, { channel: e.target.value })}>
+          <select value={r.channel} aria-label="Envio" title="Notificação: neste navegador e na aplicação móvel. Email: enviado pelo servidor." onChange={(e) => update(i, { channel: e.target.value })}>
             <option value="Email">Email</option>
-            <option value="WebPush">Notification</option>
+            <option value="WebPush">Notificação</option>
           </select>
-          <button type="button" className="reminder-chip-remove" aria-label="Remove default reminder" onClick={() => onChange(reminders.filter((_, idx) => idx !== i))}>
+          <button type="button" className="reminder-chip-remove" aria-label="Remover lembrete predefinido" onClick={() => onChange(reminders.filter((_, idx) => idx !== i))}>
             ✕
           </button>
         </span>
@@ -1149,7 +1178,7 @@ function DefaultRemindersEditor({ calendar, onChange }: { calendar: CalendarDto;
             onChange([...reminders, { minutesBefore: unused?.value ?? 15, channel: 'Email' }])
           }}
         >
-          {reminders.length ? '+ Add' : '+ Default reminder'}
+          {reminders.length ? '+ Adicionar' : '+ Lembrete predefinido'}
         </button>
       )}
     </span>
@@ -1164,6 +1193,21 @@ function CategoriesSection() {
   const [newName, setNewName] = useState('')
   const [newColor, setNewColor] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+
+  const [confirmTranslate, setConfirmTranslate] = useState(false)
+  const defaultNames: Record<string, string> = { Personal: 'Pessoal', Family: 'Família', Important: 'Importante', Work: 'Trabalho' }
+  const translations = categories.flatMap(c => {
+    const name = defaultNames[c.name]
+    return name && !categories.some(other => other.name.toLowerCase() === name.toLowerCase()) ? [{ id: c.id, name, color: c.color, old: c.name }] : []
+  })
+  const translateMut = useMutation({
+    mutationFn: async () => {
+      for (const { id, name, color } of translations) await updateCategory(id, name, color)
+    },
+    onSettled: () => { void queryClient.invalidateQueries({ queryKey: ['categories'] }); void queryClient.invalidateQueries({ queryKey: ['events'] }) },
+    onSuccess: () => setNotice('Nomes das categorias traduzidos.'),
+    onError: (e) => setNotice((e as Error).message),
+  })
 
   const nextColor = () => nextCategoryColor(categories.length)
 
@@ -1190,18 +1234,27 @@ function CategoriesSection() {
   const [confirmDelete, setConfirmDelete] = useState<CategoryDto | null>(null)
   const confirmMessage = (c: CategoryDto) => {
     const count = Number(c.eventCount)
-    if (count === 0) return `Delete the category "${c.name}"?`
-    const events = count === 1 ? 'Its 1 appointment' : `Its ${count} appointments`
-    return `Delete the category "${c.name}"? ${events} will be kept — they just lose the category and show the default color.`
+    if (count === 0) return `Eliminar a categoria «${c.name}»?`
+    const events = count === 1 ? 'O seu evento' : `Os seus ${count} eventos`
+    return `Eliminar a categoria «${c.name}»? ${events} serão mantidos, sem categoria e com a cor predefinida.`
   }
 
   return (
     <div className="settings-card">
-      <h2>Categories</h2>
+      <h2>Categorias</h2>
       <p className="settings-sub">
-        Categories are named colors for your appointments — Work, Family, Sports… Recolor one here and
-        every appointment in it follows. They sync to your phone via the iCalendar CATEGORIES property.
+        As categorias identificam os eventos por cor, por exemplo, Trabalho, Família ou Desporto. Alterar a cor afeta todos os eventos da categoria. As categorias são sincronizadas através da propriedade CATEGORIES do iCalendar.
       </p>
+
+      {translations.length > 0 && (
+        <div className="modal-actions">
+          <button type="button" className="btn-ghost" disabled={translateMut.isPending} onClick={() => setConfirmTranslate(true)}>Traduzir categorias predefinidas</button>
+        </div>
+      )}
+      {confirmTranslate && (
+        <ConfirmDialog title="Traduzir nomes das categorias" message={translations.map(t => t.old + ' → ' + t.name).join('; ') + '. Os eventos e as cores mantêm-se.'} confirmLabel="Traduzir"
+          onClose={() => setConfirmTranslate(false)} onConfirm={() => { setConfirmTranslate(false); translateMut.mutate() }} />
+      )}
 
       <ul className="cal-list">
         {categories.map((c) => (
@@ -1216,9 +1269,9 @@ function CategoriesSection() {
 
       {confirmDelete && (
         <ConfirmDialog
-          title="Delete category"
+          title="Eliminar categoria"
           message={confirmMessage(confirmDelete)}
-          confirmLabel="Delete category"
+          confirmLabel="Eliminar categoria"
           onConfirm={() => {
             deleteMut.mutate(confirmDelete.id)
             setConfirmDelete(null)
@@ -1235,14 +1288,14 @@ function CategoriesSection() {
             if (newName.trim()) createMut.mutate({ name: newName.trim(), color: newColor ?? nextColor() })
           }}
         >
-          <label className="category-dot-pick" style={{ ['--sw']: newColor ?? nextColor() } as React.CSSProperties} title="Pick color">
+          <label className="category-dot-pick" style={{ ['--sw']: newColor ?? nextColor() } as React.CSSProperties} title="Escolher cor">
             <input type="color" value={newColor ?? nextColor()} onChange={(e) => setNewColor(e.target.value)} />
           </label>
           {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
           <input
             value={newName}
             autoFocus
-            placeholder="Category name"
+            placeholder="Nome da categoria"
             maxLength={100}
             onChange={(e) => setNewName(e.target.value)}
             onKeyDown={(e) => {
@@ -1254,10 +1307,10 @@ function CategoriesSection() {
             }}
           />
           <button type="submit" className="btn-primary" disabled={!newName.trim() || createMut.isPending}>
-            Add
+            Adicionar
           </button>
           <button type="button" className="btn-ghost" onClick={() => { setAdding(false); setNewName(''); setNewColor(null) }}>
-            Cancel
+            Cancelar
           </button>
         </form>
       ) : (
@@ -1294,14 +1347,14 @@ function CategoryRow({
     }
   }
 
-  const count = category.eventCount === 1 ? '1 appointment' : `${category.eventCount} appointments`
+  const count = category.eventCount === 1 ? '1 evento' : `${category.eventCount} eventos`
 
   return (
     <li className="cal-item">
       <label
         className="category-dot-pick"
         style={{ ['--sw']: category.color } as React.CSSProperties}
-        title={`Recolor ${category.name}`}
+        title={`Alterar cor de ${category.name}`}
       >
         <input
           type="color"
@@ -1318,7 +1371,7 @@ function CategoryRow({
             value={name}
             autoFocus
             maxLength={100}
-            aria-label={`Rename ${category.name}`}
+            aria-label={`Alterar nome de ${category.name}`}
             onChange={(e) => setName(e.target.value)}
             onBlur={commit}
             onKeyDown={(e) => {
@@ -1337,7 +1390,7 @@ function CategoryRow({
 
       <span className="cal-item-actions">
         {!editing && (
-          <button type="button" className="cal-item-action" onClick={() => setEditing(true)} aria-label={`Rename ${category.name}`} title="Rename">
+          <button type="button" className="cal-item-action" onClick={() => setEditing(true)} aria-label={`Alterar nome de ${category.name}`} title="Alterar nome">
             ✎
           </button>
         )}
@@ -1345,8 +1398,8 @@ function CategoryRow({
           type="button"
           className="cal-item-action danger"
           onClick={onDelete}
-          aria-label={`Delete ${category.name}`}
-          title="Delete"
+          aria-label={`Eliminar ${category.name}`}
+          title="Eliminar"
         >
           ✕
         </button>
@@ -1402,7 +1455,7 @@ function EmailSection() {
   })
   const testMut = useMutation({
     mutationFn: testMailAccount,
-    onSuccess: (r) => setNotice(r.ok ? { ok: true, text: 'Connection works.' } : { ok: false, text: r.error ?? 'Connection failed.' }),
+    onSuccess: (r) => setNotice(r.ok ? { ok: true, text: 'Ligação estabelecida.' } : { ok: false, text: r.error ?? 'Falha na ligação.' }),
     onError: (e) => setNotice({ ok: false, text: (e as Error).message }),
   })
   const deleteMut = useMutation({
@@ -1434,40 +1487,39 @@ function EmailSection() {
   return (
     <>
     <form className="settings-card" onSubmit={submit}>
-      <h2>Email account</h2>
+      <h2>Conta de email</h2>
       <p className="settings-sub">
-        Connect your own email address to send appointment invitations to guests — replies go straight to
-        your inbox. Your password is stored encrypted on your server and never shown again.
+        Ligue a sua conta de email para enviar convites. As respostas chegam à sua caixa de entrada. A palavra-passe é guardada de forma cifrada no servidor e não volta a ser apresentada.
       </p>
 
       <div className="mail-group">
-        <span className="eyebrow">Account</span>
+        <span className="eyebrow">Conta</span>
         <div className="field">
-          <label htmlFor="ma-address">Email address</label>
+          <label htmlFor="ma-address">Endereço de email</label>
           <input id="ma-address" type="email" value={address} placeholder="you@example.com" onChange={(e) => setAddress(e.target.value)} />
         </div>
         <div className="field-row">
           <div className="field">
-            <label htmlFor="ma-username">Username</label>
-            <input id="ma-username" value={username} placeholder="usually the address itself" onChange={(e) => setUsername(e.target.value)} />
+            <label htmlFor="ma-username">Nome de utilizador</label>
+            <input id="ma-username" value={username} placeholder="normalmente o próprio endereço" onChange={(e) => setUsername(e.target.value)} />
           </div>
           <div className="field">
-            <label htmlFor="ma-password">Password</label>
+            <label htmlFor="ma-password">Palavra-passe</label>
             <input
               id="ma-password"
               type="password"
               value={password}
-              placeholder={account?.hasPassword ? '•••••••• (unchanged)' : 'Mailbox or app password'}
+              placeholder={account?.hasPassword ? '•••••••• (inalterada)' : 'Palavra-passe da conta ou da aplicação'}
               autoComplete="new-password"
               onChange={(e) => setPassword(e.target.value)}
             />
           </div>
         </div>
         <p className="field-hint">
-          For Gmail and most big providers you'll need an app password (requires two-factor auth).
+          No Gmail e em muitos fornecedores é necessária uma palavra-passe de aplicação (requer autenticação de dois fatores).
         </p>
         <div className="field">
-          <label htmlFor="ma-from">Reminder “From” address <span className="field-optional">optional</span></label>
+          <label htmlFor="ma-from">Endereço de envio dos lembretes <span className="field-optional">opcional</span></label>
           <input
             id="ma-from"
             type="text"
@@ -1476,49 +1528,47 @@ function EmailSection() {
             onChange={(e) => setFromAddress(e.target.value)}
           />
           <p className="field-hint">
-            Shown as the sender on reminder (and, later, password-reset) emails — handy for a
-            no-reply address. Leave blank to use your email address. Invitations always send from
-            your real address. Note: some providers reject a “From” that isn’t your account.
+            Remetente dos lembretes por email e, futuramente, da recuperação de palavra-passe. Deixe vazio para usar o seu endereço. Os convites usam sempre o seu endereço real. Alguns fornecedores não aceitam remetentes diferentes da conta.
           </p>
         </div>
       </div>
 
       <div className="mail-group">
-        <span className="eyebrow">Outgoing · SMTP</span>
+        <span className="eyebrow">Envio · SMTP</span>
         <div className="mail-server-row">
           <div className="field">
-            <label htmlFor="ma-smtp-host">Server</label>
+            <label htmlFor="ma-smtp-host">Servidor</label>
             <input id="ma-smtp-host" value={smtpHost} placeholder="smtp.example.com" onChange={(e) => setSmtpHost(e.target.value)} />
           </div>
           <div className="field">
-            <label htmlFor="ma-smtp-port">Port</label>
+            <label htmlFor="ma-smtp-port">Porta</label>
             <input id="ma-smtp-port" type="number" min={1} max={65535} value={smtpPort} onChange={(e) => setSmtpPort(Number(e.target.value))} />
           </div>
         </div>
         <label className="toggle">
           <input type="checkbox" checked={smtpUseSsl} onChange={(e) => setSmtpUseSsl(e.target.checked)} />
-          <span>Implicit TLS (port 465) — off means STARTTLS (port 587)</span>
+          <span>TLS implícito (porta 465) — desativado utiliza STARTTLS (porta 587)</span>
         </label>
       </div>
 
       <div className="mail-group">
-        <span className="eyebrow">Incoming · IMAP</span>
+        <span className="eyebrow">Receção · IMAP</span>
         <div className="mail-server-row">
           <div className="field">
-            <label htmlFor="ma-imap-host">Server</label>
-            <input id="ma-imap-host" value={imapHost} placeholder="imap.example.com — optional" onChange={(e) => setImapHost(e.target.value)} />
+            <label htmlFor="ma-imap-host">Servidor</label>
+            <input id="ma-imap-host" value={imapHost} placeholder="imap.example.com — opcional" onChange={(e) => setImapHost(e.target.value)} />
           </div>
           <div className="field">
-            <label htmlFor="ma-imap-port">Port</label>
+            <label htmlFor="ma-imap-port">Porta</label>
             <input id="ma-imap-port" type="number" min={1} max={65535} value={imapPort} onChange={(e) => setImapPort(Number(e.target.value))} />
           </div>
         </div>
         <label className="toggle">
           <input type="checkbox" checked={imapUseSsl} onChange={(e) => setImapUseSsl(e.target.checked)} />
-          <span>IMAP over TLS (port 993)</span>
+          <span>IMAP sobre TLS (porta 993)</span>
         </label>
         <div className="field mail-scan-field">
-          <label htmlFor="ma-scan">Check for replies every</label>
+          <label htmlFor="ma-scan">Verificar respostas a cada</label>
           <div className="mail-scan-input">
             <input
               id="ma-scan"
@@ -1528,27 +1578,26 @@ function EmailSection() {
               value={scanIntervalMinutes}
               onChange={(e) => setScanIntervalMinutes(Math.min(1440, Math.max(1, Number(e.target.value) || 1)))}
             />
-            <span>minutes</span>
+            <span>minutos</span>
           </div>
         </div>
         <p className="field-hint">
-          When IMAP is set, your inbox is scanned on this interval for guests' Accept/Decline replies, and
-          their status updates on the event automatically. Messages are only read, never changed or deleted.
+          Quando o IMAP está configurado, a caixa de entrada é consultada neste intervalo para detetar respostas dos convidados e atualizar o evento. As mensagens são apenas lidas, nunca alteradas ou eliminadas.
         </p>
       </div>
 
       <div className="mail-actions">
         {account && (
           <button type="button" className="btn-danger" onClick={() => deleteMut.mutate()} disabled={deleteMut.isPending}>
-            Disconnect
+            Desligar
           </button>
         )}
         <span className="spacer" />
         <button type="button" className="btn-ghost" onClick={() => testMut.mutate()} disabled={!account || testMut.isPending}>
-          {testMut.isPending ? 'Testing…' : 'Test connection'}
+          {testMut.isPending ? 'A testar…' : 'Testar ligação'}
         </button>
         <button type="submit" className="btn-primary" disabled={!canSave || saveMut.isPending}>
-          {saveMut.isPending ? 'Saving…' : 'Save'}
+          {saveMut.isPending ? 'A guardar…' : 'Guardar'}
         </button>
       </div>
 
@@ -1580,7 +1629,7 @@ function SyncSection() {
       <span className="settings-row-label">{label}</span>
       <span className="settings-row-value sync-value">{value}</span>
       <button type="button" className="link-btn" onClick={() => copy(label, value)}>
-        {copied === label ? 'Copied ✓' : 'Copy'}
+        {copied === label ? 'Copiado ✓' : 'Copiar'}
       </button>
     </div>
   )
@@ -1588,37 +1637,34 @@ function SyncSection() {
   return (
     <>
       <div className="settings-card">
-        <h2>Sync your calendar</h2>
+        <h2>Sincronizar o calendário</h2>
         <p className="settings-sub">
-          24seven speaks <strong>CalDAV</strong>, an open standard — any app or device that supports CalDAV
-          can sync your calendar two-way. Events created or edited on either side show up on the other.
+          O 24seven utiliza <strong>CalDAV</strong>, um protocolo aberto para sincronizar calendários. As alterações em calendários próprios são sincronizadas nos dois sentidos; os calendários partilhados podem ter acesso limitado.
         </p>
 
         <div className="settings-rows">
-          {row('Server URL', davUrl)}
-          {profile?.email && row('Username', profile.email)}
+          {row('Endereço do servidor', davUrl)}
+          {profile?.email && row('Nome de utilizador', profile.email)}
           <div className="settings-row">
-            <span className="settings-row-label">Password</span>
-            <span className="settings-row-value">your 24seven account password</span>
+            <span className="settings-row-label">Palavra-passe</span>
+            <span className="settings-row-value">a palavra-passe da sua conta 24seven</span>
           </div>
         </div>
       </div>
 
       <div className="settings-card">
-        <h2>Connect a CalDAV client</h2>
+        <h2>Ligar um cliente CalDAV</h2>
         <ol className="sync-steps">
-          <li>In your calendar app (or a dedicated sync app), add a new <strong>CalDAV account</strong>.</li>
+          <li>Na sua aplicação de calendário (ou de sincronização), adicione uma <strong>conta CalDAV</strong>.</li>
           <li>
-            Enter the server URL and username from above — many clients can also auto-discover the server
-            from just the hostname.
+            Introduza o endereço do servidor e o nome de utilizador acima. Alguns clientes detetam o servidor automaticamente pelo nome do domínio.
           </li>
-          <li>Enter your 24seven password.</li>
-          <li>Enable the <strong>Personal</strong> calendar and grant calendar permissions if asked.</li>
-          <li>Done — your events appear in the client, and edits sync back here.</li>
+          <li>Introduza a palavra-passe do 24seven.</li>
+          <li>Ative o calendário pretendido e conceda as permissões solicitadas.</li>
+          <li>Os eventos aparecem no cliente. As alterações autorizadas são sincronizadas com o servidor.</li>
         </ol>
         <p className="field-hint">
-          Note: if this page is served over plain HTTP, clients will warn that the password travels
-          unencrypted — put the server behind HTTPS for anything beyond your own LAN.
+          Nota: em HTTP, a palavra-passe pode circular sem cifragem. Configure HTTPS para o acesso fora da rede local.
         </p>
       </div>
     </>
@@ -1677,16 +1723,16 @@ function AboutSection() {
   return (
     <>
       <div className="settings-card">
-        <h2>About 24seven</h2>
-        <p className="settings-sub">A self-hosted calendar.</p>
+        <h2>Sobre o 24seven</h2>
+        <p className="settings-sub">Um calendário alojado no seu próprio servidor.</p>
 
         <div className="settings-rows">
           <div className="settings-row">
-            <span className="settings-row-label">License</span>
-            <span className="settings-row-value">MIT License · © 2026 Richy Leopold</span>
+            <span className="settings-row-label">Licença</span>
+            <span className="settings-row-value">Licença MIT · © 2026 Richy Leopold</span>
           </div>
           <div className="settings-row">
-            <span className="settings-row-label">Source</span>
+            <span className="settings-row-label">Código-fonte</span>
             <a className="settings-row-value lib-name" href={REPO_URL} target="_blank" rel="noreferrer">
               {REPO_URL.replace('https://', '')}
               <ExternalIcon />
@@ -1696,14 +1742,13 @@ function AboutSection() {
       </div>
 
       <div className="settings-card">
-        <h2>Open-source libraries</h2>
+        <h2>Bibliotecas de código aberto</h2>
         <p className="settings-sub">
-          24seven stands on excellent open-source work. These are the major libraries it's built on and
-          the licenses they're offered under.
+          O 24seven utiliza bibliotecas de código aberto. Aqui estão as principais bibliotecas e as respetivas licenças.
         </p>
 
         <div className="lib-group">
-          <span className="eyebrow">Frontend</span>
+          <span className="eyebrow">Interface Web</span>
           <ul className="lib-list">
             {FRONTEND_LIBRARIES.map((lib) => (
               <LibraryRow key={lib.name} lib={lib} />
@@ -1712,7 +1757,7 @@ function AboutSection() {
         </div>
 
         <div className="lib-group">
-          <span className="eyebrow">Backend</span>
+          <span className="eyebrow">Servidor</span>
           <ul className="lib-list">
             {BACKEND_LIBRARIES.map((lib) => (
               <LibraryRow key={lib.name} lib={lib} />

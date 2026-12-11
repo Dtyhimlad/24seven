@@ -186,10 +186,10 @@ fun EventEditor(target: EditTarget, formats: Formats, onClose: () -> Unit, viewM
     val c = Brand.colors
     var picking by remember { mutableStateOf<String?>(null) } // "startDate", "startTime", "endDate", "endTime", "until"
     val kind = when {
-        target is EditTarget.New -> "New appointment"
-        (target as EditTarget.Existing).scope == Scope.ONE -> "Edit this occurrence"
-        target.scope == Scope.FOLLOWING -> "Edit this and following"
-        else -> "Edit appointment"
+        target is EditTarget.New -> "Novo evento"
+        (target as EditTarget.Existing).scope == Scope.ONE -> "Editar esta ocorrência"
+        target.scope == Scope.FOLLOWING -> "Editar esta e as seguintes"
+        else -> "Editar evento"
     }
     ModalBottomSheet(
         onDismissRequest = onClose,
@@ -199,7 +199,7 @@ fun EventEditor(target: EditTarget, formats: Formats, onClose: () -> Unit, viewM
     ) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(kind, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = c.text)
-            RoundIconButton(Glyphs.close, "Cancel", onClose)
+            RoundIconButton(Glyphs.close, "Cancelar", onClose)
         }
         var optionsOverride by rememberSaveable { mutableStateOf<Boolean?>(null) }
         val showOptions = optionsOverride ?: (target is EditTarget.Existing && (f.notes.isNotBlank() || f.reminders.isNotEmpty()))
@@ -208,38 +208,38 @@ fun EventEditor(target: EditTarget, formats: Formats, onClose: () -> Unit, viewM
             val categories = viewModel.categories.filter { it.accountId == calendar?.accountId }
             val category = categories.firstOrNull { it.id == f.categoryId }
             FormRow(Glyphs.text) {
-                InlineField(f.title, { f.title = it }, "Add title", style = MaterialTheme.typography.titleLarge)
+                InlineField(f.title, { f.title = it }, "Adicionar título", style = MaterialTheme.typography.titleLarge)
             }
             Hairline()
             FormRow(Glyphs.clock) {
-                ValueChip(formats.shortDay(f.startDate), { picking = "startDate" }, Modifier.weight(1.3f).semantics { contentDescription = "Start date" })
+                ValueChip(formats.shortDay(f.startDate), { picking = "startDate" }, Modifier.weight(1.3f).semantics { contentDescription = "Data de início" })
                 if (!f.allDay) {
                     Gap()
-                    ValueChip(formats.timeOf(f.startTime), { picking = "startTime" }, Modifier.weight(1f).semantics { contentDescription = "Start time" }, mono = true)
+                    ValueChip(formats.timeOf(f.startTime), { picking = "startTime" }, Modifier.weight(1f).semantics { contentDescription = "Hora de início" }, mono = true)
                 }
             }
             FormRow(null) {
-                ValueChip(formats.shortDay(f.endDate), { picking = "endDate" }, Modifier.weight(1.3f).semantics { contentDescription = "End date" })
+                ValueChip(formats.shortDay(f.endDate), { picking = "endDate" }, Modifier.weight(1.3f).semantics { contentDescription = "Data de fim" })
                 if (!f.allDay) {
                     Gap()
-                    ValueChip(formats.timeOf(f.endTime), { picking = "endTime" }, Modifier.weight(1f).semantics { contentDescription = "End time" }, mono = true)
+                    ValueChip(formats.timeOf(f.endTime), { picking = "endTime" }, Modifier.weight(1f).semantics { contentDescription = "Hora de fim" }, mono = true)
                 }
             }
             FormRow(null) {
-                LabeledLine("All day") { BrandSwitch(f.allDay, { f.allDay = it }) }
+                LabeledLine("Dia inteiro") { BrandSwitch(f.allDay, { f.allDay = it }) }
             }
             if (!viewModel.isSeriesPart) RepeatField(f, formats, onPickUntil = { picking = "until" })
             Hairline()
             if (target !is EditTarget.Existing || target.scope != Scope.ONE) {
                 FormRow(Glyphs.calendar) {
                     ChoiceChip(
-                        calendar?.name ?: "Calendar", viewModel.calendars.map { scopedKey(it.accountId, it.id) to it.name },
+                        calendar?.name ?: "Calendário", viewModel.calendars.map { scopedKey(it.accountId, it.id) to it.name },
                         { key -> viewModel.calendars.firstOrNull { scopedKey(it.accountId, it.id) == key }?.let {
                             if (f.accountId != it.accountId) f.categoryId = null
                             f.accountId = it.accountId
                             f.calendarId = it.id
                         } },
-                        modifier = Modifier.semantics { contentDescription = "Calendar" },
+                        modifier = Modifier.semantics { contentDescription = "Calendário" },
                         dots = viewModel.calendars.associate { scopedKey(it.accountId, it.id) to (parseColor(it.color) ?: c.accent) },
                         selected = calendar?.let { scopedKey(it.accountId, it.id) },
                     )
@@ -254,9 +254,9 @@ fun EventEditor(target: EditTarget, formats: Formats, onClose: () -> Unit, viewM
                     )
                 }
             }
-            FormRow(Glyphs.pin) { InlineField(f.location, { f.location = it }, "Add location") }
+            FormRow(Glyphs.pin) { InlineField(f.location, { f.location = it }, "Adicionar localização") }
             if (showOptions) {
-                FormRow(Glyphs.text) { InlineField(f.notes, { f.notes = it }, "Add notes", singleLine = false) }
+                FormRow(Glyphs.text) { InlineField(f.notes, { f.notes = it }, "Adicionar notas", singleLine = false) }
                 RemindersField(f)
             }
             viewModel.error?.let { Banner(it) }
@@ -265,7 +265,7 @@ fun EventEditor(target: EditTarget, formats: Formats, onClose: () -> Unit, viewM
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             TextAction(if (showOptions) "Fewer options" else "More options", { optionsOverride = !showOptions })
             Spacer(Modifier.weight(1f))
-            PrimaryButton("Save", { viewModel.save(onClose) }, enabled = viewModel.ready)
+            PrimaryButton("Guardar", { viewModel.save(onClose) }, enabled = viewModel.ready)
         }
     }
     when (picking) {
@@ -282,7 +282,7 @@ private fun RepeatField(f: EventForm, formats: Formats, onPickUntil: () -> Unit)
     val c = Brand.colors
     val weekday = f.startDate.dayOfWeek
     val presets: List<Pair<RepeatRule?, String>> = listOf(
-        null to "Doesn't repeat",
+        null to "Não se repete",
         RepeatRule(RepeatRule.Freq.DAILY) to "Every day",
         RepeatRule(RepeatRule.Freq.WEEKLY, days = setOf(weekday)) to "Every week on ${formats.dayName(weekday)}",
         RepeatRule(RepeatRule.Freq.WEEKLY, days = DayOfWeek.entries.take(5).toSet()) to "Every weekday (Mon–Fri)",
@@ -291,7 +291,7 @@ private fun RepeatField(f: EventForm, formats: Formats, onPickUntil: () -> Unit)
     )
     val shown = when {
         f.keptRule != null -> describeRule(f.keptRule!!)
-        f.repeat == null -> "Doesn't repeat"
+        f.repeat == null -> "Não se repete"
         else -> describeRule(f.repeat!!.format(f.allDay, ZoneOffset.UTC).substringBefore(";UNTIL"))
     }
     FormRow(Glyphs.repeat) {
@@ -299,7 +299,7 @@ private fun RepeatField(f: EventForm, formats: Formats, onPickUntil: () -> Unit)
     }
     val r = f.repeat ?: return
     FormRow(null) {
-        LabeledLine("Every") {
+        LabeledLine("A cada") {
             Stepper(r.interval, 1..99) { f.repeat = r.copy(interval = it) }
             Text(
                 when (r.freq) {
@@ -332,9 +332,9 @@ private fun RepeatField(f: EventForm, formats: Formats, onPickUntil: () -> Unit)
         }
     }
     FormRow(null) {
-        LabeledLine("Ends") {
-            val ends = when { r.count != null -> "After ${r.count} times"; r.until != null -> "On ${formats.shortDay(r.until)}"; else -> "Never" }
-            ChoiceChip(ends, listOf("never" to "Never", "count" to "After a number of times", "until" to "On a date"), {
+        LabeledLine("Termina") {
+            val ends = when { r.count != null -> "Após ${r.count} ocorrências"; r.until != null -> "Em ${formats.shortDay(r.until)}"; else -> "Nunca" }
+            ChoiceChip(ends, listOf("never" to "Nunca", "count" to "Após um número de ocorrências", "until" to "Numa data"), {
                 when (it) {
                     "never" -> f.repeat = r.copy(count = null, until = null)
                     "count" -> f.repeat = r.copy(count = r.count ?: 10, until = null)
@@ -344,7 +344,7 @@ private fun RepeatField(f: EventForm, formats: Formats, onPickUntil: () -> Unit)
         }
     }
     if (r.count != null) {
-        FormRow(null) { LabeledLine("Times") { Stepper(r.count, 1..999) { f.repeat = r.copy(count = it) } } }
+        FormRow(null) { LabeledLine("Ocorrências") { Stepper(r.count, 1..999) { f.repeat = r.copy(count = it) } } }
     }
 }
 

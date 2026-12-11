@@ -6,8 +6,8 @@ describe('repeatPresets', () => {
     const presets = repeatPresets(new Date(2026, 6, 15, 10)) // Wednesday 15 July 2026
     expect(presets.map((p) => p.rule)).toEqual(Object.values(REPEAT_RULES))
     const weekly = presets.find((p) => p.preset === 'weekly')!
-    expect(weekly.label).toContain(new Date(2026, 6, 15).toLocaleDateString(undefined, { weekday: 'long' }))
-    expect(presets.find((p) => p.preset === 'monthly')!.label).toBe('Monthly on day 15')
+    expect(weekly.label).toContain(new Date(2026, 6, 15).toLocaleDateString('pt-PT', { weekday: 'long' }))
+    expect(presets.find((p) => p.preset === 'monthly')!.label).toBe('Mensalmente no dia 15')
   })
 })
 
@@ -30,8 +30,8 @@ describe('defaultRemindersFor', () => {
 
 describe('reminder helpers', () => {
   it('describes a reminder briefly', () => {
-    expect(describeReminder({ minutesBefore: 15, channel: 'WebPush' })).toBe('15 min before · Notification')
-    expect(describeReminder({ minutesBefore: 7, channel: 'Email' })).toBe('7 min before · Email')
+    expect(describeReminder({ minutesBefore: 15, channel: 'WebPush' })).toBe('15 min antes · Notificação')
+    expect(describeReminder({ minutesBefore: 7, channel: 'Email' })).toBe('7 min antes · Email')
   })
 
   it('compares lists in order', () => {

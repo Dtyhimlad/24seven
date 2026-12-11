@@ -127,7 +127,7 @@ class HomeViewModel @Inject constructor(
                 e.errors.firstOrNull() ?: "Wrong password."
             } catch (e: UntrustedCertificateException) {
                 certificateReview = account.id to e.certificate
-                "The server's certificate has changed."
+                "O certificado do servidor foi alterado."
             } catch (e: IOException) {
                 e.message ?: "Couldn't reach the server."
             }
@@ -144,7 +144,7 @@ class HomeViewModel @Inject constructor(
                     org.hyperstarit.twentyfourseven.ui.accounts.RESET_SENT
                 } catch (e: UntrustedCertificateException) {
                     certificateReview = account.id to e.certificate
-                    "The server's certificate has changed."
+                    "O certificado do servidor foi alterado."
                 } catch (e: IOException) {
                     e.message ?: "Couldn't reach the server."
                 },
@@ -205,9 +205,9 @@ fun AccountsScreen(onBack: () -> Unit, onAddAccount: () -> Unit, onProfile: (Acc
         topBar = {
             Column {
                 TopBar(
-                    "Accounts",
-                    navigation = { RoundIconButton(Glyphs.back, "Back", onBack) },
-                    actions = { RoundIconButton(Glyphs.sync, "Sync now", viewModel::syncNow) },
+                    "Contas",
+                    navigation = { RoundIconButton(Glyphs.back, "Voltar", onBack) },
+                    actions = { RoundIconButton(Glyphs.sync, "Sincronizar agora", viewModel::syncNow) },
                 )
                 if (viewModel.syncing) LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp), color = c.highlight, trackColor = Color.Transparent)
             }
@@ -247,10 +247,10 @@ fun AccountsScreen(onBack: () -> Unit, onAddAccount: () -> Unit, onProfile: (Acc
         AlertDialog(
             onDismissRequest = { removing = null },
             icon = { Icon(Glyphs.alert, null, tint = c.dangerInk) },
-            title = { Text("Remove this account?") },
-            text = { Text("${account.username} is signed out and its calendars are removed from this phone. Nothing is deleted on the server.", color = c.textDim) },
-            confirmButton = { TextAction("Remove", { viewModel.remove(account); removing = null }, color = c.dangerInk) },
-            dismissButton = { TextAction("Cancel", { removing = null }, color = c.textDim) },
+            title = { Text("Remover esta conta?") },
+            text = { Text("A sessão de ${account.username} será terminada e os calendários removidos deste telemóvel. Nada é eliminado do servidor.", color = c.textDim) },
+            confirmButton = { TextAction("Remover", { viewModel.remove(account); removing = null }, color = c.dangerInk) },
+            dismissButton = { TextAction("Cancelar", { removing = null }, color = c.textDim) },
         )
     }
     viewModel.certificateReview?.let { (_, info) ->
@@ -264,11 +264,11 @@ private fun AccountCard(section: AccountSection, onSignIn: () -> Unit, onReviewC
     val account = section.account
     var menu by remember { mutableStateOf(false) }
     val status = when {
-        account.certificateChanged -> "The server's certificate has changed."
-        account.needsSignIn -> "Signed out by the server."
+        account.certificateChanged -> "O certificado do servidor foi alterado."
+        account.needsSignIn -> "Sessão terminada pelo servidor."
         account.lastError != null -> account.lastError
-        account.lastSyncAt != null -> "Synced " + DateUtils.getRelativeTimeSpanString(account.lastSyncAt)
-        else -> "Not synced yet"
+        account.lastSyncAt != null -> "Sincronizado " + DateUtils.getRelativeTimeSpanString(account.lastSyncAt)
+        else -> "Ainda não sincronizado"
     }
     val problem = account.certificateChanged || account.needsSignIn || account.lastError != null
     Panel(padding = 0.dp, border = if (problem) c.danger.copy(alpha = 0.4f) else c.hairline) {
@@ -282,10 +282,10 @@ private fun AccountCard(section: AccountSection, onSignIn: () -> Unit, onReviewC
                 )
             }
             Box {
-                RoundIconButton(Glyphs.more, "Account options", { menu = true }, filled = false)
+                RoundIconButton(Glyphs.more, "Opções da conta", { menu = true }, filled = false)
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = c.surface2, shape = RoundedCornerShape(14.dp)) {
                     DropdownMenuItem(
-                        text = { Text("Remove account", color = c.dangerInk) },
+                        text = { Text("Remover conta", color = c.dangerInk) },
                         leadingIcon = { Icon(Glyphs.trash, null, tint = c.dangerInk, modifier = Modifier.size(18.dp)) },
                         onClick = { menu = false; onRemove() },
                     )
@@ -296,13 +296,13 @@ private fun AccountCard(section: AccountSection, onSignIn: () -> Unit, onReviewC
             Box(Modifier.size(8.dp).clip(CircleShape).background(if (problem) c.danger else c.highlight))
             Text(status, style = MaterialTheme.typography.bodySmall, color = if (problem) c.dangerInk else c.textDim, modifier = Modifier.padding(start = 8.dp))
         }
-        if (account.needsSignIn) PrimaryButton("Sign in again", onSignIn, Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp))
+        if (account.needsSignIn) PrimaryButton("Iniciar novamente sessão", onSignIn, Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp))
         if (account.certificateChanged) GhostButton("Review certificate", onReviewCertificate, Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp), icon = Glyphs.shield)
         if (account.kind == AccountKind.CALENDARIT && !account.needsSignIn && !account.certificateChanged) {
             Hairline()
             SettingRow(
                 Glyphs.user, "Profile",
-                subtitle = "Picture, password and signed-in devices",
+                subtitle = "Fotografia, palavra-passe e dispositivos ligados",
                 onClick = onProfile,
                 trailing = { Icon(Glyphs.chevronRight, null, tint = c.textFaint, modifier = Modifier.size(20.dp)) },
             )
@@ -331,11 +331,11 @@ private fun NoticeCard(notice: NoticeEntity, onReapply: () -> Unit, onDismiss: (
     Panel(border = c.danger.copy(alpha = 0.35f)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Glyphs.alert, null, tint = c.dangerInk, modifier = Modifier.size(18.dp))
-            Text("“${notice.title}” wasn't saved", style = MaterialTheme.typography.titleSmall, color = c.text, modifier = Modifier.padding(start = 10.dp))
+            Text("«${notice.title}» não foi guardado", style = MaterialTheme.typography.titleSmall, color = c.text, modifier = Modifier.padding(start = 10.dp))
         }
         Text(notice.message, style = MaterialTheme.typography.bodySmall, color = c.textDim, modifier = Modifier.padding(top = 6.dp))
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) {
-            if (notice.op != null) TextAction("Apply mine anyway", onReapply)
+            if (notice.op != null) TextAction("Aplicar as minhas alterações", onReapply)
             TextAction("OK", onDismiss, color = c.textDim)
         }
     }
@@ -349,15 +349,15 @@ private fun SignInAgainDialog(account: AccountEntity, onDone: () -> Unit, viewMo
     var busy by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDone,
-        title = { Text("Sign in again") },
+        title = { Text("Iniciar novamente sessão") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("${account.username} on ${account.server}", color = Brand.colors.textDim)
-                OutlinedSecureTextField(state = password, label = { Text("Password") }, shape = RoundedCornerShape(12.dp), colors = fieldColors())
+                Text("${account.username} em ${account.server}", color = Brand.colors.textDim)
+                OutlinedSecureTextField(state = password, label = { Text("Palavra-passe") }, shape = RoundedCornerShape(12.dp), colors = fieldColors())
                 error?.let { Text(it, color = Brand.colors.dangerInk) }
                 info?.let { Text(it, color = Brand.colors.textDim) }
                 if (account.kind == AccountKind.CALENDARIT) {
-                    TextAction("Forgot password?", enabled = !busy, onClick = {
+                    TextAction("Esqueceu-se da palavra-passe?", enabled = !busy, onClick = {
                         busy = true
                         error = null
                         viewModel.forgotPassword(account) { busy = false; info = it }
@@ -366,7 +366,7 @@ private fun SignInAgainDialog(account: AccountEntity, onDone: () -> Unit, viewMo
             }
         },
         confirmButton = {
-            TextAction("Sign in", enabled = !busy, onClick = {
+            TextAction("Iniciar sessão", enabled = !busy, onClick = {
                 busy = true
                 viewModel.signInAgain(account, password.text.toString()) { e ->
                     busy = false
@@ -374,7 +374,7 @@ private fun SignInAgainDialog(account: AccountEntity, onDone: () -> Unit, viewMo
                 }
             })
         },
-        dismissButton = { TextAction("Cancel", onDone, color = Brand.colors.textDim) },
+        dismissButton = { TextAction("Cancelar", onDone, color = Brand.colors.textDim) },
     )
 }
 

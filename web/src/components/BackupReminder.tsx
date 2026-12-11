@@ -21,9 +21,9 @@ export default function BackupReminder({ userKey }: { userKey: string }) {
 
   return (
     <div className="backup-bar" role="status">
-      <span>{failed ? 'The export failed — try again, or from Settings → General.' : 'Time for a backup? Export all your calendars as an .ics file.'}</span>
+      <span>{failed ? 'A exportação falhou. Tente novamente ou aceda a Definições → Geral.' : 'Pretende fazer uma cópia de segurança? Exporte todos os calendários para um ficheiro .ics.'}</span>
       <button type="button" className="btn-primary" onClick={exportNow}>
-        Export now
+        Exportar agora
       </button>
       <button
         type="button"
@@ -33,7 +33,7 @@ export default function BackupReminder({ userKey }: { userKey: string }) {
           setOpen(false)
         }}
       >
-        Later
+        Mais tarde
       </button>
     </div>
   )

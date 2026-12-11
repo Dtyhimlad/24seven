@@ -111,6 +111,48 @@ public sealed class SyncServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task SharedReadScopeChanges_ResetCursorAndRefuseMobileWrites()
+    {
+        var recipient = await _db.Users.FindAsync(_otherUserId);
+        recipient!.EmailConfirmed = true;
+        await _db.SaveChangesAsync();
+
+        var shared = await _calendars.CreateAsync(_userId, new SaveCalendarRequest { Name = "Shared" });
+        var secret = await _calendars.CreateAsync(_userId, new SaveCalendarRequest { Name = "Private" });
+        var ev = await _events.CreateAsync(_userId, Event("Shared event", calendarId: shared.Id));
+        await _events.CreateAsync(_userId, Event("Private event", calendarId: secret.Id));
+        var task = await _tasks.CreateAsync(_userId, new SaveTaskRequest { CalendarId = shared.Id, Title = "Shared task" });
+
+        var before = await _sync.PullAsync(_otherUserId, null, 500);
+        Assert.Empty(before.Events);
+        _clock.Now = _clock.Now.AddHours(3); // event is older than normal delta overlap
+        var access = new CalendarAccess(_db);
+        Assert.True(await access.GrantAsync(_userId, shared.Id, _otherUserId, true));
+        var granted = await _sync.PullAsync(_otherUserId, before.Cursor, 500);
+        Assert.True(granted.Reset);
+        Assert.True(granted.Calendars.Single(c => c.Id == shared.Id).ReadOnly);
+        Assert.DoesNotContain(granted.Calendars, c => c.Id == secret.Id);
+        Assert.Equal(ev.Id, Assert.Single(granted.Events).Id);
+        Assert.Empty(Assert.Single(granted.Events).Reminders);
+        Assert.Equal(task.Id, Assert.Single(granted.Tasks).Id);
+
+        var unchanged = await _sync.PullAsync(_otherUserId, granted.Cursor, 500);
+        Assert.False(unchanged.Reset);
+        var push = await _sync.PushAsync(_otherUserId, new SyncPushRequest { Ops = [
+            Op(SyncOps.EventCreate, Guid.NewGuid(), Event("Blocked", calendarId: shared.Id)),
+            Op(SyncOps.TaskCreate, Guid.NewGuid(), new SaveTaskRequest { CalendarId = shared.Id, Title = "Blocked" }),
+        ] });
+        Assert.All(push.Results, r => Assert.Equal(SyncOpStatus.Forbidden, r.Status));
+
+        Assert.True(await access.RevokeAsync(_userId, shared.Id, _otherUserId));
+        var revoked = await _sync.PullAsync(_otherUserId, unchanged.Cursor, 500);
+        Assert.True(revoked.Reset);
+        Assert.DoesNotContain(revoked.Calendars, c => c.Id == shared.Id);
+        Assert.Empty(revoked.Events);
+        Assert.Empty(revoked.Tasks);
+    }
+
+    [Fact]
     public async Task AFirstPull_HandsOutEverything_AsStored()
     {
         var series = await _events.CreateAsync(_userId, Event("Standup", "FREQ=WEEKLY"));

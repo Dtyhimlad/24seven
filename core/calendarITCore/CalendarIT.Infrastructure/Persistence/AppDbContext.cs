@@ -18,6 +18,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<Calendar> Calendars => Set<Calendar>();
 
+    public DbSet<CalendarShare> CalendarShares => Set<CalendarShare>();
+
     public DbSet<CalendarEvent> Events => Set<CalendarEvent>();
 
     public DbSet<Category> Categories => Set<Category>();
@@ -104,10 +106,22 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
+        builder.Entity<CalendarShare>(entity =>
+        {
+            entity.HasKey(s => new { s.CalendarId, s.UserId });
+            entity.HasIndex(s => s.UserId);
+            entity.HasOne<Calendar>().WithMany().HasForeignKey(s => s.CalendarId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(s => s.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
         builder.Entity<CalendarEvent>(entity =>
         {
             entity.HasKey(e => e.Id);
             entity.Property(e => e.Uid).HasMaxLength(255).IsRequired();
+            entity.Property(e => e.OutlookSourceKey).HasMaxLength(64);
+            entity.HasIndex(e => e.OutlookSourceKey).IsUnique();
             entity.Property(e => e.Title).HasMaxLength(500).IsRequired();
             entity.Property(e => e.Description).HasMaxLength(8000);
             entity.Property(e => e.Location).HasMaxLength(500);

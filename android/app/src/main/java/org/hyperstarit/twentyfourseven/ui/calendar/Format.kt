@@ -20,7 +20,7 @@ import org.hyperstarit.twentyfourseven.calendar.Occurrence
 import org.hyperstarit.twentyfourseven.calendar.Recurrence
 
 /** Times, dates and week starts as this device's settings want them. */
-class Formats(context: Context, val zone: ZoneId = ZoneId.systemDefault(), val locale: Locale = Locale.getDefault()) {
+class Formats(context: Context, val zone: ZoneId = ZoneId.systemDefault(), val locale: Locale = Locale.forLanguageTag("pt-PT")) {
     val is24h: Boolean = DateFormat.is24HourFormat(context)
     val firstDayOfWeek: DayOfWeek = WeekFields.of(locale).firstDayOfWeek
     private val time = DateTimeFormatter.ofPattern(if (is24h) "HH:mm" else "h:mm a", locale)
@@ -37,10 +37,10 @@ class Formats(context: Context, val zone: ZoneId = ZoneId.systemDefault(), val l
     fun dayName(day: DayOfWeek): String = day.getDisplayName(TextStyle.SHORT, locale)
     fun fullDayName(day: DayOfWeek): String = day.getDisplayName(TextStyle.FULL, locale).replaceFirstChar { it.titlecase(locale) }
 
-    /** "09:00 – 10:30", "All day", or for an all-day span "Mon 1 Dec – Wed 3 Dec". */
+    /** "09:00 – 10:30", "Dia inteiro", or for an all-day span "Mon 1 Dec – Wed 3 Dec". */
     fun span(o: Occurrence): String = when {
         o.allDay && o.end > o.start -> "${shortDay(Recurrence.dateOf(o.start))} – ${shortDay(Recurrence.dateOf(o.end))}"
-        o.allDay -> "All day"
+        o.allDay -> "Dia inteiro"
         else -> {
             val startDate = Instant.ofEpochMilli(o.start).atZone(zone).toLocalDate()
             val endDate = Instant.ofEpochMilli(maxOf(o.start, o.end - 1)).atZone(zone).toLocalDate()

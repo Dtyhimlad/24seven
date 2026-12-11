@@ -1,0 +1,279 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="CanvasBrush" Color="#141110"/>
+    <SolidColorBrush x:Key="CanvasAltBrush" Color="#181412"/>
+    <SolidColorBrush x:Key="SurfaceBrush" Color="#1f1a17"/>
+    <SolidColorBrush x:Key="Surface2Brush" Color="#26201c"/>
+    <SolidColorBrush x:Key="Surface3Brush" Color="#2f2823"/>
+    <SolidColorBrush x:Key="HairlineBrush" Color="#372f29"/>
+    <SolidColorBrush x:Key="HairlineStrongBrush" Color="#4a3f37"/>
+    <SolidColorBrush x:Key="InkBrush" Color="#fff0d7"/>
+    <SolidColorBrush x:Key="MutedBrush" Color="#c9b9a0"/>
+    <SolidColorBrush x:Key="FaintBrush" Color="#8f8070"/>
+    <SolidColorBrush x:Key="OnAccentBrush" Color="#28221f"/>
+    <SolidColorBrush x:Key="AccentBrush" Color="#ff694e"/>
+    <SolidColorBrush x:Key="HighlightBrush" Color="#ffb547"/>
+    <SolidColorBrush x:Key="DangerBrush" Color="#ff4d6d"/>
+    <SolidColorBrush x:Key="DangerInkBrush" Color="#ffb3bf"/>
+    <SolidColorBrush x:Key="AccentSoftBrush" Color="#432720"/>
+    <SolidColorBrush x:Key="HighlightSoftBrush" Color="#3e3022"/>
+    <LinearGradientBrush x:Key="BrandGradientBrush" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#ff694e" Offset="0"/><GradientStop Color="#ffb547" Offset="1"/></LinearGradientBrush>
+    <DrawingImage x:Key="BrandLogo">
+        <DrawingImage.Drawing><DrawingGroup>
+            <GeometryDrawing Brush="#ff694e"><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,96,96" RadiusX="21" RadiusY="21"/></GeometryDrawing.Geometry></GeometryDrawing>
+            <DrawingGroup Transform="1,-0.194380309,0,1,17,27">
+<GeometryDrawing Brush="#28221f" Geometry="M2,31 59,31 65,37 65,55 3,55 -2,50 -2,38Z"/>
+<GeometryDrawing Brush="#28221f" Geometry="M5.5,12.5 12.5,5.5 26.5,5.5 31.5,10.5 31.5,21.5 16.5,31.5 31.5,31.5 31.5,40.5 5.5,40.5 5.5,28.5 20.5,18.5 20.5,14.5 15.5,14.5 13.5,17.5 5.5,17.5Z"/>
+<GeometryDrawing Brush="#28221f" Geometry="M0,7 7,0 12.5,5.5 5.5,12.5Z"/>
+<GeometryDrawing Brush="#28221f" Geometry="M7,0 21,0 26.5,5.5 12.5,5.5Z"/>
+<GeometryDrawing Brush="#28221f" Geometry="M21,0 26,5 31.5,10.5 26.5,5.5Z"/>
+<GeometryDrawing Brush="#28221f" Geometry="M26,5 26,16 31.5,21.5 31.5,10.5Z"/>
+<GeometryDrawing Brush="#28221f" Geometry="M26,16 11,26 16.5,31.5 31.5,21.5Z"/>
+<GeometryDrawing Brush="#28221f" Geometry="M11,26 26,26 31.5,31.5 16.5,31.5Z"/>
+<GeometryDrawing Brush="#28221f" Geometry="M26,26 26,35 31.5,40.5 31.5,31.5Z"/>
+<GeometryDrawing Brush="#28221f" Geometry="M26,35 0,35 5.5,40.5 31.5,40.5Z"/>
+<GeometryDrawing Brush="#28221f" Geometry="M0,35 0,23 5.5,28.5 5.5,40.5Z"/>
+<GeometryDrawing Brush="#28221f" Geometry="M0,23 15,13 20.5,18.5 5.5,28.5Z"/>
+<GeometryDrawing Brush="#28221f" Geometry="M15,13 15,9 20.5,14.5 20.5,18.5Z"/>
+<GeometryDrawing Brush="#28221f" Geometry="M15,9 10,9 15.5,14.5 20.5,14.5Z"/>
+<GeometryDrawing Brush="#28221f" Geometry="M10,9 8,12 13.5,17.5 15.5,14.5Z"/>
+<GeometryDrawing Brush="#28221f" Geometry="M8,12 0,12 5.5,17.5 13.5,17.5Z"/>
+<GeometryDrawing Brush="#28221f" Geometry="M0,12 0,7 5.5,12.5 5.5,17.5Z"/>
+<GeometryDrawing Brush="#fff0d7" Geometry="M0,7 7,0 21,0 26,5 26,16 11,26 26,26 26,35 0,35 0,23 15,13 15,9 10,9 8,12 0,12Z"/>
+<GeometryDrawing Brush="#28221f" Geometry="M51.5,5.5 60.5,5.5 60.5,24.5 64.5,24.5 64.5,32.5 60.5,32.5 60.5,40.5 50.5,40.5 50.5,32.5 34.5,32.5 34.5,24.5 43.5,5.5 52.5,5.5 43.5,24.5 50.5,24.5 50.5,5.5Z"/>
+<GeometryDrawing Brush="#28221f" Geometry="M46,0 55,0 60.5,5.5 51.5,5.5Z"/>
+<GeometryDrawing Brush="#28221f" Geometry="M55,0 55,19 60.5,24.5 60.5,5.5Z"/>
+<GeometryDrawing Brush="#28221f" Geometry="M55,19 59,19 64.5,24.5 60.5,24.5Z"/>
+<GeometryDrawing Brush="#28221f" Geometry="M59,19 59,27 64.5,32.5 64.5,24.5Z"/>
+<GeometryDrawing Brush="#28221f" Geometry="M59,27 55,27 60.5,32.5 64.5,32.5Z"/>
+<GeometryDrawing Brush="#28221f" Geometry="M55,27 55,35 60.5,40.5 60.5,32.5Z"/>
+<GeometryDrawing Brush="#28221f" Geometry="M55,35 45,35 50.5,40.5 60.5,40.5Z"/>
+<GeometryDrawing Brush="#28221f" Geometry="M45,35 45,27 50.5,32.5 50.5,40.5Z"/>
+<GeometryDrawing Brush="#28221f" Geometry="M45,27 29,27 34.5,32.5 50.5,32.5Z"/>
+<GeometryDrawing Brush="#28221f" Geometry="M29,27 29,19 34.5,24.5 34.5,32.5Z"/>
+<GeometryDrawing Brush="#28221f" Geometry="M29,19 38,0 43.5,5.5 34.5,24.5Z"/>
+<GeometryDrawing Brush="#28221f" Geometry="M38,0 47,0 52.5,5.5 43.5,5.5Z"/>
+<GeometryDrawing Brush="#28221f" Geometry="M47,0 38,19 43.5,24.5 52.5,5.5Z"/>
+<GeometryDrawing Brush="#28221f" Geometry="M38,19 45,19 50.5,24.5 43.5,24.5Z"/>
+<GeometryDrawing Brush="#28221f" Geometry="M45,19 45,0 50.5,5.5 50.5,24.5Z"/>
+<GeometryDrawing Brush="#28221f" Geometry="M45,0 46,0 51.5,5.5 50.5,5.5Z"/>
+<GeometryDrawing Brush="#fff0d7" Geometry="M46,0 55,0 55,19 59,19 59,27 55,27 55,35 45,35 45,27 29,27 29,19 38,0 47,0 38,19 45,19 45,0Z"/>
+                <DrawingGroup Transform="1.32,0,0,1.16,7,41">
+<GeometryDrawing Brush="#fff0d7" Geometry="M1,0 6,0 6,2 2,2 2,3 6,3 6,7 5,8 0,8 0,6 4,6 4,5 0,5 0,1Z"/>
+<GeometryDrawing Brush="#fff0d7" Geometry="M7.7,0 13.7,0 13.7,2 9.7,2 9.7,3 12.7,3 12.7,5 9.7,5 9.7,6 13.7,6 13.7,8 7.7,8Z"/>
+<GeometryDrawing Brush="#fff0d7" Geometry="M15.4,0 17.4,0 18.4,5 19.4,0 21.4,0 19.4,8 17.4,8Z"/>
+<GeometryDrawing Brush="#fff0d7" Geometry="M23.1,0 29.1,0 29.1,2 25.1,2 25.1,3 28.1,3 28.1,5 25.1,5 25.1,6 29.1,6 29.1,8 23.1,8Z"/>
+<GeometryDrawing Brush="#fff0d7" Geometry="M30.8,0 32.8,0 34.8,4 34.8,0 36.8,0 36.8,8 34.8,8 32.8,4 32.8,8 30.8,8Z"/>
+                </DrawingGroup>
+            </DrawingGroup>
+        </DrawingGroup></DrawingImage.Drawing>
+    </DrawingImage>
+    <Style TargetType="Window">
+        <Setter Property="Background" Value="{DynamicResource CanvasBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
+        <Setter Property="FontFamily" Value="Segoe UI"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="UseLayoutRounding" Value="True"/>
+        <Setter Property="TextOptions.TextFormattingMode" Value="Display"/>
+    </Style>
+    <Style TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="MutedText" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+        <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+        <Setter Property="FontSize" Value="12"/>
+    </Style>
+    <Style x:Key="SectionTitle" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+        <Setter Property="FontSize" Value="16"/><Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+    <Style TargetType="Button">
+        <Setter Property="Background" Value="{DynamicResource Surface2Brush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource HairlineStrongBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Padding" Value="13,8"/>
+        <Setter Property="MinHeight" Value="34"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Template">
+            <Setter.Value><ControlTemplate TargetType="Button">
+                <Border x:Name="Chrome" CornerRadius="8" BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="{TemplateBinding BorderBrush}" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                    <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" RecognizesAccessKey="True"/>
+                </Border>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/><Setter TargetName="Chrome" Property="Opacity" Value=".88"/></Trigger>
+                    <Trigger Property="IsPressed" Value="True"><Setter TargetName="Chrome" Property="Opacity" Value=".68"/></Trigger>
+                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource HighlightBrush}"/></Trigger>
+                    <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Chrome" Property="Opacity" Value=".38"/></Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate></Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+    </Style>
+    <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Foreground" Value="{DynamicResource DangerInkBrush}"/>
+    </Style>
+    <Style TargetType="TextBox">
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
+        <Setter Property="CaretBrush" Value="{DynamicResource InkBrush}"/><Setter Property="SelectionBrush" Value="{DynamicResource AccentBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource HairlineStrongBrush}"/>
+        <Setter Property="Padding" Value="9,7"/>
+        <Setter Property="MinHeight" Value="34"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox">
+            <Border x:Name="Field" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="{TemplateBinding Padding}">
+                <ScrollViewer x:Name="PART_ContentHost" Background="Transparent" Foreground="{TemplateBinding Foreground}"/>
+            </Border><ControlTemplate.Triggers>
+                <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Field" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
+                <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Field" Property="Opacity" Value=".55"/></Trigger>
+            </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="PasswordBox">
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/><Setter Property="Foreground" Value="{DynamicResource InkBrush}"/><Setter Property="CaretBrush" Value="{DynamicResource InkBrush}"/><Setter Property="SelectionBrush" Value="{DynamicResource AccentBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource HairlineStrongBrush}"/><Setter Property="Padding" Value="9,7"/><Setter Property="MinHeight" Value="34"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="PasswordBox">
+            <Border x:Name="Field" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="{TemplateBinding Padding}"><ScrollViewer x:Name="PART_ContentHost" Background="Transparent" Foreground="{TemplateBinding Foreground}"/></Border>
+            <ControlTemplate.Triggers><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Field" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="Field" Property="Opacity" Value=".55"/></Trigger></ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="CheckBox">
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/><Setter Property="Margin" Value="0,4"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
+            <StackPanel Orientation="Horizontal"><Border x:Name="Check" CornerRadius="4" Width="18" Height="18" BorderThickness="1" BorderBrush="{DynamicResource HairlineStrongBrush}" Background="{DynamicResource SurfaceBrush}" VerticalAlignment="Center"><Path x:Name="Tick" Data="M 3,8 L 7,12 L 14,4" Stroke="{DynamicResource OnAccentBrush}" StrokeThickness="2" Visibility="Collapsed"/></Border><ContentPresenter Margin="8,0,0,0" VerticalAlignment="Center" RecognizesAccessKey="True"/></StackPanel>
+            <ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="Check" Property="Background" Value="{DynamicResource AccentBrush}"/><Setter TargetName="Check" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/><Setter TargetName="Tick" Property="Visibility" Value="Visible"/></Trigger><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Check" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".45"/></Trigger></ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="ComboBox">
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/><Setter Property="Background" Value="{DynamicResource Surface2Brush}"/><Setter Property="BorderBrush" Value="{DynamicResource HairlineStrongBrush}"/><Setter Property="Padding" Value="9,7"/><Setter Property="MinHeight" Value="34"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBox">
+            <Grid>
+                <ToggleButton Focusable="False" ClickMode="Press" IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                    <ToggleButton.Template><ControlTemplate TargetType="ToggleButton"><Border x:Name="ToggleChrome" Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource HairlineStrongBrush}" BorderThickness="1" CornerRadius="8"><Path Data="M 0,0 L 4,4 L 8,0" Stroke="{DynamicResource MutedBrush}" StrokeThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ToggleChrome" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></ToggleButton.Template>
+                </ToggleButton>
+                <ContentPresenter IsHitTestVisible="False" TextElement.Foreground="{DynamicResource InkBrush}" Margin="10,5,30,5" VerticalAlignment="Center" Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"/>
+                <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" Focusable="False" PopupAnimation="Fade"><Border MinWidth="{TemplateBinding ActualWidth}" MaxHeight="{TemplateBinding MaxDropDownHeight}" Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource HairlineStrongBrush}" BorderThickness="1" CornerRadius="8" Padding="4"><ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/></ScrollViewer></Border></Popup>
+            </Grid>
+            <ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".45"/></Trigger></ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="ComboBoxItem"><Setter Property="Foreground" Value="{DynamicResource InkBrush}"/><Setter Property="Padding" Value="9,7"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBoxItem"><Border x:Name="Item" Padding="{TemplateBinding Padding}" CornerRadius="6" Background="Transparent"><ContentPresenter/></Border><ControlTemplate.Triggers><Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Item" Property="Background" Value="{DynamicResource AccentSoftBrush}"/></Trigger><Trigger Property="IsSelected" Value="True"><Setter TargetName="Item" Property="Background" Value="{DynamicResource Surface3Brush}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+    <!-- The internal DatePickerTextBox is a derived control and does not inherit TextBox's implicit style. -->
+    <Style TargetType="DatePickerTextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
+        <Setter Property="CaretBrush" Value="{DynamicResource InkBrush}"/><Setter Property="SelectionBrush" Value="{DynamicResource AccentBrush}"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="DatePickerTextBox">
+            <Border Background="{TemplateBinding Background}" CornerRadius="7" Padding="{TemplateBinding Padding}">
+                <Grid>
+                    <ScrollViewer x:Name="PART_ContentHost" Background="Transparent" Foreground="{TemplateBinding Foreground}"/>
+                    <ContentControl x:Name="PART_Watermark" Content="Selecionar data" Foreground="{DynamicResource MutedBrush}" IsHitTestVisible="False" Visibility="Collapsed" VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+                <MultiTrigger><MultiTrigger.Conditions><Condition Property="Text" Value=""/><Condition Property="IsKeyboardFocused" Value="False"/></MultiTrigger.Conditions><Setter TargetName="PART_Watermark" Property="Visibility" Value="Visible"/></MultiTrigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="CalendarDayButton">
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CalendarDayButton">
+            <Border x:Name="Day" CornerRadius="5" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="1" Padding="4">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border><ControlTemplate.Triggers>
+                <Trigger Property="IsInactive" Value="True"><Setter Property="Foreground" Value="{DynamicResource FaintBrush}"/></Trigger>
+                <Trigger Property="IsToday" Value="True"><Setter TargetName="Day" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
+                <Trigger Property="IsSelected" Value="True"><Setter TargetName="Day" Property="Background" Value="{DynamicResource AccentBrush}"/><Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}"/></Trigger>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Day" Property="BorderBrush" Value="{DynamicResource HighlightBrush}"/></Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Day" Property="BorderBrush" Value="{DynamicResource HighlightBrush}"/></Trigger>
+                <Trigger Property="IsBlackedOut" Value="True"><Setter Property="Opacity" Value=".35"/></Trigger>
+                <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".4"/></Trigger>
+            </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="CalendarButton">
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource Surface2Brush}"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CalendarButton">
+            <Border x:Name="Month" CornerRadius="5" Padding="5" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="1">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border><ControlTemplate.Triggers>
+                <Trigger Property="IsInactive" Value="True"><Setter Property="Foreground" Value="{DynamicResource FaintBrush}"/></Trigger>
+                <Trigger Property="HasSelectedDays" Value="True"><Setter TargetName="Month" Property="Background" Value="{DynamicResource AccentSoftBrush}"/></Trigger>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Month" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Month" Property="BorderBrush" Value="{DynamicResource HighlightBrush}"/></Trigger>
+                <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".4"/></Trigger>
+            </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="CalendarItem">
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CalendarItem">
+            <ControlTemplate.Resources><DataTemplate x:Key="{x:Static CalendarItem.DayTitleTemplateResourceKey}"><TextBlock Text="{Binding}" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" Margin="2"/></DataTemplate></ControlTemplate.Resources>
+            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="8">
+                <Grid x:Name="PART_Root">
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <Button x:Name="PART_PreviousButton" Content="‹" Padding="5" MinHeight="28" Width="30"/>
+                    <Button x:Name="PART_HeaderButton" Grid.Column="1" Padding="5" MinHeight="28" BorderThickness="0" Background="Transparent"/>
+                    <Button x:Name="PART_NextButton" Grid.Column="2" Content="›" Padding="5" MinHeight="28" Width="30"/>
+                    <Grid x:Name="PART_MonthView" Grid.Row="1" Grid.ColumnSpan="3" Margin="0,6,0,0" HorizontalAlignment="Stretch">
+                        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                    </Grid>
+                    <Grid x:Name="PART_YearView" Grid.Row="1" Grid.ColumnSpan="3" Margin="0,6,0,0" Visibility="Hidden">
+                        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                    </Grid>
+                    <Rectangle x:Name="PART_DisabledVisual" Grid.RowSpan="2" Grid.ColumnSpan="3" Fill="{DynamicResource SurfaceBrush}" Opacity="0" IsHitTestVisible="False"/>
+                </Grid>
+            </Border><ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter TargetName="PART_DisabledVisual" Property="Opacity" Value=".6"/></Trigger></ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="DatePicker">
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource HairlineStrongBrush}"/>
+        <Setter Property="Language" Value="pt-PT"/>
+        <Setter Property="CalendarStyle" Value="{DynamicResource {x:Type Calendar}}"/>
+        <Setter Property="MinHeight" Value="34"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="DatePicker">
+            <Grid x:Name="PART_Root">
+                <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8">
+                    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <DatePickerTextBox x:Name="PART_TextBox" Style="{StaticResource {x:Type DatePickerTextBox}}" Padding="8,5" VerticalContentAlignment="Center"/>
+                        <Button x:Name="PART_Button" Grid.Column="1" MinHeight="30" Width="32" Padding="5" Margin="0,2,2,2" BorderThickness="0" ToolTip="Abrir calendário">
+                            <Path Data="M2,4 L14,4 14,14 2,14 Z M5,2 L5,6 M11,2 L11,6 M2,8 L14,8" Stroke="{DynamicResource MutedBrush}" StrokeThickness="1.3" Stretch="Uniform" Width="15" Height="15"/>
+                        </Button>
+                    </Grid>
+                </Border>
+                <Popup x:Name="PART_Popup" Placement="Bottom" AllowsTransparency="True" StaysOpen="False"/>
+            </Grid>
+            <ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".6"/></Trigger></ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="Calendar">
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}"/>
+        <Setter Property="Language" Value="pt-PT"/>
+        <Setter Property="CalendarItemStyle" Value="{StaticResource {x:Type CalendarItem}}"/>
+        <Setter Property="CalendarDayButtonStyle" Value="{StaticResource {x:Type CalendarDayButton}}"/>
+        <Setter Property="CalendarButtonStyle" Value="{StaticResource {x:Type CalendarButton}}"/>
+    </Style>
+    <Style TargetType="Expander"><Setter Property="Foreground" Value="{DynamicResource InkBrush}"/><Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}"/></Style>
+    <Style TargetType="GroupBox"><Setter Property="Foreground" Value="{DynamicResource InkBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}"/></Style>
+    <Style TargetType="TabControl"><Setter Property="Background" Value="{DynamicResource CanvasBrush}"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="0"/></Style>
+    <Style TargetType="TabItem"><Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/><Setter Property="Padding" Value="20,10"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TabItem"><Border x:Name="TabChrome" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1" CornerRadius="9" Padding="{TemplateBinding Padding}" Margin="0,0,6,0"><ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsSelected" Value="True"><Setter TargetName="TabChrome" Property="Background" Value="{DynamicResource AccentSoftBrush}"/><Setter TargetName="TabChrome" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/><Setter Property="Foreground" Value="{DynamicResource InkBrush}"/></Trigger><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="TabChrome" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+    <Style TargetType="ListBox"><Setter Property="Foreground" Value="{DynamicResource InkBrush}"/><Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}"/></Style>
+    <Style TargetType="DataGrid"><Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/><Setter Property="Foreground" Value="{DynamicResource InkBrush}"/><Setter Property="BorderThickness" Value="0"/><Setter Property="RowBackground" Value="{DynamicResource SurfaceBrush}"/><Setter Property="AlternatingRowBackground" Value="{DynamicResource Surface2Brush}"/><Setter Property="AlternationCount" Value="2"/><Setter Property="GridLinesVisibility" Value="Horizontal"/><Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource HairlineBrush}"/><Setter Property="HeadersVisibility" Value="Column"/><Setter Property="RowHeight" Value="38"/><Setter Property="CanUserResizeRows" Value="False"/></Style>
+    <Style TargetType="DataGridRow"><Setter Property="Foreground" Value="{DynamicResource InkBrush}"/><Style.Triggers><Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/></Trigger></Style.Triggers></Style>
+    <Style TargetType="DataGridColumnHeader"><Setter Property="Background" Value="{DynamicResource Surface2Brush}"/><Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/><Setter Property="Padding" Value="10,8"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}"/><Setter Property="BorderThickness" Value="0,0,0,1"/></Style>
+    <Style TargetType="DataGridCell"><Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="8,3"/><Setter Property="Foreground" Value="{DynamicResource InkBrush}"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="DataGridCell"><Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"><ContentPresenter VerticalAlignment="Center"/></Border></ControlTemplate></Setter.Value></Setter><Style.Triggers><Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/><Setter Property="Foreground" Value="{DynamicResource InkBrush}"/></Trigger></Style.Triggers></Style>
+    <Style x:Key="Card" TargetType="Border"><Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="12"/><Setter Property="Padding" Value="14"/></Style>
+</ResourceDictionary>

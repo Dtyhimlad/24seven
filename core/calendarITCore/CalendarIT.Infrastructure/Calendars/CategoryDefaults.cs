@@ -11,10 +11,10 @@ public static class CategoryDefaults
 {
     public static readonly IReadOnlyList<(string Name, string Color)> Defaults =
     [
-        ("Work", "#6495ED"),      // cornflowerblue
-        ("Personal", "#3CB371"),  // mediumseagreen
-        ("Family", "#DAA520"),    // goldenrod
-        ("Important", "#FF6347"), // tomato
+        ("Trabalho", "#6495ED"),      // cornflowerblue
+        ("Pessoal", "#3CB371"),  // mediumseagreen
+        ("Família", "#DAA520"),    // goldenrod
+        ("Importante", "#FF6347"), // tomato
     ];
 
     /// <summary>Stages the default categories for a user; the caller saves.</summary>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import FullCalendar from '@fullcalendar/react'
+import ptLocale from '@fullcalendar/core/locales/pt'
 import dayGridPlugin from '@fullcalendar/daygrid'
 import timeGridPlugin from '@fullcalendar/timegrid'
 import interactionPlugin from '@fullcalendar/interaction'
@@ -86,10 +87,10 @@ const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone
 // (series + its instant in the rule, stable even after the occurrence is moved) and carry what
 // the occurrence endpoints need; dragging one moves just that occurrence.
 const VIEW_LABELS: Record<string, string> = {
-  dayGridMonth: 'Month',
-  timeGridWeek: 'Week',
-  timeGridDay: 'Day',
-  agendaList: 'List',
+  dayGridMonth: 'Mês',
+  timeGridWeek: 'Semana',
+  timeGridDay: 'Dia',
+  agendaList: 'Lista',
 }
 
 function dtoToInput(dto: EventDto): EventInput {
@@ -203,13 +204,13 @@ export default function CalendarView({
   visibleCalendarIds?: string[] | null
   /** Called when the user toggles calendar visibility in the toolbar picker. */
   onChangeVisible?: (ids: string[] | null) => void
-  /** Opens Settings → Calendars ("Manage calendars…"). */
+  /** Opens Settings → Calendars ("Gerir calendários…"). */
   onManage?: () => void
   /** Categories to show; null/undefined = all (incl. uncategorized, see UNCATEGORIZED). */
   visibleCategoryIds?: string[] | null
   /** Called when the user toggles category visibility in the toolbar picker. */
   onChangeVisibleCategories?: (ids: string[] | null) => void
-  /** Opens Settings → Categories ("Manage categories…"). */
+  /** Opens Settings → Categories ("Gerir categorias…"). */
   onManageCategories?: () => void
 }) {
   const queryClient = useQueryClient()
@@ -241,8 +242,10 @@ export default function CalendarView({
   const { data: calendars = [] } = useQuery({ queryKey: ['calendars'], queryFn: listCalendars })
   const { data: openTasks = [] } = useQuery({ queryKey: ['tasks', false], queryFn: () => listTasks(false) })
   // Subscribed calendars are read-only copies of a feed: shown, never written to.
-  const subscribedIds = useMemo(() => new Set(calendars.filter((c) => c.subscription).map((c) => c.id)), [calendars])
-  const writableCalendars = useMemo(() => calendars.filter((c) => !c.subscription), [calendars])
+  const subscribedIds = useMemo(() => new Set(calendars.filter((c) => c.subscription || c.accessRole === 'reader').map((c) => c.id)), [calendars])
+  const editorIds = useMemo(() => new Set(calendars.filter((c) => c.accessRole === 'editor').map((c) => c.id)), [calendars])
+  const writableCalendars = useMemo(() => calendars.filter((c) => !c.subscription && c.accessRole !== 'reader'), [calendars])
+  const eventReadOnly = (d: EventDto) => subscribedIds.has(d.calendarId) || (editorIds.has(d.calendarId) && (!!d.invitationStatus || !!d.organizerEmail || !!d.attendees?.length))
   const { data: categories = [], isSuccess: categoriesLoaded } = useQuery({ queryKey: ['categories'], queryFn: listCategories })
 
   // The persisted category filter may reference categories deleted since (their events
@@ -275,11 +278,11 @@ export default function CalendarView({
         .filter((d) => !effectiveCategoryIds || effectiveCategoryIds.includes(d.effectiveCategoryId ?? d.categoryId ?? UNCATEGORIZED))
         .map((d) => {
           const input = dtoToInput(d)
-          return subscribedIds.has(d.calendarId)
+          return (subscribedIds.has(d.calendarId) || (editorIds.has(d.calendarId) && (!!d.invitationStatus || !!d.organizerEmail || !!d.attendees?.length)))
             ? { ...input, editable: false, extendedProps: { ...input.extendedProps, readOnly: true } }
             : input
         }),
-    [dtos, visibleCalendarIds, effectiveCategoryIds, subscribedIds],
+    [dtos, visibleCalendarIds, effectiveCategoryIds, subscribedIds, editorIds],
   )
 
   // Open week/day scrolled to roughly the current time (with ~1.5h of lead-in above it), so the
@@ -305,7 +308,7 @@ export default function CalendarView({
     calendars.length <= 1
       ? (calendars[0]?.name ?? 'Calendars')
       : shownCount === calendars.length
-        ? 'All calendars ▾'
+        ? 'Todos os calendários ▾'
         : shownCount === 1
           ? `${calendars.find((c) => isCalVisible(c.id))?.name} ▾`
           : `${shownCount} of ${calendars.length} ▾`
@@ -327,9 +330,9 @@ export default function CalendarView({
   const shownCatCount = allCatIds.filter(isCatVisible).length
   const catPickerLabel =
     categories.length === 0
-      ? 'Categories ▾'
+      ? 'Categorias ▾'
       : shownCatCount === allCatIds.length
-        ? 'All categories ▾'
+        ? 'Todas as categorias ▾'
         : shownCatCount === 1
           ? `${categories.find((c) => isCatVisible(c.id))?.name ?? 'Uncategorized'} ▾`
           : `${shownCatCount} of ${allCatIds.length} ▾`
@@ -660,7 +663,7 @@ export default function CalendarView({
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['events'] })
   // A failed save used to vanish without a word; the server's reason (an unparseable repeat
   // rule, an end before the start) now reaches the user.
-  const failed = (e: Error) => showToast(e.message || 'That didn’t work')
+  const failed = (e: Error) => showToast(e.message || 'Não foi possível concluir a operação')
   const createMut = useMutation({ mutationFn: createEvent, onSuccess: invalidate, onError: failed })
   const updateMut = useMutation({
     mutationFn: (v: { id: string; body: SaveEventRequest }) => updateEvent(v.id, v.body),
@@ -860,7 +863,7 @@ export default function CalendarView({
       const task = findTask(info.event.extendedProps.taskId as string)
       // Its box ticks it off; anywhere else opens it.
       if ((info.jsEvent.target as HTMLElement).closest('.fc-task-check')) {
-        if (task) taskDoneMut.mutate(task)
+        if (task && !subscribedIds.has(task.calendarId)) taskDoneMut.mutate(task)
       } else if (task) {
         setTaskEdit(task)
       }
@@ -953,7 +956,7 @@ export default function CalendarView({
       // phones and guests), and putting the halves together again isn't something to guess at.
       followingMut.mutate(
         { seriesId: d.seriesId, occurrence: d.occurrence, body },
-        { onSuccess: () => showToast(`Changed “${label}” from this occurrence on`) },
+        { onSuccess: () => showToast(`«${label}» alterado a partir desta ocorrência`) },
       )
     } else if (d.seriesId && d.scope === 'occurrence' && d.occurrence) {
       const seriesId = d.seriesId
@@ -1033,7 +1036,7 @@ export default function CalendarView({
       { id: c.id },
       {
         onSuccess: () => {
-          showToast(`Deleted the series “${c.title}”`)
+          showToast(`Série «${c.title}» eliminada`)
           c.then?.()
         },
       },
@@ -1068,7 +1071,7 @@ export default function CalendarView({
     setConfirmFollowing(null)
     deleteFollowingMut.mutate(
       { seriesId: ref.seriesId, occurrence: ref.occurrence },
-      { onSuccess: () => showToast('Deleted this and the following occurrences') },
+      { onSuccess: () => showToast('Esta ocorrência e as seguintes foram eliminadas') },
     )
     closeDraft()
   }
@@ -1101,7 +1104,7 @@ export default function CalendarView({
     const dto = await getEvent(masterId).catch(() => null)
     if (!dto) { showToast('Couldn’t copy that'); return }
     writeEventClipboard(snapshotFromDto(dto))
-    showToast(`Copied “${dto.title || 'event'}”`)
+    showToast(`«${dto.title || 'evento'}» copiado`)
     void writeIcsToSystemClipboard(() => exportEventIcs(masterId))
   }
 
@@ -1114,7 +1117,7 @@ export default function CalendarView({
     writeEventClipboard(snapshotFromDto(dto))
     void writeIcsToSystemClipboard(() => exportEventIcs(masterId))
     clearEventSelection()
-    await remove(masterId, () => showToast(`Cut “${dto.title || 'event'}”`))
+    await remove(masterId, () => showToast(`«${dto.title || 'evento'}» cortado`))
   }
 
   // Paste the clipboard event onto a day, preserving its time-of-day and duration. Creates a
@@ -1137,7 +1140,7 @@ export default function CalendarView({
         })
       },
     })
-    showToast(`Pasted “${label}”`)
+    showToast(`«${label}» colado`)
   }
 
   // Ctrl/Cmd-V pastes onto the selected day. The ref keeps the listener stable while always
@@ -1300,7 +1303,7 @@ export default function CalendarView({
       )
       const organizer = arg.event.extendedProps.organizerEmail as string | null
       if (organizer) {
-        arg.el.title = `Invitation from ${organizer}`
+        arg.el.title = `Convite de ${organizer}`
       }
     }
     // Re-apply the selection highlight when a segment (re)mounts (paging, data refresh, etc.).
@@ -1370,7 +1373,7 @@ export default function CalendarView({
             <div className="fc-toolbar-chunk cal-topbar-start">
               {!sidebarOpen && (
                 <>
-                  <button type="button" className="side-icon-btn" onClick={toggleSidebar} aria-label="Show sidebar" title="Show sidebar">
+                  <button type="button" className="side-icon-btn" onClick={toggleSidebar} aria-label="Mostrar barra lateral" title="Mostrar barra lateral">
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                       <rect x="3" y="4" width="18" height="16" rx="2.5" />
                       <path d="M9 4v16" />
@@ -1379,26 +1382,26 @@ export default function CalendarView({
                   </button>
                   {toolbarStart}
                   <button type="button" className="fc-button fc-button-primary fc-addEvent-button" onClick={openNew}>
-                    +  New
+                    + Novo
                   </button>
                 </>
               )}
               {!agendaMode && (
                 <>
                   <button type="button" className="fc-todaySelect-button fc-button fc-button-primary" onClick={goToday}>
-                    today
+                    Hoje
                   </button>
                   <div className="fc-button-group">
-                    <button type="button" className="fc-prev-button fc-button fc-button-primary" aria-label="Previous" onClick={() => calendarRef.current?.getApi().prev()}>
+                    <button type="button" className="fc-prev-button fc-button fc-button-primary" aria-label="Anterior" onClick={() => calendarRef.current?.getApi().prev()}>
                       <span className="fc-icon fc-icon-chevron-left" />
                     </button>
-                    <button type="button" className="fc-next-button fc-button fc-button-primary" aria-label="Next" onClick={() => calendarRef.current?.getApi().next()}>
+                    <button type="button" className="fc-next-button fc-button fc-button-primary" aria-label="Seguinte" onClick={() => calendarRef.current?.getApi().next()}>
                       <span className="fc-icon fc-icon-chevron-right" />
                     </button>
                   </div>
                 </>
               )}
-              {agendaMode ? <h2 className="agenda-title">Upcoming</h2> : <h2 className="fc-toolbar-title">{viewTitle}</h2>}
+              {agendaMode ? <h2 className="agenda-title">Próximos eventos</h2> : <h2 className="fc-toolbar-title">{viewTitle}</h2>}
             </div>
             <div className="fc-toolbar-chunk cal-topbar-end">
               <button
@@ -1411,7 +1414,7 @@ export default function CalendarView({
                   setViewPop((p) => (p ? null : { x: r.right - 160, y: r.bottom + 6 }))
                 }}
               >
-                {VIEW_LABELS[agendaMode ? 'agendaList' : viewType] ?? 'View'}
+                {VIEW_LABELS[agendaMode ? 'agendaList' : viewType] ?? 'Vista'}
                 <FormIcon name="chevron" className="form-icon-sm" />
               </button>
               {searchSlot && (
@@ -1419,8 +1422,8 @@ export default function CalendarView({
                   <button
                     type="button"
                     className="side-icon-btn"
-                    aria-label="Search appointments"
-                    title="Search (or just start typing)"
+                    aria-label="Pesquisar eventos"
+                    title="Pesquisar (ou começar a escrever)"
                     onClick={(e) => e.currentTarget.parentElement?.querySelector<HTMLInputElement>('input')?.focus()}
                   >
                     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -1437,8 +1440,8 @@ export default function CalendarView({
                 type="button"
                 className={'side-icon-btn' + (tasksOpen ? ' is-on' : '')}
                 aria-pressed={tasksOpen}
-                aria-label="Tasks"
-                title="Tasks"
+                aria-label="Tarefas"
+                title="Tarefas"
                 onClick={toggleTasks}
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -1458,10 +1461,11 @@ export default function CalendarView({
       <FullCalendar
         ref={calendarRef}
         plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
+        locale={ptLocale}
         initialView={initialFcView}
         customButtons={{
-          addEvent: { text: '+  New', click: openNew },
-          todaySelect: { text: 'today', click: goToday },
+          addEvent: { text: '+ Novo', click: openNew },
+          todaySelect: { text: 'Hoje', click: goToday },
           calPicker: {
             text: calPickerLabel,
             click: (_ev, element) => openCalPop(element.getBoundingClientRect()),
@@ -1470,8 +1474,8 @@ export default function CalendarView({
             text: catPickerLabel,
             click: (_ev, element) => openCatPop(element.getBoundingClientRect()),
           },
-          listBtn: { text: 'list', click: enterAgenda },
-          tasksBtn: { text: tasksOpen ? '✓ Tasks' : 'Tasks', click: toggleTasks },
+          listBtn: { text: 'lista', click: enterAgenda },
+          tasksBtn: { text: tasksOpen ? '✓ Tarefas' : 'Tarefas', click: toggleTasks },
         }}
         headerToolbar={
           merged
@@ -1529,7 +1533,7 @@ export default function CalendarView({
         eventContent={(arg) =>
           arg.event.extendedProps.kind === 'task' ? (
             <span className="fc-task-body">
-              <span className="fc-task-check" role="checkbox" aria-checked={false} aria-label={`Tick off “${arg.event.title}”`} />
+              <span className="fc-task-check" role="checkbox" aria-checked={false} aria-label={`Concluir «${arg.event.title}»`} />
               <span className="fc-task-title">
                 {/* A task is due at a moment, not over a span: just that time. */}
                 {!arg.event.allDay && arg.event.start && <span className="fc-task-time">{formatTime(arg.event.start, hour12)} </span>}
@@ -1562,7 +1566,7 @@ export default function CalendarView({
           onEdit={(dto) => void openForEdit(dto.id, occurrenceOf(dto))}
           onEventContext={(x, y, dto) => {
             const occurrence = occurrenceOf(dto)
-            setMenu({ kind: 'event', x, y, seriesId: occurrence?.seriesId ?? dto.id, occurrence, readOnly: subscribedIds.has(dto.calendarId) })
+            setMenu({ kind: 'event', x, y, seriesId: occurrence?.seriesId ?? dto.id, occurrence, readOnly: eventReadOnly(dto) })
           }}
         />
       )}
@@ -1572,6 +1576,7 @@ export default function CalendarView({
         <TaskPanel
           defaultCalendarId={defaultCalendarId()}
           visibleCalendarIds={visibleCalendarIds ?? null}
+          readOnlyCalendarIds={subscribedIds}
           onOpen={(t) => setTaskEdit(t)}
           onClose={toggleTasks}
         />
@@ -1584,7 +1589,8 @@ export default function CalendarView({
         <TaskEditor
           key={taskEdit?.id ?? 'new'}
           task={taskEdit}
-          calendars={writableCalendars}
+          readOnly={!!taskEdit && subscribedIds.has(taskEdit.calendarId)}
+          calendars={taskEdit && (editorIds.has(taskEdit.calendarId) || subscribedIds.has(taskEdit.calendarId)) ? calendars.filter((c) => c.id === taskEdit.calendarId) : taskEdit ? writableCalendars.filter((c) => !editorIds.has(c.id)) : writableCalendars}
           defaultCalendarId={defaultCalendarId()}
           onSave={(body) => {
             taskSaveMut.mutate({ id: taskEdit?.id, body })
@@ -1619,14 +1625,14 @@ export default function CalendarView({
             {menu.kind === 'date' ? (
               <>
                 <button className="ctx-item" onClick={() => { openNewOn(menu.date, false); setMenu(null) }}>
-                  New appointment
+                  Novo evento
                 </button>
                 <button className="ctx-item" onClick={() => { openNewOn(menu.date, true); setMenu(null) }}>
-                  New all-day event
+                  Novo evento de dia inteiro
                 </button>
                 {canPaste && (
                   <button className="ctx-item" onClick={() => { doPaste(dayKey(menu.date)); setMenu(null) }}>
-                    Paste appointment
+                    Colar evento
                   </button>
                 )}
               </>
@@ -1634,10 +1640,10 @@ export default function CalendarView({
               menu.readOnly ? (
                 <>
                   <button className="ctx-item" onClick={() => { void openForEdit(menu.seriesId, menu.occurrence); setMenu(null) }}>
-                    Open
+                    Abrir
                   </button>
                   <button className="ctx-item" onClick={() => { copyEvent(menu.seriesId); setMenu(null) }}>
-                    Copy
+                    Copiar
                   </button>
                 </>
               ) : (
@@ -1645,40 +1651,40 @@ export default function CalendarView({
                 {menu.occurrence ? (
                   <>
                     <button className="ctx-item" onClick={() => { void openForEdit(menu.seriesId, menu.occurrence, 'occurrence'); setMenu(null) }}>
-                      Edit this occurrence
+                      Editar esta ocorrência
                     </button>
                     <button className="ctx-item" onClick={() => { void openForEdit(menu.seriesId, menu.occurrence, 'series'); setMenu(null) }}>
-                      Edit series
+                      Editar série
                     </button>
                   </>
                 ) : (
                   <button className="ctx-item" onClick={() => { void openForEdit(menu.seriesId); setMenu(null) }}>
-                    Edit
+                    Editar
                   </button>
                 )}
                 <button className="ctx-item" onClick={() => { copyEvent(menu.seriesId); setMenu(null) }}>
-                  Copy
+                  Copiar
                 </button>
                 {menu.occurrence ? (
                   <>
                     {menu.occurrence.overrideId && (
                       <button className="ctx-item" onClick={() => { void resetToSeries(menu.occurrence!); setMenu(null) }}>
-                        Reset to series
+                        Repor valores da série
                       </button>
                     )}
                     <button className="ctx-item" onClick={() => { void removeOccurrence(menu.occurrence!); setMenu(null) }}>
-                      Delete this occurrence
+                      Eliminar esta ocorrência
                     </button>
                     <button className="ctx-item danger" onClick={() => { removeFollowing(menu.occurrence!); setMenu(null) }}>
-                      Delete this and following
+                      Eliminar esta e as seguintes
                     </button>
                     <button className="ctx-item danger" onClick={() => { void remove(menu.seriesId); setMenu(null) }}>
-                      Delete series
+                      Eliminar série
                     </button>
                   </>
                 ) : (
                   <button className="ctx-item danger" onClick={() => { void remove(menu.seriesId); setMenu(null) }}>
-                    Delete
+                    Eliminar
                   </button>
                 )}
               </>
@@ -1694,7 +1700,7 @@ export default function CalendarView({
               <>
                 <button type="button" className="cal-switcher-item" onClick={toggleAllCals}>
                   <span className={'cal-check' + (shownCount === calendars.length ? ' on' : '')} />
-                  All calendars
+                  Todos os calendários
                 </button>
                 <div className="cal-switcher-divider" />
                 {calendars.map((c) => (
@@ -1724,7 +1730,7 @@ export default function CalendarView({
                 onManage?.()
               }}
             >
-              Manage calendars…
+              Gerir calendários…
             </button>
         </Popover>
       )}
@@ -1735,7 +1741,7 @@ export default function CalendarView({
               <>
                 <button type="button" className="cal-switcher-item" onClick={toggleAllCats}>
                   <span className={'cal-check' + (shownCatCount === allCatIds.length ? ' on' : '')} />
-                  All categories
+                  Todas as categorias
                 </button>
                 <div className="cal-switcher-divider" />
                 {categories.map((c) => (
@@ -1756,7 +1762,7 @@ export default function CalendarView({
                   <button type="button" className="cal-switcher-item" onClick={() => toggleCat(UNCATEGORIZED)}>
                     <span className={'cal-check' + (isCatVisible(UNCATEGORIZED) ? ' on' : '')} />
                     <span className="cat-dot cat-dot-none" aria-hidden="true" />
-                    <span className="cal-switcher-name">Uncategorized</span>
+                    <span className="cal-switcher-name">Sem categoria</span>
                   </button>
                   <button type="button" className="cal-switcher-only" onClick={() => onChangeVisibleCategories?.([UNCATEGORIZED])}>
                     only
@@ -1773,7 +1779,7 @@ export default function CalendarView({
                 onManageCategories?.()
               }}
             >
-              Manage categories…
+              Gerir categorias…
             </button>
         </Popover>
       )}
@@ -1781,13 +1787,13 @@ export default function CalendarView({
       {yearPop && (
         <Popover anchor={yearPop} onClose={() => setYearPop(null)} className="year-pop">
             <div className="year-pop-nav">
-              <button type="button" aria-label="Earlier years" onClick={() => setYearPop({ ...yearPop, base: yearPop.base - 12 })}>
+              <button type="button" aria-label="Anos anteriores" onClick={() => setYearPop({ ...yearPop, base: yearPop.base - 12 })}>
                 ‹
               </button>
               <span>
                 {yearPop.base} – {yearPop.base + 11}
               </span>
-              <button type="button" aria-label="Later years" onClick={() => setYearPop({ ...yearPop, base: yearPop.base + 12 })}>
+              <button type="button" aria-label="Anos seguintes" onClick={() => setYearPop({ ...yearPop, base: yearPop.base + 12 })}>
                 ›
               </button>
             </div>
@@ -1830,8 +1836,8 @@ export default function CalendarView({
           // A scope switch loads a different draft; remount so the fields start from it.
           key={`${draft.id ?? 'new'}:${draft.scope ?? ''}`}
           draft={draft}
-          calendars={subscribedIds.has(draft.calendarId ?? '') ? calendars : writableCalendars}
-          readOnly={subscribedIds.has(draft.calendarId ?? '')}
+          calendars={draft.id && (editorIds.has(draft.calendarId ?? '') || subscribedIds.has(draft.calendarId ?? '')) ? calendars.filter((c) => c.id === draft.calendarId) : draft.id ? writableCalendars.filter((c) => !editorIds.has(c.id)) : writableCalendars}
+          readOnly={subscribedIds.has(draft.calendarId ?? '') || (editorIds.has(draft.calendarId ?? '') && (!!draft.invitationStatus || !!draft.organizerEmail || draft.attendees.length > 0))}
           onSave={save}
           onDelete={
             !draft.id
@@ -1843,7 +1849,7 @@ export default function CalendarView({
                   : () => void remove(draft.seriesId ?? draft.id!)
           }
           onCopy={draft.id ? () => copyEvent(draft.seriesId ?? draft.id!) : undefined}
-          onRespond={draft.id && draft.invitationStatus ? (status) => respond(draft.seriesId ?? draft.id!, status) : undefined}
+          onRespond={draft.id && draft.invitationStatus && !editorIds.has(draft.calendarId ?? '') && !subscribedIds.has(draft.calendarId ?? '') ? (status) => respond(draft.seriesId ?? draft.id!, status) : undefined}
           onScopeChange={draftOccurrence ? (scope) => void openForEdit(draftOccurrence.seriesId, draftOccurrence, scope) : undefined}
           onClose={closeDraft}
         />
@@ -1880,8 +1886,8 @@ export default function CalendarView({
       {/* After the editor, so it opens over it. */}
       {confirmFollowing && (
         <ConfirmDialog
-          title="Delete this and following"
-          message="Delete this occurrence and every later one? Earlier occurrences stay. This can't be undone."
+          title="Eliminar esta e as seguintes"
+          message="Eliminar esta ocorrência e todas as seguintes? As anteriores mantêm-se. Esta ação é irreversível."
           onConfirm={() => doRemoveFollowing(confirmFollowing)}
           onClose={() => setConfirmFollowing(null)}
         />
@@ -1889,8 +1895,8 @@ export default function CalendarView({
 
       {confirmSeries && (
         <ConfirmDialog
-          title="Delete series"
-          message={`Delete “${confirmSeries.title}” with all its occurrences? This can't be undone.`}
+          title="Eliminar série"
+          message={`Eliminar «${confirmSeries.title}» e todas as suas ocorrências? Esta ação é irreversível.`}
           onConfirm={() => doRemoveSeries(confirmSeries)}
           onClose={() => setConfirmSeries(null)}
         />

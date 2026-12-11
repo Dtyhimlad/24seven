@@ -17,10 +17,10 @@ import { dueToApi, isDone } from '../lib/tasks'
 import { REMINDER_OFFSETS, describeReminder, type ReminderValue } from '../lib/eventForm'
 
 const PRIORITIES: { value: TaskPriority | null; label: string }[] = [
-  { value: null, label: 'None' },
-  { value: 'low', label: 'Low' },
+  { value: null, label: 'Nenhuma' },
+  { value: 'low', label: 'Baixa' },
   { value: 'normal', label: 'Normal' },
-  { value: 'high', label: 'High' },
+  { value: 'high', label: 'Alta' },
 ]
 
 /** The editor's due field value ("YYYY-MM-DD" or "YYYY-MM-DDTHH:mm", local) for a task. */
@@ -32,7 +32,7 @@ function dueField(t: TaskDto | null): { value: string; allDay: boolean } | null 
 
 /** "1 day before · Notification", or "When due · Email" for no lead time ("At start" fits appointments). */
 const taskReminderLabel = (r: ReminderValue) =>
-  r.minutesBefore === 0 ? describeReminder(r).replace(/^At start/, 'When due') : describeReminder(r)
+  r.minutesBefore === 0 ? describeReminder(r).replace(/^No início/, 'No prazo') : describeReminder(r)
 
 /**
  * Edits one task — or creates one (task null). Title, notes, due date (with or without a time),
@@ -40,6 +40,7 @@ const taskReminderLabel = (r: ReminderValue) =>
  */
 export default function TaskEditor({
   task,
+  readOnly,
   calendars,
   defaultCalendarId,
   onSave,
@@ -47,6 +48,7 @@ export default function TaskEditor({
   onClose,
 }: {
   task: TaskDto | null
+  readOnly?: boolean
   /** The calendars a task can live in (the user's own, not subscriptions). */
   calendars: CalendarDto[]
   defaultCalendarId?: string
@@ -84,7 +86,7 @@ export default function TaskEditor({
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!title.trim()) return
+    if (readOnly || !title.trim()) return
     onSave({
       title: title.trim(),
       notes: notes.trim() || null,
@@ -109,17 +111,19 @@ export default function TaskEditor({
     <div className="modal-overlay" onMouseDown={onClose}>
       <form className="modal event-form task-editor" onMouseDown={(e) => e.stopPropagation()} onSubmit={submit}>
         <div className="modal-head">
-          <span className="eyebrow">{task ? (isSubtask ? 'Edit subtask' : 'Edit task') : 'New task'}</span>
-          <button type="button" className="modal-close" onClick={onClose} aria-label="Close">
+          <span className="eyebrow">{task ? (isSubtask ? 'Editar subtarefa' : 'Editar tarefa') : 'Nova tarefa'}</span>
+          <button type="button" className="modal-close" onClick={onClose} aria-label="Fechar">
             ✕
           </button>
         </div>
 
+        {readOnly && <p className="field-hint">Esta tarefa partilhada é apenas de leitura.</p>}
+        <fieldset className="form-fieldset" disabled={readOnly}>
         {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
         <input
           className="form-title"
-          aria-label="Title"
-          placeholder="What needs doing?"
+          aria-label="Título"
+          placeholder="O que é necessário fazer?"
           value={title}
           maxLength={500}
           autoFocus
@@ -131,7 +135,7 @@ export default function TaskEditor({
           <div className="form-row-body task-due">
             {due === null ? (
               <button type="button" className="form-menu-btn is-quiet" onClick={() => setDue(dayKey(new Date()))}>
-                Add a due date
+                Adicionar prazo
               </button>
             ) : (
               <>
@@ -140,7 +144,7 @@ export default function TaskEditor({
                   <input type="checkbox" checked={!allDay} onChange={(e) => toggleTime(e.target.checked)} /> At a time
                 </label>
                 <button type="button" className="btn-ghost task-due-clear" onClick={() => setDue(null)}>
-                  No date
+                  Sem data
                 </button>
               </>
             )}
@@ -157,7 +161,7 @@ export default function TaskEditor({
                   <button
                     type="button"
                     className="reminder-chip-remove"
-                    aria-label={`Remove reminder ${taskReminderLabel(r)}`}
+                    aria-label={`Remover lembrete ${taskReminderLabel(r)}`}
                     onClick={() => setReminders(reminders.filter((_, j) => j !== i))}
                   >
                     ✕
@@ -165,15 +169,15 @@ export default function TaskEditor({
                 </span>
               ))}
               <span className="task-reminder-add">
-                <select className="form-select" aria-label="When" value={addOffset} onChange={(e) => setAddOffset(Number(e.target.value))}>
+                <select className="form-select" aria-label="Quando" value={addOffset} onChange={(e) => setAddOffset(Number(e.target.value))}>
                   {REMINDER_OFFSETS.map((o) => (
                     <option key={o.value} value={o.value}>
-                      {o.value === 0 ? 'When it is due' : o.label}
+                      {o.value === 0 ? 'No prazo' : o.label}
                     </option>
                   ))}
                 </select>
-                <select className="form-select" aria-label="How" title="Notification: rings in this browser and in the 24seven app on your phone. Email: sent by the server." value={addChannel} onChange={(e) => setAddChannel(e.target.value)}>
-                  <option value="WebPush">Notification</option>
+                <select className="form-select" aria-label="Como" title="Notificação: neste navegador e na aplicação móvel. Email: enviado pelo servidor." value={addChannel} onChange={(e) => setAddChannel(e.target.value)}>
+                  <option value="WebPush">Notificação</option>
                   <option value="Email">Email</option>
                 </select>
                 <button
@@ -188,14 +192,14 @@ export default function TaskEditor({
                   ＋ Reminder
                 </button>
               </span>
-              {allDay && <p className="field-hint">A task due on a day reminds you counting from 9:00 that morning.</p>}
+              {allDay && <p className="field-hint">Uma tarefa com prazo de dia inteiro usa as 09:00 desse dia como referência para os lembretes.</p>}
             </div>
           </div>
         )}
 
         <div className="form-row">
           <span className="form-icon task-priority-icon" aria-hidden="true">!</span>
-          <div className="form-row-body task-priority" role="radiogroup" aria-label="Priority">
+          <div className="form-row-body task-priority" role="radiogroup" aria-label="Prioridade">
             {PRIORITIES.map((p) => (
               <button
                 key={p.label}
@@ -214,7 +218,7 @@ export default function TaskEditor({
         {!isSubtask && calendars.length > 1 && (
           <div className="form-row">
             <FormIcon name="text" />
-            <select className="form-select" aria-label="Calendar" value={calendarId} onChange={(e) => setCalendarId(e.target.value)}>
+            <select className="form-select" aria-label="Calendário" value={calendarId} onChange={(e) => setCalendarId(e.target.value)}>
               {calendars.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -228,36 +232,36 @@ export default function TaskEditor({
           <FormIcon name="text" />
           <textarea
             className="form-row-body form-textarea"
-            aria-label="Notes"
+            aria-label="Notas"
             rows={3}
             value={notes}
             maxLength={8000}
-            placeholder="Add notes"
+            placeholder="Adicionar notas"
             onChange={(e) => setNotes(e.target.value)}
           />
         </div>
 
         {task && !isSubtask && (
           <div className="task-subtasks">
-            <span className="repeat-label">Subtasks</span>
+            <span className="repeat-label">Subtarefas</span>
             {subtasks.map((s) => (
               <div key={s.id} className={'task-sub' + (isDone(s) ? ' is-done' : '')}>
                 <button
                   type="button"
                   className={'task-check' + (isDone(s) ? ' is-done' : '')}
-                  aria-label={isDone(s) ? `Open “${s.title}” again` : `Tick off “${s.title}”`}
+                  aria-label={isDone(s) ? `Reabrir «${s.title}»` : `Concluir «${s.title}»`}
                   onClick={() => tickSub.mutate(s)}
                 />
                 <span className="task-sub-title">{s.title}</span>
-                <button type="button" className="cal-item-action danger" aria-label={`Delete “${s.title}”`} onClick={() => removeSub.mutate(s.id)}>
+                <button type="button" className="cal-item-action danger" aria-label={`Eliminar «${s.title}»`} onClick={() => removeSub.mutate(s.id)}>
                   ✕
                 </button>
               </div>
             ))}
             <input
               className="form-bare-input task-sub-add"
-              placeholder="＋ Add a subtask"
-              aria-label="New subtask"
+              placeholder="＋ Adicionar subtarefa"
+              aria-label="Nova subtarefa"
               value={newSub}
               maxLength={500}
               onChange={(e) => setNewSub(e.target.value)}
@@ -271,19 +275,20 @@ export default function TaskEditor({
           </div>
         )}
 
+        </fieldset>
         <div className="modal-actions">
-          {task && onDelete && (
+          {task && onDelete && !readOnly && (
             <button type="button" className="btn-danger" onClick={onDelete}>
-              Delete
+              Eliminar
             </button>
           )}
           <span className="spacer" />
           <button type="button" className="btn-ghost" onClick={onClose}>
-            Cancel
+            Cancelar
           </button>
-          <button type="submit" className="btn-primary" disabled={!title.trim()}>
-            Save
-          </button>
+          {!readOnly && <button type="submit" className="btn-primary" disabled={!title.trim()}>
+            Guardar
+          </button>}
         </div>
       </form>
     </div>

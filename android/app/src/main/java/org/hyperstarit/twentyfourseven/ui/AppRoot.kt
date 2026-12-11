@@ -156,9 +156,9 @@ private fun NavBar(current: Screen, attention: Boolean, onSelect: (Screen) -> Un
             Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceAround,
         ) {
-            NavItem(Glyphs.calendar, "Calendar", current == Screen.CALENDAR, dot = false) { onSelect(Screen.CALENDAR) }
-            NavItem(Glyphs.tasks, "Tasks", current == Screen.TASKS, dot = false) { onSelect(Screen.TASKS) }
-            NavItem(Glyphs.settings, "Settings", current == Screen.SETTINGS, dot = attention) { onSelect(Screen.SETTINGS) }
+            NavItem(Glyphs.calendar, "Calendário", current == Screen.CALENDAR, dot = false) { onSelect(Screen.CALENDAR) }
+            NavItem(Glyphs.tasks, "Tarefas", current == Screen.TASKS, dot = false) { onSelect(Screen.TASKS) }
+            NavItem(Glyphs.settings, "Definições", current == Screen.SETTINGS, dot = attention) { onSelect(Screen.SETTINGS) }
         }
     }
 }

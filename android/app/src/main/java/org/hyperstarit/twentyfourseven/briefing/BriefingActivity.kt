@@ -215,8 +215,8 @@ object BriefingNotification {
     private const val ID = 0x24B1
 
     fun createChannel(context: Context) {
-        val channel = NotificationChannel(CHANNEL, "Today's briefing", NotificationManager.IMPORTANCE_HIGH).apply {
-            description = "The day's appointments and tasks on the lock screen, once a day"
+        val channel = NotificationChannel(CHANNEL, "Resumo diário", NotificationManager.IMPORTANCE_HIGH).apply {
+            description = "Eventos e tarefas do dia no ecrã bloqueado"
             // It waits on the lock screen; it never makes a sound (it may fire at midnight).
             setSound(null, null as AudioAttributes?)
             enableVibration(false)
@@ -256,5 +256,6 @@ object BriefingNotification {
     fun cancel(context: Context) = NotificationManagerCompat.from(context).cancel(ID)
 
     /** Android 14+ lets the user withhold full-screen notifications; then it is a plain notification. */
-    fun canShowFullScreen(context: Context) = context.getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
+    fun canShowFullScreen(context: Context): Boolean =
+        if (android.os.Build.VERSION.SDK_INT >= 34) context.getSystemService(NotificationManager::class.java).canUseFullScreenIntent() else true
 }

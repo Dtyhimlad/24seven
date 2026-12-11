@@ -44,18 +44,17 @@ export default function UsersSection() {
 
   return (
     <div className="settings-card">
-      <h2>Users</h2>
+      <h2>Utilizadores</h2>
       <p className="settings-sub">
-        Everyone with an account on this server. New sign-ups wait here until you activate them; a disabled account is
-        signed out everywhere and can't sign in, but keeps its data.
+        Contas deste servidor. Os novos registos aguardam ativação. Uma conta desativada perde acesso em todos os dispositivos, mas mantém os seus dados.
       </p>
 
       <div className="segmented users-filter" role="tablist">
         {(
           [
-            ['all', `All (${users.length})`],
-            ['waiting', `Waiting (${waiting})`],
-            ['disabled', `Disabled (${disabled})`],
+            ['all', `Todos (${users.length})`],
+            ['waiting', `Por ativar (${waiting})`],
+            ['disabled', `Desativados (${disabled})`],
           ] as const
         ).map(([key, label]) => (
           <button
@@ -72,7 +71,7 @@ export default function UsersSection() {
       </div>
 
       {!isLoading && shown.length === 0 && (
-        <p className="field-hint">{filter === 'waiting' ? 'Nobody is waiting.' : filter === 'disabled' ? 'No disabled accounts.' : 'No accounts.'}</p>
+        <p className="field-hint">{filter === 'waiting' ? 'Não há contas por ativar.' : filter === 'disabled' ? 'Não há contas desativadas.' : 'Não há contas.'}</p>
       )}
 
       <ul className="users-list">
@@ -81,26 +80,26 @@ export default function UsersSection() {
             <div className="users-main">
               <span className="users-email">{u.email}</span>
               <span className="users-badges">
-                {u.isYou && <span className="users-badge">You</span>}
-                {u.isAdmin && <span className="users-badge users-badge-admin">Admin</span>}
-                {!u.active && <span className="users-badge users-badge-waiting">Waiting</span>}
-                {u.disabled && <span className="users-badge users-badge-disabled">Disabled</span>}
+                {u.isYou && <span className="users-badge">A sua conta</span>}
+                {u.isAdmin && <span className="users-badge users-badge-admin">Administrador</span>}
+                {!u.active && <span className="users-badge users-badge-waiting">Por ativar</span>}
+                {u.disabled && <span className="users-badge users-badge-disabled">Desativada</span>}
               </span>
               <span className="field-hint">
-                {u.createdAt ? `Signed up ${new Date(u.createdAt).toLocaleDateString()}` : 'Signed up before this was recorded'}
+                {u.createdAt ? `Registo: ${new Date(u.createdAt).toLocaleDateString('pt-PT')}` : 'Registo anterior à recolha desta informação'}
                 {' · '}
-                {u.lastActiveAt ? `active ${formatRelative(new Date(u.lastActiveAt))}` : 'not active yet'}
+                {u.lastActiveAt ? `ativo ${formatRelative(new Date(u.lastActiveAt))}` : 'ainda sem atividade'}
               </span>
             </div>
             <div className="users-actions">
               {!u.active && (
                 <button type="button" className="btn-primary" disabled={busy} onClick={() => action.mutate(() => activateUser(u.id))}>
-                  Activate
+                  Ativar
                 </button>
               )}
               {u.active && (
                 <button type="button" className="btn-ghost" disabled={busy} onClick={() => reset.mutate(u)}>
-                  Reset link
+                  Ligação de recuperação
                 </button>
               )}
               {!u.isYou && u.active && !u.disabled && (
@@ -111,20 +110,20 @@ export default function UsersSection() {
                   onClick={() =>
                     u.isAdmin
                       ? setConfirm({
-                          title: 'Remove admin rights',
-                          message: `${u.email} will no longer be able to manage accounts.`,
-                          label: 'Remove admin',
+                          title: 'Remover permissões de administrador',
+                          message: `${u.email} deixará de poder gerir contas.`,
+                          label: 'Remover administrador',
                           run: () => setUserAdmin(u.id, false),
                         })
                       : setConfirm({
-                          title: 'Make admin',
-                          message: `${u.email} will be able to activate, disable and delete accounts — yours included.`,
-                          label: 'Make admin',
+                          title: 'Tornar administrador',
+                          message: `${u.email} poderá ativar, desativar e eliminar contas, incluindo a sua.`,
+                          label: 'Tornar administrador',
                           run: () => setUserAdmin(u.id, true),
                         })
                   }
                 >
-                  {u.isAdmin ? 'Remove admin' : 'Make admin'}
+                  {u.isAdmin ? 'Remover administrador' : 'Tornar administrador'}
                 </button>
               )}
               {!u.isYou && u.active && (
@@ -136,14 +135,14 @@ export default function UsersSection() {
                     u.disabled
                       ? action.mutate(() => setUserDisabled(u.id, false))
                       : setConfirm({
-                          title: 'Disable account',
-                          message: `${u.email} will be signed out on every device and can't sign in until you enable the account again. Nothing is deleted.`,
-                          label: 'Disable',
+                          title: 'Desativar conta',
+                          message: `${u.email} terminará sessão em todos os dispositivos e não poderá entrar até ser reativado. Nenhum dado será eliminado.`,
+                          label: 'Desativar',
                           run: () => setUserDisabled(u.id, true),
                         })
                   }
                 >
-                  {u.disabled ? 'Enable' : 'Disable'}
+                  {u.disabled ? 'Ativar' : 'Desativar'}
                 </button>
               )}
               {!u.isYou && (
@@ -153,16 +152,16 @@ export default function UsersSection() {
                   disabled={busy}
                   onClick={() =>
                     setConfirm({
-                      title: 'Delete account',
+                      title: 'Eliminar conta',
                       message: u.active
-                        ? `Delete ${u.email} and all of its calendars, events, tasks and settings? This can't be undone.`
-                        : `Remove the sign-up ${u.email}? It was never activated.`,
-                      label: u.active ? 'Delete account' : 'Remove',
+                        ? `Eliminar ${u.email} e todos os seus calendários, eventos, tarefas e definições? Esta ação é irreversível.`
+                        : `Remover o registo ${u.email}? Nunca foi ativado.`,
+                      label: u.active ? 'Eliminar conta' : 'Remover',
                       run: () => deleteUser(u.id),
                     })
                   }
                 >
-                  {u.active ? 'Delete' : 'Remove'}
+                  {u.active ? 'Eliminar' : 'Remover'}
                 </button>
               )}
             </div>
@@ -173,11 +172,10 @@ export default function UsersSection() {
       {resetLink && (
         <div className="users-reset">
           <p className="field-hint">
-            Password-reset link for <b>{resetLink.email}</b>. It works once, for two hours. Hand it over privately — whoever
-            opens it can set the password.
+            Ligação de recuperação para <b>{resetLink.email}</b>. É válida uma única vez durante duas horas. Partilhe-a em privado, pois quem a abrir pode definir a palavra-passe.
           </p>
           <div className="users-reset-row">
-            <input readOnly value={resetLink.link} onFocus={(e) => e.currentTarget.select()} aria-label="Password-reset link" />
+            <input readOnly value={resetLink.link} onFocus={(e) => e.currentTarget.select()} aria-label="Ligação de recuperação" />
             <button
               type="button"
               className="btn-ghost"
@@ -185,10 +183,10 @@ export default function UsersSection() {
                 void navigator.clipboard?.writeText(resetLink.link).then(() => setCopied(true))
               }}
             >
-              {copied ? 'Copied' : 'Copy'}
+              {copied ? 'Copiado' : 'Copiar'}
             </button>
             <button type="button" className="btn-ghost" onClick={() => setResetLink(null)}>
-              Done
+              Fechar
             </button>
           </div>
         </div>

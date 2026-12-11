@@ -118,6 +118,24 @@ namespace CalendarIT.Migrations.Sqlite.Migrations
                     b.ToTable("Calendars");
                 });
 
+            modelBuilder.Entity("CalendarIT.Domain.CalendarShare", b =>
+                {
+                    b.Property<Guid>("CalendarId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("CanEdit")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("CalendarId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("CalendarShares");
+                });
+
             modelBuilder.Entity("CalendarIT.Domain.CalendarEvent", b =>
                 {
                     b.Property<Guid>("Id")
@@ -162,6 +180,10 @@ namespace CalendarIT.Migrations.Sqlite.Migrations
                         .HasMaxLength(320)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("OutlookSourceKey")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("RRule")
                         .HasMaxLength(1000)
                         .HasColumnType("TEXT");
@@ -201,6 +223,9 @@ namespace CalendarIT.Migrations.Sqlite.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CategoryId");
+
+                    b.HasIndex("OutlookSourceKey")
+                        .IsUnique();
 
                     b.HasIndex("CalendarId", "StartUtc");
 
@@ -992,6 +1017,21 @@ namespace CalendarIT.Migrations.Sqlite.Migrations
                         .IsRequired();
 
                     b.Navigation("DefaultCategory");
+                });
+
+            modelBuilder.Entity("CalendarIT.Domain.CalendarShare", b =>
+                {
+                    b.HasOne("CalendarIT.Domain.Calendar", null)
+                        .WithMany()
+                        .HasForeignKey("CalendarId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CalendarIT.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("CalendarIT.Domain.CalendarEvent", b =>

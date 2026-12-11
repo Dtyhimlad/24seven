@@ -98,7 +98,7 @@ fun CalendarScreen(
     val context = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(Unit) {
         val allowed = androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()
-        if (!allowed && viewModel.shouldAskForNotifications()) {
+        if (android.os.Build.VERSION.SDK_INT >= 33 && !allowed && viewModel.shouldAskForNotifications()) {
             askPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
         }
     }
@@ -108,7 +108,7 @@ fun CalendarScreen(
 
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val sidebarButton: @Composable () -> Unit = {
-        RoundIconButton(Glyphs.menu, "Open calendar sidebar", { scope.launch { drawer.open() } })
+        RoundIconButton(Glyphs.menu, "Abrir barra lateral", { scope.launch { drawer.open() } })
     }
     CalendarDrawer(
         state = drawer,
@@ -138,7 +138,7 @@ fun CalendarScreen(
                             .clip(RoundedCornerShape(18.dp)).background(c.grad)
                             .clickable(role = Role.Button) { editing = EditTarget.New(focus, nextHour(focus, formats)) },
                         contentAlignment = Alignment.Center,
-                    ) { Icon(Glyphs.plus, "New appointment", tint = c.onAccent, modifier = Modifier.size(26.dp)) }
+                    ) { Icon(Glyphs.plus, "Novo evento", tint = c.onAccent, modifier = Modifier.size(26.dp)) }
                 }
             },
             topBar = {
@@ -146,30 +146,30 @@ fun CalendarScreen(
                     TopBar(
                         title = if (viewModel.mode == ViewMode.DAY) formats.shortDay(focus) else formats.monthTitle(focus),
                         subtitle = when (viewModel.mode) {
-                            ViewMode.WEEK -> "Week ${focus.get(WeekFields.of(formats.locale).weekOfWeekBasedYear())}"
+                            ViewMode.WEEK -> "Semana ${focus.get(WeekFields.of(formats.locale).weekOfWeekBasedYear())}"
                             ViewMode.DAY -> when (focus) {
-                                today -> "Today"
-                                today.plusDays(1) -> "Tomorrow"
-                                today.minusDays(1) -> "Yesterday"
+                                today -> "Hoje"
+                                today.plusDays(1) -> "Amanhã"
+                                today.minusDays(1) -> "Ontem"
                                 else -> focus.year.toString()
                             }
-                            ViewMode.AGENDA -> "Coming up"
+                            ViewMode.AGENDA -> "Próximos"
                             ViewMode.MONTH -> null
                         },
                         navigation = if (isRtl) null else sidebarButton,
                         actions = {
                             TodayButton(today.dayOfMonth, onClick = viewModel::today)
-                            RoundIconButton(Glyphs.sync, "Sync now", viewModel::syncNow)
+                            RoundIconButton(Glyphs.sync, "Sincronizar agora", viewModel::syncNow)
                             if (isRtl) sidebarButton()
                         },
                     )
                     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        RoundIconButton(Glyphs.chevronLeft, "Previous", { viewModel.step(false) }, filled = false)
+                        RoundIconButton(Glyphs.chevronLeft, "Anterior", { viewModel.step(false) }, filled = false)
                         Segmented(
-                            listOf(ViewMode.MONTH to "Month", ViewMode.WEEK to "Week", ViewMode.DAY to "Day", ViewMode.AGENDA to "Agenda"),
+                            listOf(ViewMode.MONTH to "Mês", ViewMode.WEEK to "Semana", ViewMode.DAY to "Dia", ViewMode.AGENDA to "Agenda"),
                             viewModel.mode, viewModel::show, Modifier.weight(1f).padding(horizontal = 4.dp),
                         )
-                        RoundIconButton(Glyphs.chevronRight, "Next", { viewModel.step(true) }, filled = false)
+                        RoundIconButton(Glyphs.chevronRight, "Seguinte", { viewModel.step(true) }, filled = false)
                     }
                     if (viewModel.syncing) {
                         LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp), color = c.highlight, trackColor = Color.Transparent)
@@ -178,7 +178,7 @@ fun CalendarScreen(
                     }
                     AnimatedVisibility(attention) {
                         Banner(
-                            "An account isn't syncing.", action = "Fix", onClick = onAccounts,
+                            "Uma conta não está a sincronizar.", action = "Resolver", onClick = onAccounts,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                         )
                     }
@@ -224,7 +224,7 @@ fun CalendarScreen(
     }
 }
 
-/** "Today", with today's date on a little calendar leaf, like the web's Today button. */
+/** "Hoje", with today's date on a little calendar leaf, like the web's Today button. */
 @Composable
 private fun TodayButton(day: Int, onClick: () -> Unit) {
     val c = Brand.colors
@@ -238,7 +238,7 @@ private fun TodayButton(day: Int, onClick: () -> Unit) {
             contentAlignment = Alignment.Center,
         ) { Text(day.toString(), style = Brand.data, fontWeight = FontWeight.SemiBold, color = c.text, fontSize = 12.sp) }
         Spacer(Modifier.width(6.dp))
-        Text("Today", style = MaterialTheme.typography.labelLarge, color = c.text)
+        Text("Hoje", style = MaterialTheme.typography.labelLarge, color = c.text)
     }
 }
 
@@ -249,14 +249,14 @@ private fun ScopeDialog(edit: Boolean, onDismiss: () -> Unit, onPick: (Scope) ->
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Glyphs.repeat, null, tint = c.link) },
-        title = { Text(if (edit) "Edit a repeating appointment" else "Delete a repeating appointment", style = MaterialTheme.typography.titleLarge) },
+        title = { Text(if (edit) "Editar evento recorrente" else "Eliminar evento recorrente", style = MaterialTheme.typography.titleLarge) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Which ones should change?", color = c.textDim, style = MaterialTheme.typography.bodyMedium)
+                Text("Que ocorrências pretende alterar?", color = c.textDim, style = MaterialTheme.typography.bodyMedium)
                 listOf(
-                    Triple(Scope.ONE, "Only this one", "The others stay as they are."),
-                    Triple(Scope.FOLLOWING, "This and the following ones", "Earlier ones stay as they are."),
-                    Triple(Scope.ALL, "All of them", "The whole series."),
+                    Triple(Scope.ONE, "Apenas esta", "As restantes mantêm-se."),
+                    Triple(Scope.FOLLOWING, "Esta e as seguintes", "As anteriores mantêm-se."),
+                    Triple(Scope.ALL, "Todas", "Toda a série."),
                 ).forEach { (scope, label, hint) ->
                     Column(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.surface)
@@ -270,7 +270,7 @@ private fun ScopeDialog(edit: Boolean, onDismiss: () -> Unit, onPick: (Scope) ->
             }
         },
         confirmButton = {},
-        dismissButton = { TextAction("Cancel", onDismiss) },
+        dismissButton = { TextAction("Cancelar", onDismiss) },
     )
 }
 

@@ -221,51 +221,44 @@ export function buildRule(spec: RuleSpec, start: Date, allDay: boolean): string 
 /** Short weekday name ("Mon") for a weekday code, in the user's locale. */
 export function weekdayLabel(day: Weekday, style: 'short' | 'long' = 'short'): string {
   // 1 Jan 2024 was a Monday.
-  return new Date(2024, 0, 1 + WEEKDAYS.indexOf(day)).toLocaleDateString(undefined, { weekday: style })
+  return new Date(2024, 0, 1 + WEEKDAYS.indexOf(day)).toLocaleDateString('pt-PT', { weekday: style })
 }
 
-const ORDINAL: Record<number, string> = { 1: 'first', 2: 'second', 3: 'third', 4: 'fourth', [-1]: 'last' }
-const UNIT: Record<Freq, [string, string]> = {
-  DAILY: ['day', 'days'],
-  WEEKLY: ['week', 'weeks'],
-  MONTHLY: ['month', 'months'],
-  YEARLY: ['year', 'years'],
+const ORDINAL: Record<number, string> = { 1: '1.º', 2: '2.º', 3: '3.º', 4: '4.º', [-1]: 'último' }
+const UNIT: Record<Freq, [string, string, string]> = {
+  DAILY: ['dia', 'dias', 'Todos os dias'],
+  WEEKLY: ['semana', 'semanas', 'Todas as semanas'],
+  MONTHLY: ['mês', 'meses', 'Todos os meses'],
+  YEARLY: ['ano', 'anos', 'Todos os anos'],
 }
 
-/** "Every 4 weeks on Mon, Tue · until Dec 31, 2026" — or "Custom rule" for one the editor can't read. */
 export function describeRule(rule: string, start: Date): string {
   const spec = parseRule(rule, start)
-  if (!spec) return 'Custom rule'
+  if (!spec) return 'Regra personalizada'
   return describeSpec(spec, start)
 }
 
 export function describeSpec(spec: RuleSpec, start: Date): string {
-  const [one, many] = UNIT[spec.freq]
-  let text = spec.interval > 1 ? `Every ${spec.interval} ${many}` : `Every ${one}`
+  const [, many, each] = UNIT[spec.freq]
+  let text = spec.interval > 1 ? `A cada ${spec.interval} ${many}` : each
   if (spec.freq === 'WEEKLY') {
     const days = WEEKDAYS.filter((d) => spec.byDay.includes(d))
     const shown = days.length > 0 ? days : [weekdayOf(start)]
     const weekdaysOnly = shown.length === 5 && !shown.includes('SA') && !shown.includes('SU')
-    text += weekdaysOnly ? ' on weekdays' : ` on ${shown.map((d) => weekdayLabel(d)).join(', ')}`
-  } else if (spec.freq === 'MONTHLY') {
+    text += weekdaysOnly ? ' em dias úteis' : ` — ${shown.map((d) => weekdayLabel(d)).join(', ')}`
+  } else if (spec.freq === 'MONTHLY' || spec.freq === 'YEARLY') {
     if (spec.monthly === 'weekday') {
       const { n, day } = nthWeekdayOf(start)
-      text += ` on the ${ORDINAL[n]} ${weekdayLabel(day, 'long')}`
+      text += ` — ${ORDINAL[n]} (${weekdayLabel(day, 'long')})`
+      if (spec.freq === 'YEARLY') text += ` de ${start.toLocaleDateString('pt-PT', { month: 'long' })}`
     } else {
-      text += ` on day ${start.getDate()}`
-    }
-  } else if (spec.freq === 'YEARLY') {
-    if (spec.monthly === 'weekday') {
-      const { n, day } = nthWeekdayOf(start)
-      text += ` on the ${ORDINAL[n]} ${weekdayLabel(day, 'long')} of ${start.toLocaleDateString(undefined, { month: 'long' })}`
-    } else {
-      text += ` on ${start.toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}`
+      text += spec.freq === 'MONTHLY' ? ` no dia ${start.getDate()}` : ` em ${start.toLocaleDateString('pt-PT', { month: 'long', day: 'numeric' })}`
     }
   }
   if (spec.end.kind === 'count') {
-    text += spec.end.count === 1 ? ' · once' : ` · ${spec.end.count} times`
+    text += spec.end.count === 1 ? ' · uma vez' : ` · ${spec.end.count} vezes`
   } else if (spec.end.kind === 'until') {
-    text += ` · until ${formatDateMedium(new Date(`${spec.end.date}T00:00:00`))}`
+    text += ` · até ${formatDateMedium(new Date(`${spec.end.date}T00:00:00`))}`
   }
   return text
 }

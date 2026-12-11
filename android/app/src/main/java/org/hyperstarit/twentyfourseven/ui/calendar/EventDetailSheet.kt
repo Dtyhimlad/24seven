@@ -76,7 +76,7 @@ fun EventDetailSheet(
             if (o.attendees.isNotEmpty()) Detail(Glyphs.users, o.attendees.joinToString("\n") { "${it.name ?: it.email} · ${statusWord(it.status)}" })
             o.description?.takeIf { it.isNotBlank() }?.let { Detail(Glyphs.text, it) }
             if (!o.readOnly && o.invitationStatus != null) {
-                SectionLabel("Going?", Modifier.padding(top = 14.dp, bottom = 6.dp))
+                SectionLabel("Vai participar?", Modifier.padding(top = 14.dp, bottom = 6.dp))
                 Segmented(
                     listOf("Accepted" to "Yes", "Tentative" to "Maybe", "Declined" to "No"),
                     o.invitationStatus, { s: String? -> s?.let(onRespond) }, Modifier.fillMaxWidth(),
@@ -86,8 +86,8 @@ fun EventDetailSheet(
             if (!o.readOnly) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     // A received invitation is the organizer's to change: only answering and removing it.
-                    if (o.invitationStatus == null) PrimaryButton("Edit", onEdit, Modifier.weight(1f), icon = Glyphs.edit)
-                    GhostButton("Delete", onDelete, Modifier.weight(if (o.invitationStatus == null) 0.8f else 1f), icon = Glyphs.trash, danger = true)
+                    if (o.invitationStatus == null) PrimaryButton("Editar", onEdit, Modifier.weight(1f), icon = Glyphs.edit)
+                    GhostButton("Eliminar", onDelete, Modifier.weight(if (o.invitationStatus == null) 0.8f else 1f), icon = Glyphs.trash, danger = true)
                 }
             } else {
                 Banner("This calendar is read-only.", warning = false)

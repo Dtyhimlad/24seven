@@ -61,9 +61,9 @@ class EventForm(val zone: ZoneId) {
     }
 
     fun error(): String? = when {
-        title.isBlank() -> "Give it a title."
-        calendarId == null -> "Pick a calendar."
-        end() < start() -> "It can't end before it starts."
+        title.isBlank() -> "Introduza um título."
+        calendarId == null -> "Escolha um calendário."
+        end() < start() -> "O fim não pode ser anterior ao início."
         else -> null
     }
 

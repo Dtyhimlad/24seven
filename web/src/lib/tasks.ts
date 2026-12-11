@@ -7,11 +7,11 @@ import { allDayDate, dayKey, formatDateMedium, formatTime } from './dates'
 export type TaskGroupId = 'overdue' | 'today' | 'upcoming' | 'someday' | 'done'
 
 export const GROUP_LABELS: Record<TaskGroupId, string> = {
-  overdue: 'Overdue',
-  today: 'Today',
-  upcoming: 'Upcoming',
-  someday: 'No date',
-  done: 'Done',
+  overdue: 'Em atraso',
+  today: 'Hoje',
+  upcoming: 'Próximas',
+  someday: 'Sem prazo',
+  done: 'Concluídas',
 }
 
 export const isDone = (t: TaskDto) => t.status === 'Completed' || t.status === 'Cancelled'
@@ -86,13 +86,13 @@ export function dueLabel(t: TaskDto, hour12: boolean, now: Date = new Date()): s
   const days = Math.round((new Date(due.getFullYear(), due.getMonth(), due.getDate()).getTime() - today.getTime()) / 86_400_000)
   const day =
     days === 0
-      ? 'Today'
+      ? 'Hoje'
       : days === 1
-        ? 'Tomorrow'
+        ? 'Amanhã'
         : days === -1
-          ? 'Yesterday'
+          ? 'Ontem'
           : Math.abs(days) < 7
-            ? due.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
+            ? due.toLocaleDateString('pt-PT', { weekday: 'short', month: 'short', day: 'numeric' })
             : formatDateMedium(due)
   return t.dueAllDay ? day : `${day}, ${formatTime(due, hour12)}`
 }

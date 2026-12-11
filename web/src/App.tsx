@@ -55,9 +55,9 @@ export default function App() {
   // early return, or the hook count changes between logged-out/in renders and React throws.
   const [tokens, setAuth] = useState<AuthTokens | null>(getTokens())
   // null = calendar screen; otherwise the settings page, opened on that section.
-  const [settingsSection, setSettingsSection] = useState<'general' | 'calendars' | 'categories' | 'users' | null>(() => {
+  const [settingsSection, setSettingsSection] = useState<'general' | 'calendars' | 'categories' | 'users' | 'downloads' | null>(() => {
     const section = new URLSearchParams(window.location.search).get('settings')
-    return section === 'general' || section === 'calendars' || section === 'categories' || section === 'users' ? section : null
+    return section === 'general' || section === 'calendars' || section === 'categories' || section === 'users' || section === 'downloads' ? section : null
   })
   // A search pick sets this; CalendarView watches it and jumps to that day. The bumping
   // counter lets picking the same date twice re-trigger the navigation.
@@ -212,6 +212,14 @@ export default function App() {
     </div>
   )
   const search = <SearchBar onPick={(date) => setFocus((f) => ({ date, n: (f?.n ?? 0) + 1 }))} />
+  const downloadsButton = (
+    <button type="button" className="app-downloads-button" onClick={() => setSettingsSection('downloads')} title="Descarregar aplicações Windows e Android">
+      <svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
+      </svg>
+      <span>Aplicações</span>
+    </button>
+  )
   const profileMenu = (
     <ProfileMenu
       email={profile?.email}
@@ -219,6 +227,7 @@ export default function App() {
       pendingAccounts={Number(profile?.pendingAccounts ?? 0)}
       // With accounts waiting, Settings opens where the admin deals with them.
       onOpenSettings={() => setSettingsSection(Number(profile?.pendingAccounts ?? 0) > 0 ? 'users' : 'general')}
+      onOpenDownloads={() => setSettingsSection('downloads')}
       onLogout={logout}
     />
   )
@@ -233,6 +242,7 @@ export default function App() {
           {brand}
           <div className="header-search">{search}</div>
           <div className="header-actions">
+            {downloadsButton}
             <LiveDateTime />
             {profileMenu}
           </div>
@@ -248,6 +258,7 @@ export default function App() {
             toolbarEnd={
               isNarrow ? undefined : (
                 <span className="cal-topbar-app">
+                  {downloadsButton}
                   <LiveDateTime />
                   {profileMenu}
                 </span>
@@ -286,7 +297,7 @@ function LiveDateTime() {
     return () => clearInterval(id)
   }, [])
 
-  const date = now.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })
+  const date = now.toLocaleDateString('pt-PT', { weekday: 'long', month: 'short', day: 'numeric' })
   const time = formatTime(now, hour12, true)
 
   return (
@@ -320,7 +331,7 @@ function AuthGate({ onAuthenticated }: { onAuthenticated: (t: AuthTokens) => voi
         const { data, error } = await api.POST('/api/auth/login', { body })
         if (error || !data) {
           throw new SignInError(
-            extractError(error) ?? 'Something went wrong. Try again.',
+            extractError(error) ?? 'Ocorreu um erro. Tente novamente.',
             !!(error as { activationRequired?: unknown } | undefined)?.activationRequired,
           )
         }
@@ -328,7 +339,7 @@ function AuthGate({ onAuthenticated }: { onAuthenticated: (t: AuthTokens) => voi
       }
       const { data, error, response } = await api.POST('/api/auth/register', { body })
       if (error || !data) {
-        throw new SignInError(extractError(error) ?? 'Something went wrong. Try again.')
+        throw new SignInError(extractError(error) ?? 'Ocorreu um erro. Tente novamente.')
       }
       // 202: the account exists but waits for activation; only the server's first account signs in at once.
       if (response.status === 202) return { activation: (data as { activation?: string }).activation ?? 'admin' }
@@ -402,17 +413,17 @@ function AuthGate({ onAuthenticated }: { onAuthenticated: (t: AuthTokens) => voi
       >
         <div className="auth-head">
           <Logo />
-          <span className="eyebrow">Self-hosted · CalDAV-ready</span>
-          <h1 className="auth-title">{isLogin ? 'Welcome back' : 'Create your account'}</h1>
+          <span className="eyebrow">Alojamento próprio · Compatível com CalDAV</span>
+          <h1 className="auth-title">{isLogin ? 'Bem-vindo' : 'Criar a sua conta'}</h1>
         </div>
 
         {registrationEnabled && (
           <div className="segmented" role="tablist">
             <button type="button" role="tab" aria-selected={isLogin} className={isLogin ? 'active' : ''} onClick={() => switchTo('login')}>
-              Log in
+              Iniciar sessão
             </button>
             <button type="button" role="tab" aria-selected={!isLogin} className={!isLogin ? 'active' : ''} onClick={() => switchTo('register')}>
-              Register
+              Registar
             </button>
           </div>
         )}
@@ -431,12 +442,12 @@ function AuthGate({ onAuthenticated }: { onAuthenticated: (t: AuthTokens) => voi
             />
           </div>
           <div className="field">
-            <label htmlFor="password">Password</label>
+            <label htmlFor="password">Palavra-passe</label>
             <input
               id="password"
               type="password"
               autoComplete={isLogin ? 'current-password' : 'new-password'}
-              placeholder={isLogin ? 'Your password' : 'At least 8 characters'}
+              placeholder={isLogin ? 'A sua palavra-passe' : 'Pelo menos 8 caracteres'}
               value={password}
               required
               minLength={8}
@@ -448,12 +459,12 @@ function AuthGate({ onAuthenticated }: { onAuthenticated: (t: AuthTokens) => voi
               lock you out of the account you just made. Login has nothing to confirm. */}
           {!isLogin && (
             <div className="field">
-              <label htmlFor="password-confirm">Confirm password</label>
+              <label htmlFor="password-confirm">Confirmar palavra-passe</label>
               <input
                 id="password-confirm"
                 type="password"
                 autoComplete="new-password"
-                placeholder="Repeat your password"
+                placeholder="Repetir a palavra-passe"
                 value={confirm}
                 required
                 aria-invalid={showMismatch}
@@ -463,7 +474,7 @@ function AuthGate({ onAuthenticated }: { onAuthenticated: (t: AuthTokens) => voi
               />
               {showMismatch && (
                 <p id="password-confirm-error" className="field-error" role="alert">
-                  The passwords don't match.
+                  As palavras-passe não coincidem.
                 </p>
               )}
             </div>
@@ -473,17 +484,17 @@ function AuthGate({ onAuthenticated }: { onAuthenticated: (t: AuthTokens) => voi
           {activationRequired && authConfig?.emailConfirmationAvailable && <ResendActivationButton email={email} />}
 
           <button className="btn-primary" type="submit" disabled={mutation.isPending}>
-            {mutation.isPending ? (isLogin ? 'Signing in…' : 'Creating account…') : isLogin ? 'Sign in' : 'Create account'}
+            {mutation.isPending ? (isLogin ? 'A iniciar sessão…' : 'A criar conta…') : isLogin ? 'Iniciar sessão' : 'Criar conta'}
           </button>
 
           {isLogin && (
             <button type="button" className="link-button" onClick={() => setForgot(true)}>
-              Forgot your password?
+              Esqueceu-se da palavra-passe?
             </button>
           )}
         </div>
 
-        <p className="auth-foot">Your calendar data stays on your own server.</p>
+        <p className="auth-foot">Os dados do calendário permanecem no seu servidor.</p>
       </form>
     </div>
   )
@@ -505,7 +516,7 @@ function ResendActivationButton({ email }: { email: string }) {
   return (
     <>
       <button type="button" className="link-button" onClick={() => resend.mutate()} disabled={resend.isPending || resend.isSuccess}>
-        {resend.isSuccess ? 'Sent — check your inbox' : resend.isPending ? 'Sending…' : 'Send the activation email again'}
+        {resend.isSuccess ? 'Enviado — consulte a caixa de entrada' : resend.isPending ? 'A enviar…' : 'Reenviar email de ativação'}
       </button>
       {resend.isError && <p className="error">{(resend.error as Error).message}</p>}
     </>
@@ -519,21 +530,21 @@ function ActivationPending({ email, byEmail, onBack }: { email: string; byEmail:
       <div className="auth-card">
         <div className="auth-head">
           <Logo />
-          <h1 className="auth-title">{byEmail ? 'Check your email' : 'Almost there'}</h1>
+          <h1 className="auth-title">{byEmail ? 'Consulte o seu email' : 'Quase concluído'}</h1>
         </div>
         <div className="form">
           {byEmail ? (
             <p>
-              We sent an activation link to <b>{email}</b>. Open it to activate your account, then sign in.
+              Enviámos uma ligação de ativação para <b>{email}</b>. Abra-a para ativar a conta e inicie sessão.
             </p>
           ) : (
             <p>
-              Your account <b>{email}</b> is created. The server's admin needs to activate it before you can sign in.
+              A conta <b>{email}</b> foi criada. O administrador do servidor precisa de a ativar antes de poder iniciar sessão.
             </p>
           )}
           {byEmail && <ResendActivationButton email={email} />}
           <button className="btn-primary" type="button" onClick={onBack}>
-            Back to sign in
+            Voltar ao início de sessão
           </button>
         </div>
       </div>
@@ -555,7 +566,7 @@ function ConfirmEmailScreen({ request, onDone }: { request: { email: string; tok
         <div className="auth-head">
           <Logo />
           <h1 className="auth-title">
-            {mutation.isSuccess ? 'Account activated' : mutation.isError ? 'Link expired' : 'Activating…'}
+            {mutation.isSuccess ? 'Conta ativada' : mutation.isError ? 'Ligação expirada' : 'A ativar…'}
           </h1>
         </div>
         <div className="form">
@@ -566,7 +577,7 @@ function ConfirmEmailScreen({ request, onDone }: { request: { email: string; tok
           )}
           {mutation.isError && <p className="error">{(mutation.error as Error).message}</p>}
           <button className="btn-primary" type="button" onClick={onDone} disabled={mutation.isPending}>
-            Continue
+            Continuar
           </button>
         </div>
       </div>
@@ -591,23 +602,21 @@ function ForgotPasswordForm({ onBack }: { onBack: () => void }) {
       >
         <div className="auth-head">
           <Logo />
-          <span className="eyebrow">Account recovery</span>
-          <h1 className="auth-title">Reset your password</h1>
+          <span className="eyebrow">Recuperação de conta</span>
+          <h1 className="auth-title">Recuperar a palavra-passe</h1>
         </div>
 
         {mutation.isSuccess ? (
           <div className="form">
             <p className="auth-note">
-              If an account exists for <strong>{email}</strong>, a reset link is on its way. The link
-              works once and expires in two hours.
+              Se existir uma conta para <strong>{email}</strong>, será enviada uma ligação de recuperação válida uma vez durante duas horas.
             </p>
             <p className="field-hint">
-              No email arriving? Reset mail is sent through the mail account connected in Settings →
-              Email. Without one, the server writes the link to its log instead — check
+              Não recebeu email? A recuperação usa a conta ligada em Definições → Email. Sem uma conta configurada, o servidor escreve a ligação no registo. Consulte
               <code> docker logs</code>.
             </p>
             <button type="button" className="btn-primary" onClick={onBack}>
-              Back to sign in
+              Voltar ao início de sessão
             </button>
           </div>
         ) : (
@@ -630,10 +639,10 @@ function ForgotPasswordForm({ onBack }: { onBack: () => void }) {
             {mutation.isError && <p className="error">{(mutation.error as Error).message}</p>}
 
             <button className="btn-primary" type="submit" disabled={mutation.isPending}>
-              {mutation.isPending ? 'Sending…' : 'Send reset link'}
+              {mutation.isPending ? 'A enviar…' : 'Enviar ligação de recuperação'}
             </button>
             <button type="button" className="link-button" onClick={onBack}>
-              Back to sign in
+              Voltar ao início de sessão
             </button>
           </div>
         )}
@@ -675,18 +684,17 @@ function ResetPasswordForm({
       >
         <div className="auth-head">
           <Logo />
-          <span className="eyebrow">Account recovery</span>
-          <h1 className="auth-title">Choose a new password</h1>
+          <span className="eyebrow">Recuperação de conta</span>
+          <h1 className="auth-title">Escolher nova palavra-passe</h1>
         </div>
 
         {mutation.isSuccess ? (
           <div className="form">
             <p className="auth-note">
-              Your password has been changed, and every existing session was signed out. Sign in with
-              the new one.
+              A palavra-passe foi alterada e todas as sessões foram terminadas. Inicie sessão com a nova palavra-passe.
             </p>
             <button type="button" className="btn-primary" onClick={onDone}>
-              Go to sign in
+              Iniciar sessão
             </button>
           </div>
         ) : (
@@ -695,13 +703,13 @@ function ResetPasswordForm({
               Setting a new password for <strong>{request.email}</strong>.
             </p>
             <div className="field">
-              <label htmlFor="reset-password">New password</label>
+              <label htmlFor="reset-password">Nova palavra-passe</label>
               {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
               <input
                 id="reset-password"
                 type="password"
                 autoComplete="new-password"
-                placeholder="At least 8 characters"
+                placeholder="Pelo menos 8 caracteres"
                 value={password}
                 required
                 minLength={8}
@@ -710,12 +718,12 @@ function ResetPasswordForm({
               />
             </div>
             <div className="field">
-              <label htmlFor="reset-confirm">Confirm password</label>
+              <label htmlFor="reset-confirm">Confirmar palavra-passe</label>
               <input
                 id="reset-confirm"
                 type="password"
                 autoComplete="new-password"
-                placeholder="Repeat your password"
+                placeholder="Repetir a palavra-passe"
                 value={confirm}
                 required
                 aria-invalid={showMismatch}
@@ -725,7 +733,7 @@ function ResetPasswordForm({
               />
               {showMismatch && (
                 <p id="reset-confirm-error" className="field-error" role="alert">
-                  The passwords don't match.
+                  As palavras-passe não coincidem.
                 </p>
               )}
             </div>
@@ -733,10 +741,10 @@ function ResetPasswordForm({
             {mutation.isError && <p className="error">{(mutation.error as Error).message}</p>}
 
             <button className="btn-primary" type="submit" disabled={mutation.isPending}>
-              {mutation.isPending ? 'Saving…' : 'Set new password'}
+              {mutation.isPending ? 'A guardar…' : 'Definir nova palavra-passe'}
             </button>
             <button type="button" className="link-button" onClick={onDone}>
-              Cancel
+              Cancelar
             </button>
           </div>
         )}

@@ -59,8 +59,8 @@ fun AgendaView(focus: LocalDate, shown: Shown?, formats: Formats, onOpen: (Occur
                 ) {
                     SectionLabel(
                         when (date) {
-                            today -> "Today · ${formats.longDate(date)}"
-                            today.plusDays(1) -> "Tomorrow · ${formats.longDate(date)}"
+                            today -> "Hoje · ${formats.longDate(date)}"
+                            today.plusDays(1) -> "Amanhã · ${formats.longDate(date)}"
                             else -> formats.longDate(date)
                         },
                         color = if (date == today) c.link else c.textDim,
@@ -84,7 +84,7 @@ private fun AgendaRow(o: Occurrence, formats: Formats, onOpen: (Occurrence) -> U
         Box(Modifier.width(4.dp).fillMaxHeight().background(color))
         Column(Modifier.width(72.dp).padding(start = 12.dp, top = 12.dp, bottom = 12.dp)) {
             if (o.allDay) {
-                Text("All day", style = Brand.data, color = c.textDim)
+                Text("Dia inteiro", style = Brand.data, color = c.textDim)
             } else {
                 Text(formats.time(o.start), style = Brand.data, fontWeight = FontWeight.SemiBold, color = c.text)
                 Text(formats.time(o.end), style = Brand.data, color = c.textFaint)

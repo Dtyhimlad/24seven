@@ -6,35 +6,31 @@ using Calendar = CalendarIT.Domain.Calendar;
 
 namespace CalendarIT.Infrastructure.Calendars;
 
-/// <summary>EF Core-backed <see cref="ICalendarService"/>. All queries are scoped by owner.</summary>
+/// <summary>EF Core-backed <see cref="ICalendarService"/>. Reads include explicit grants; management remains scoped by owner.</summary>
 public sealed class CalendarService(AppDbContext db, TimeProvider timeProvider, QuotaOptions? quotaOptions = null) : ICalendarService
 {
     private readonly QuotaOptions quotas = quotaOptions ?? QuotaOptions.Default;
 
     public async Task<IReadOnlyList<CalendarDto>> ListAsync(Guid userId, CancellationToken cancellationToken = default)
     {
-        var calendars = await db.Calendars.AsNoTracking()
-            .Where(c => c.OwnerUserId == userId)
-            .OrderBy(c => c.CreatedAt)
-            // Edited occurrences are rows of their own but not appointments of their own.
+        // A shared calendar must never suppress creation of the user's own default.
+        if (!await db.Calendars.AnyAsync(c => c.OwnerUserId == userId, cancellationToken))
+            await CreateEntityAsync(userId, DefaultCalendar.Name, null, cancellationToken);
+
+        var calendars = await new CalendarAccess(db).Readable(userId).AsNoTracking()
+            .OrderBy(c => c.OwnerUserId != userId).ThenBy(c => c.CreatedAt)
             .Select(c => new
             {
-                c.Id, c.Name, Count = c.Events.Count(e => e.SeriesMasterId == null), c.DefaultCategoryId, c.DefaultReminders,
-                c.SourceUrl, c.RefreshMinutes, c.LastFetchedUtc, c.LastFetchError,
-            })
-            .ToListAsync(cancellationToken);
-        if (calendars.Count > 0)
-        {
-            return calendars
-                .Select(c => new CalendarDto(c.Id, c.Name, c.Count, c.DefaultCategoryId, DefaultReminders.Parse(c.DefaultReminders),
-                    SubscriptionOf(c.SourceUrl, c.RefreshMinutes, c.LastFetchedUtc, c.LastFetchError)))
-                .ToList();
-        }
+                c.Id, c.Name, c.OwnerUserId, Count = c.Events.Count(e => e.SeriesMasterId == null),
+                c.DefaultCategoryId, c.DefaultReminders, c.SourceUrl, c.RefreshMinutes, c.LastFetchedUtc, c.LastFetchError,
+                CanEdit = db.CalendarShares.Any(g => g.CalendarId == c.Id && g.UserId == userId && g.CanEdit),
+            }).ToListAsync(cancellationToken);
 
-        // Fresh account: create the default calendar so the UI always has one to work with
-        // (the same lazy bootstrap the event/import/CalDAV paths use).
-        var created = await CreateEntityAsync(userId, "Personal", null, cancellationToken);
-        return [new CalendarDto(created.Id, created.Name, 0, DefaultReminders: [])];
+        // Foreign category IDs and owner reminder defaults are not used in the recipient's editor.
+        return calendars.Select(c => c.OwnerUserId == userId
+            ? new CalendarDto(c.Id, c.Name, c.Count, c.DefaultCategoryId, DefaultReminders.Parse(c.DefaultReminders),
+                SubscriptionOf(c.SourceUrl, c.RefreshMinutes, c.LastFetchedUtc, c.LastFetchError))
+            : new CalendarDto(c.Id, c.Name, c.Count, AccessRole: c.CanEdit ? "editor" : "reader")).ToList();
     }
 
     public async Task<CalendarDto> CreateAsync(Guid userId, SaveCalendarRequest request, CancellationToken cancellationToken = default)

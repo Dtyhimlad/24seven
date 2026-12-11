@@ -70,6 +70,8 @@ jobs:
   android:
     name: Android app (lint + unit tests + build)
     runs-on: ubuntu-latest
+    outputs:
+      preview_apk: ${{ steps.preview-apk.outputs.available }}
     defaults:
       run:
         working-directory: android
@@ -84,9 +86,219 @@ jobs:
       # Checks the wrapper jar against Gradle's published checksums before anything runs it.
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
       # The runner's SDK doesn't carry every platform: AGP downloads what compileSdk names.
+      - name: Test APK certificate report validation
+        run: python3 ../deploy/test-verify-android-cert.py
       - name: Lint
         run: ./gradlew --no-daemon lintFossDebug
       - name: Unit tests
         run: ./gradlew --no-daemon testFossDebugUnitTest testPlayDebugUnitTest
       - name: Build (foss + play, debug + release)
         run: ./gradlew --no-daemon assembleFossDebug assemblePlayDebug assembleFossRelease
+      - name: Validate Android preview signing and bundle only with persistent project key
+        id: preview-apk
+        if: github.repository == 'Dtyhimlad/24seven' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feature/shared-calendars'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.PREVIEW_ANDROID_KEYSTORE_BASE64 }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.PREVIEW_ANDROID_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.PREVIEW_ANDROID_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.PREVIEW_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          export RELEASE_KEYSTORE_FILE="$RUNNER_TEMP/preview-android.keystore"
+          trap 'rm -f "$RELEASE_KEYSTORE_FILE"' EXIT
+          publish_apk=true
+          if [[ -z "$KEYSTORE_BASE64" && -z "$RELEASE_KEYSTORE_PASSWORD" && -z "$RELEASE_KEY_ALIAS" && -z "$RELEASE_KEY_PASSWORD" ]]; then
+            # Exercise the real preview signing path even without a distribution key.
+            # This throwaway APK must NEVER be uploaded or embedded.
+            publish_apk=false
+            echo "::notice::Android distribution key not configured; testing signing with a temporary CI-only key."
+            export RELEASE_KEYSTORE_PASSWORD="$(openssl rand -hex 32)"
+            echo "::add-mask::$RELEASE_KEYSTORE_PASSWORD"
+            export RELEASE_KEY_PASSWORD="$RELEASE_KEYSTORE_PASSWORD"
+            export RELEASE_KEY_ALIAS="ci-only"
+            keytool -genkeypair -storetype PKCS12 -keyalg RSA -keysize 2048 -validity 2 \
+              -alias "$RELEASE_KEY_ALIAS" -keystore "$RELEASE_KEYSTORE_FILE" \
+              -storepass:env RELEASE_KEYSTORE_PASSWORD -keypass:env RELEASE_KEY_PASSWORD \
+              -dname "CN=24seven CI only"
+          elif [[ -z "$KEYSTORE_BASE64" || -z "$RELEASE_KEYSTORE_PASSWORD" || -z "$RELEASE_KEY_ALIAS" || -z "$RELEASE_KEY_PASSWORD" ]]; then
+            echo "::error::Android distribution signing secrets are only partially configured."
+            exit 1
+          else
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RELEASE_KEYSTORE_FILE"
+          fi
+          chmod 600 "$RELEASE_KEYSTORE_FILE"
+          unset KEYSTORE_BASE64
+          expected_cert=$(keytool -exportcert -keystore "$RELEASE_KEYSTORE_FILE" -alias "$RELEASE_KEY_ALIAS" -storepass:env RELEASE_KEYSTORE_PASSWORD | sha256sum | cut -d' ' -f1)
+          export FORK_PREVIEW_VERSION_CODE=$((100000 + GITHUB_RUN_NUMBER))
+          ./gradlew --no-daemon --no-configuration-cache --no-build-cache assembleFossRelease
+          apk="app/build/outputs/apk/foss/release/app-foss-release.apk"
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs "$apk" | tee "$RUNNER_TEMP/preview-apk-cert.txt"
+          python3 ../deploy/verify-android-cert.py "$RUNNER_TEMP/preview-apk-cert.txt" "$expected_cert"
+          "$tools/aapt2" dump badging "$apk" > "$RUNNER_TEMP/preview-apk-badging.txt"
+          grep -q "package: name='org.hyperstarit.twentyfourseven.preview'" "$RUNNER_TEMP/preview-apk-badging.txt"
+          grep -q "versionCode='$FORK_PREVIEW_VERSION_CODE'" "$RUNNER_TEMP/preview-apk-badging.txt"
+          grep -q "sdkVersion:'31'" "$RUNNER_TEMP/preview-apk-badging.txt"
+          if [[ "$publish_apk" != true ]]; then
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Temporary signing test passed; no APK will be distributed until the project key is configured."
+            exit 0
+          fi
+          mkdir -p ../bundle-android
+          cp "$apk" ../bundle-android/24seven-android-preview.apk
+          printf '0.5.7-preview.%s\n' "$FORK_PREVIEW_VERSION_CODE" > ../bundle-android/version.txt
+          echo "available=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: steps.preview-apk.outputs.available == 'true'
+        with:
+          name: 24seven-android-preview-${{ github.run_number }}
+          path: bundle-android/
+          if-no-files-found: error
+          retention-days: 14
+
+  windows:
+    name: Windows app (WPF build)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Validate PowerShell installer scripts
+        shell: pwsh
+        run: |
+          Get-ChildItem windows/installer -Filter *.ps1 | ForEach-Object {
+            $tokens = $null
+            $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$tokens, [ref]$errors)
+            if ($errors.Count -gt 0) {
+              $errors | ForEach-Object { Write-Host $_.Message }
+              throw "Invalid PowerShell script: $($_.Name)"
+            }
+          }
+      - name: Validate XAML identifiers and event handlers
+        run: python deploy/check-windows-xaml.py
+      - name: Build Windows client
+        run: dotnet build windows/24seven.Windows/24seven.Windows.csproj -c Release
+      # Real Outlook COM export requires an interactive Windows installation with a profile.
+
+  fork-windows-preview:
+    name: Fork preview — Windows installer
+    if: github.repository == 'Dtyhimlad/24seven' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feature/shared-calendars'
+    needs: [backend, web, windows]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          dotnet-version: 10.0.x
+      - name: Publish self-contained Windows x64 preview and build Inno Setup installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = "0.1.0.$env:GITHUB_RUN_NUMBER"
+          $commit = $env:GITHUB_SHA.Substring(0,12)
+          dotnet publish windows/24seven.Windows/24seven.Windows.csproj -c Release -r win-x64 --self-contained true -o publish-windows /p:Version=0.1.0-preview /p:FileVersion=$version /p:InformationalVersion="0.1.0-preview+$env:GITHUB_SHA"
+          if ($LASTEXITCODE -ne 0) { throw 'Publish failed' }
+          if (-not (Test-Path publish-windows/24seven.Windows.exe)) { throw 'Executable missing' }
+          Copy-Item windows/README.md publish-windows/README.md
+          ./windows/installer/Build-Installer.ps1 -Version $version -Commit $commit
+      - name: Test installer and uninstall on disposable Windows runner
+        shell: pwsh
+        run: |
+          $commit = $env:GITHUB_SHA.Substring(0,12)
+          ./windows/installer/Test-Installer.ps1 -Installer "dist/24seven-windows-x64-$commit.exe"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: 24seven-windows-preview-${{ github.run_number }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+
+  fork-server-preview:
+    name: Fork preview — Unraid Docker
+    if: always() && !cancelled() && github.repository == 'Dtyhimlad/24seven' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feature/shared-calendars' && needs.fork-windows-preview.result == 'success' && needs.android.result == 'success'
+    needs: [backend, web, windows, fork-windows-preview, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: 24seven-windows-preview-${{ github.run_number }}
+          path: bundle-windows
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        if: needs.android.result == 'success' && needs.android.outputs.preview_apk == 'true'
+        with:
+          name: 24seven-android-preview-${{ github.run_number }}
+          path: bundle-android
+      - name: Embed same-run client packages in Docker build
+        run: python3 deploy/bundle-app-downloads.py
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+      - name: Build preview image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
+        with:
+          context: .
+          file: Dockerfile
+          target: bundle
+          platforms: linux/amd64
+          load: true
+          tags: 24seven:preview-ci
+          build-args: |
+            VERSION=0.1.0-preview
+            COMMIT=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Start isolated SQLite preview
+        run: |
+          docker run -d --name calendar-preview -p 127.0.0.1:18080:80 24seven:preview-ci
+          for i in $(seq 1 90); do
+            if curl -sf http://127.0.0.1:18080/health >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          docker logs calendar-preview
+          exit 1
+      - name: Smoke test API and Outlook upsert
+        run: |
+          python3 deploy/fork-preview-smoke.py
+          python3 deploy/fork-download-smoke.py
+      - name: Save tested image and checksum
+        run: |
+          mkdir -p dist
+          tag="preview-${GITHUB_SHA:0:12}"
+          image="ghcr.io/dtyhimlad/24seven:$tag"
+          docker tag 24seven:preview-ci "$image"
+          docker save "$image" | gzip > "dist/24seven-unraid-$tag.tar.gz"
+          (cd dist && sha256sum ./*.tar.gz > SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: 24seven-unraid-preview-${{ github.run_number }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Log in to fork container registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish tested commit-specific image (never latest)
+        run: |
+          image="ghcr.io/dtyhimlad/24seven:preview-${GITHUB_SHA:0:12}"
+          docker push "$image"
+          docker tag "$image" ghcr.io/dtyhimlad/24seven:preview
+          docker push ghcr.io/dtyhimlad/24seven:preview
+      - name: Container log on failure
+        if: failure()
+        run: docker logs calendar-preview || true
+      - name: Remove temporary container
+        if: always()
+        run: docker rm -f -v calendar-preview || true

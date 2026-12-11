@@ -145,7 +145,7 @@ export default function AgendaView({
           </button>
         </div>
         <div className="fc-toolbar-chunk">
-          <h2 className="agenda-title">Upcoming</h2>
+          <h2 className="agenda-title">Próximos eventos</h2>
         </div>
         <div className="fc-toolbar-chunk">
           <div className="fc-button-group">
@@ -203,13 +203,13 @@ export default function AgendaView({
         ))}
 
         {events.length === 0 && !hasNextPage && !isFetchingNextPage && (
-          <p className="agenda-note">No upcoming appointments match the current filter.</p>
+          <p className="agenda-note">Não existem eventos futuros para o filtro selecionado.</p>
         )}
 
         <div ref={sentinelRef} className="agenda-sentinel" aria-hidden="true" />
-        {isFetchingNextPage && <p className="agenda-note">Loading more…</p>}
+        {isFetchingNextPage && <p className="agenda-note">A carregar mais…</p>}
         {!hasNextPage && events.length > 0 && (
-          <p className="agenda-note">That's everything for the next 5 years.</p>
+          <p className="agenda-note">Estes são todos os eventos dos próximos cinco anos.</p>
         )}
       </div>
     </div>

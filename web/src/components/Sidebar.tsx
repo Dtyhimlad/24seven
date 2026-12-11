@@ -35,8 +35,8 @@ function VisibilityRow({
         <span className="side-row-name">{label}</span>
         {meta}
       </button>
-      <button type="button" className="side-row-only" onClick={onOnly} title={`Show only ${label}`}>
-        only
+      <button type="button" className="side-row-only" onClick={onOnly} title={`Mostrar apenas ${label}`}>
+        só
       </button>
     </div>
   )
@@ -99,7 +99,8 @@ export default function Sidebar({
     staleTime: 30_000,
   })
   const dots = useMemo(() => dotsByDay(events.filter(isShown)), [events, isShown])
-  const own = calendars.filter((c) => !c.subscription)
+  const own = calendars.filter((c) => !c.subscription && (!c.accessRole || c.accessRole === 'owner'))
+  const shared = calendars.filter((c) => c.accessRole === 'reader' || c.accessRole === 'editor')
   const subscribed = calendars.filter((c) => c.subscription)
   const monthKey = `${selectedDate.getFullYear()}-${selectedDate.getMonth()}`
 
@@ -109,17 +110,17 @@ export default function Sidebar({
       label={c.name}
       color={calendarColor(c)}
       checked={isCalVisible(c.id)}
-      meta={c.subscription?.lastError ? <span className="side-row-warn" title={c.subscription.lastError}>!</span> : null}
+      meta={c.subscription?.lastError ? <span className="side-row-warn" title={c.subscription.lastError}>!</span> : c.accessRole === 'reader' ? <span className="field-hint" title="Apenas leitura">🔒</span> : null}
       onToggle={() => onToggleCal(c.id)}
       onOnly={() => onOnlyCal(c.id)}
     />
   )
 
   return (
-    <aside className="cal-sidebar" aria-label="Calendars">
+    <aside className="cal-sidebar" aria-label="Calendários">
       <div className="cal-sidebar-head">
         {brand}
-        <button type="button" className="side-icon-btn" onClick={onCollapse} aria-label="Hide sidebar" title="Hide sidebar">
+        <button type="button" className="side-icon-btn" onClick={onCollapse} aria-label="Ocultar barra lateral" title="Ocultar barra lateral">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <rect x="3" y="4" width="18" height="16" rx="2.5" />
             <path d="M9 4v16" />
@@ -130,7 +131,7 @@ export default function Sidebar({
 
       <div className="side-actions">
         <button type="button" className="side-new" onClick={onNew}>
-          ＋ New appointment
+          ＋ Novo evento
         </button>
         <button
           type="button"
@@ -142,7 +143,7 @@ export default function Sidebar({
             <rect x="4" y="4" width="16" height="16" rx="3" />
             <path d="M8.5 12l2.5 2.5 4.5-5" />
           </svg>
-          Tasks
+          Tarefas
         </button>
       </div>
 
@@ -159,26 +160,33 @@ export default function Sidebar({
 
       <div className="side-scroll">
         <section className="side-group">
-          <h3>My calendars</h3>
+          <h3>Os meus calendários</h3>
           {own.map(calendarRow)}
         </section>
 
+        {shared.length > 0 && (
+          <section className="side-group">
+            <h3>Partilhados comigo</h3>
+            {shared.map(calendarRow)}
+          </section>
+        )}
+
         {subscribed.length > 0 && (
           <section className="side-group">
-            <h3>Subscriptions</h3>
+            <h3>Subscrições</h3>
             {subscribed.map(calendarRow)}
           </section>
         )}
 
         {onManageCalendars && (
           <button type="button" className="side-link" onClick={onManageCalendars}>
-            Manage or subscribe…
+            Gerir ou subscrever…
           </button>
         )}
 
         {categories.length > 0 && (
           <section className="side-group">
-            <h3>Categories</h3>
+            <h3>Categorias</h3>
             {categories.map((c) => (
               <VisibilityRow
                 key={c.id}
@@ -190,7 +198,7 @@ export default function Sidebar({
               />
             ))}
             <VisibilityRow
-              label="Uncategorized"
+              label="Sem categoria"
               color="var(--text-faint)"
               checked={isCatVisible(UNCATEGORIZED)}
               onToggle={() => onToggleCat(UNCATEGORIZED)}
@@ -198,7 +206,7 @@ export default function Sidebar({
             />
             {onManageCategories && (
               <button type="button" className="side-link" onClick={onManageCategories}>
-                Manage categories…
+                Gerir categorias…
               </button>
             )}
           </section>
